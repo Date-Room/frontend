@@ -1,19 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  ArrowLeft,
-  GripVertical,
-  ListMusic,
-  Music,
-  Pause,
-  Play,
-  Plus,
-  Repeat,
-  Repeat1,
-  SkipBack,
-  SkipForward,
-  Volume2,
-  X,
-} from "lucide-react";
+import { ArrowLeft, GripVertical, ListMusic, Music, Pause, Play, Plus, Repeat, Repeat1, Search, SkipBack, SkipForward, Volume2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useReportBottomBarHeight } from "@/lib/bottomBar";
 import { Input } from "@/components/ui/input";
@@ -1133,6 +1119,16 @@ export function MusicLibrary() {
   const [overIdx, setOverIdx] = useState<number | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [adding, setAdding] = useState(false);
+  // George: "a search for you to find", and "When something is already
+  // playing, it should prompt to confirm play now? before playing."
+  //
+  // Web's list already had add, drag-to-reorder and clear on the stage —
+  // richer than the shared panel, and with its own Spotify/SoundCloud
+  // resolution — so this adds the two things it was missing rather than
+  // replacing a working screen with a thinner one. The behaviour is the
+  // same as mobile's; the surface is the one web already had.
+  const [query, setQuery] = useState("");
+  const [asking, setAsking] = useState<DjTrack | null>(null);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1248,19 +1244,46 @@ export function MusicLibrary() {
               </button>
             </div>
           </div>
+          <label className="relative mb-2 flex items-center px-1">
+            <Search
+              className="pointer-events-none absolute left-4 h-3.5 w-3.5 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search the playlist"
+              aria-label="Search the playlist"
+              className="focus-ring h-9 w-full rounded-full border border-primary/[0.12] bg-primary/[0.04] pl-9 pr-3 text-label text-cream placeholder:text-muted-foreground"
+            />
+          </label>
           <ul className="flex flex-col gap-1">
             {m.tracks.map((t, idx) => {
+              // Filtering hides rows rather than reordering them — and
+              // a hidden row must not be draggable, since dragging row
+              // 2 of a filtered list would move something you cannot
+              // see.
+              const q = query.trim().toLowerCase();
+              if (
+                q &&
+                !t.title.toLowerCase().includes(q) &&
+                !(t.channel_title ?? "").toLowerCase().includes(q)
+              ) {
+                return null;
+              }
+              const searching = q.length > 0;
               const isCurrent = t.id === m.currentId;
               return (
                 <li
                   key={`${t.id}-${idx}`}
-                  draggable
-                  onDragStart={() => setDragIdx(idx)}
+                  draggable={!searching}
+                  onDragStart={() => !searching && setDragIdx(idx)}
                   onDragOver={(e) => {
                     e.preventDefault();
                     setOverIdx(idx);
                   }}
-                  onDrop={() => drop(idx)}
+                  onDrop={() => !searching && drop(idx)}
                   onDragEnd={() => {
                     setDragIdx(null);
                     setOverIdx(null);
@@ -1275,7 +1298,20 @@ export function MusicLibrary() {
                     track={t}
                     draggable
                     status={isCurrent ? (m.playing ? "playing" : "paused") : undefined}
-                    onPlay={() => (isCurrent ? m.restartCurrent() : m.playTrack(t.id))}
+                    onPlay={() => {
+                      // Only interrupting asks: clicking what is
+                      // already on, or clicking while nothing plays,
+                      // just plays it.
+                      if (isCurrent) {
+                        m.restartCurrent();
+                        return;
+                      }
+                      if (!m.playing || m.currentId == null) {
+                        m.playTrack(t.id);
+                        return;
+                      }
+                      setAsking(t);
+                    }}
                     onRemove={() => m.removeTrack(t.id)}
                   />
                 </li>
@@ -1322,6 +1358,48 @@ export function MusicLibrary() {
           </div>
         </div>
       )}
+      {asking && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm animate-fade-in"
+          onClick={() => setAsking(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-white/10 bg-card p-5 shadow-2xl animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="music-confirm"
+          >
+            <p id="music-confirm" className="font-serif text-title text-cream">
+              Play now?
+            </p>
+            <p className="mt-1.5 text-body text-muted-foreground">
+              This stops what the room is listening to and starts “{asking.title}” for
+              everyone.
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  m.playTrack(asking.id);
+                  setAsking(null);
+                }}
+                className="focus-ring w-full rounded-full py-2.5 text-body font-semibold text-primary-foreground transition hover:opacity-90"
+                style={{ backgroundColor: "var(--room-accent)" }}
+              >
+                Play now
+              </button>
+              <button
+                type="button"
+                onClick={() => setAsking(null)}
+                className="focus-ring w-full rounded-full border border-white/20 py-2 text-body text-muted-foreground transition hover:bg-white/5 hover:text-cream"
+              >
+                Keep listening
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1337,6 +1415,7 @@ function EqualizerBars() {
         />
       ))}
     </span>
+
   );
 }
 
@@ -1406,6 +1485,7 @@ function LibraryRow({
         )}
       </div>
     </div>
+
   );
 }
 

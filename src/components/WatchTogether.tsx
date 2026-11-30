@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Clock, FastForward, Maximize, Minimize, Pause, Play, Rewind, Volume2, VolumeX, X } from "lucide-react";
+import { Clock, FastForward, ListMusic, Maximize, Minimize, Pause, Play, Rewind, Volume2, VolumeX, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/EmptyState";
 import { useRoomSession } from "@/context/RoomSessionContext";
@@ -40,6 +40,7 @@ import { directVideoTitle, extractDirectVideoUrl, hlsSupported } from "@/lib/dir
 import type { YoutubeIframeApiPlayer, YoutubePlayerStateChangeEvent } from "@/types/youtubeIframeApi";
 import { ensureYtShim } from "@/lib/ytEmbedPlayer";
 import { playheadAsOfNow, playheadOf, playheadPayload } from "@/lib/playhead";
+import { PlaylistPanel } from "@/components/PlaylistPanel";
 
 /**
  * Watch — ported to the shared `watch` activity protocol (mobile parity):
@@ -89,6 +90,32 @@ function loadYT() {
 }
 
 
+
+/** One video in the room's list. Mirrors mobile's `WatchItem`. */
+export type WatchQueueItem = {
+  videoId: string;
+  title?: string | null;
+  addedBy?: string | null;
+};
+
+/** The list off a durable row, tolerant of anything that is not one. */
+export function readQueue(raw: unknown): WatchQueueItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: WatchQueueItem[] = [];
+  for (const row of raw) {
+    if (typeof row !== "object" || row == null) continue;
+    const r = row as Record<string, unknown>;
+    const id = typeof r.video_id === "string" ? r.video_id : typeof r.id === "string" ? r.id : null;
+    if (!id) continue;
+    out.push({
+      videoId: id,
+      title: typeof r.title === "string" ? r.title : null,
+      addedBy: typeof r.added_by === "string" ? r.added_by : null,
+    });
+  }
+  return out;
+}
+
 /** Full-screen films on a phone play sideways. Supported on Android
  *  browsers; elsewhere (iOS, desktops) the lock is refused and nothing
  *  changes, which is fine. */
@@ -118,9 +145,24 @@ export function WatchTogether() {
   const lastController =
     typeof durable?.last_controller === "string" ? (durable.last_controller as string) : null;
   const dSrcUrl = typeof durable?.src_url === "string" ? (durable.src_url as string) : null;
+  // The room's list. Same durable key mobile writes — see WatchItem in
+  // activity_watch_module.dart. George: "For both watch and music I
+  // think it makes the most sense to have a playlist manager."
+  const dQueue = useMemo<WatchQueueItem[]>(
+    () => readQueue(durable?.queue),
+    [durable?.queue],
+  );
   const lastControllerRef = useRef(lastController);
   lastControllerRef.current = lastController;
 
+  const [queue, setQueue] = useState<WatchQueueItem[]>(dQueue);
+  const queueRef = useRef(queue);
+  queueRef.current = queue;
+  const [listOpen, setListOpen] = useState(false);
+  // "Add" in the panel puts the cursor in the link field, which is the
+  // only way to add a video here — rather than a second paste box that
+  // does the same job in a different place.
+  const urlInputRef = useRef<HTMLInputElement | null>(null);
   const [url, setUrl] = useState("");
   const [history, setHistory] = useState<WatchHistoryEntry[]>(() => loadWatchHistory());
   // Account-synced history ("your shelf follows you"): pull the saved copy,
@@ -484,6 +526,8 @@ export function WatchTogether() {
       playing: boolean;
       timestamp_seconds: number;
       src_url?: string | null;
+      /** Pass to change the list in the same write; omitted keeps it. */
+      queue?: WatchQueueItem[];
     },
     recapEvent?: { event_type: string; payload?: Record<string, unknown> },
   ) {
@@ -491,11 +535,34 @@ export function WatchTogether() {
     // silently clear a direct video for the partner. Loading a YouTube
     // video (or stopping) passes src_url: null explicitly.
     const src_url = next.src_url !== undefined ? next.src_url : directUrlRef.current;
-    void session?.persist({ ...next, src_url, last_controller: userId }, recapEvent);
+    // The list rides along on EVERY write. A durable persist replaces
+    // the whole state object, so leaving `queue` out of a play/pause
+    // write would quietly erase a list somebody built on their phone —
+    // the same class of bug as the two platforms disagreeing about
+    // `timestamp_seconds`, and found the same way: by looking at what
+    // the other side writes.
+    void session?.persist(
+      {
+        ...next,
+        src_url,
+        last_controller: userId,
+        queue: (next.queue ?? queueRef.current).map((q) => ({
+          video_id: q.videoId,
+          ...(q.title ? { title: q.title } : {}),
+          ...(q.addedBy ? { added_by: q.addedBy } : {}),
+        })),
+      },
+      recapEvent,
+    );
   }
 
   // Mirror durable state for late-joiners / refreshes (source of truth when the
   // broadcast wasn't heard).
+  useEffect(() => {
+    setQueue(dQueue);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dQueue]);
+
   useEffect(() => {
     if (dVideo !== videoId) setVideoId(dVideo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -833,6 +900,37 @@ export function WatchTogether() {
         }
       } else if (e.type === "seek" || e.type === "tick") {
         if (ts != null) wDriftCorrect(ts);
+      } else if (e.type === "enqueue") {
+        // The same four list events mobile emits (and Music already
+        // used): enqueue / jump_to / remove_track / reorder. One
+        // vocabulary, so the two platforms cannot drift apart.
+        const item = readQueue([e.payload.item])[0];
+        if (!item) return;
+        setQueue((prev) =>
+          prev.some((q) => q.videoId === item.videoId) ? prev : [...prev, item],
+        );
+        // Nothing on yet? The first thing added becomes what is on.
+        if (!videoIdRef.current && !directUrlRef.current) {
+          suppress(3000);
+          setVideoId(item.videoId);
+          setPlaying(false);
+        }
+      } else if (e.type === "jump_to") {
+        const id = typeof e.payload.video_id === "string" ? e.payload.video_id : null;
+        if (!id) return;
+        suppress(4000);
+        setDirectUrl(null);
+        setVideoId(id);
+        setPlaying(true);
+      } else if (e.type === "remove_track") {
+        const id = typeof e.payload.video_id === "string" ? e.payload.video_id : null;
+        if (!id) return;
+        setQueue((prev) => prev.filter((q) => q.videoId !== id));
+      } else if (e.type === "reorder") {
+        const next = readQueue(e.payload.queue);
+        // An empty list off a reorder is a dropped payload, not an
+        // instruction to clear the room's list.
+        if (next.length > 0) setQueue(next);
       }
     });
   }, [session, userId, videoId, room.canPersist, room.roomPackage]);
@@ -849,13 +947,121 @@ export function WatchTogether() {
     setDirectUrl(null);
     setVideoId(id);
     setPlaying(true);
+    // A pasted link joins the list as well as playing — otherwise the
+    // list holds only what somebody deliberately queued and the thing
+    // you are watching is missing from it. Same rule as mobile's
+    // `load` reducer.
+    const grew = queueRef.current.some((q) => q.videoId === id)
+      ? queueRef.current
+      : [...queueRef.current, { videoId: id, addedBy: userId } as WatchQueueItem];
+    setQueue(grew);
     void session?.sendEvent("load", playheadPayload(0, { video_id: id }));
     persistWatch(
-      { video_id: id, src_url: null, playing: true, timestamp_seconds: 0 },
+      {
+        video_id: id,
+        src_url: null,
+        playing: true,
+        timestamp_seconds: 0,
+        queue: grew,
+      },
       { event_type: "queued_video", payload: { text: `youtu.be/${id}` } },
     );
     setHistory(addWatchHistory(sourceUrl ?? youtubeWatchUrl(id), id));
     void syncWatchHistoryToAccount(remoteItemsRef.current);
+  }
+
+  // ── The list ──────────────────────────────────────────────────────
+  //
+  // The same four verbs as mobile and as Music, each one broadcast AND
+  // persisted: broadcast so the room sees it now, persisted so it is
+  // still there after a refresh.
+
+  function enqueueToList(id: string, title?: string | null) {
+    const item: WatchQueueItem = { videoId: id, title: title ?? null, addedBy: userId };
+    if (queueRef.current.some((q) => q.videoId === id)) return;
+    const next = [...queueRef.current, item];
+    setQueue(next);
+    void session?.sendEvent("enqueue", {
+      item: {
+        video_id: item.videoId,
+        ...(item.title ? { title: item.title } : {}),
+        ...(item.addedBy ? { added_by: item.addedBy } : {}),
+      },
+    });
+    // Nothing on yet? Adding to an empty room is choosing what to
+    // watch, so it becomes what is on.
+    if (!videoIdRef.current && !directUrlRef.current) {
+      setVideoId(id);
+      setPlaying(false);
+      if (room.canPersist) {
+        persistWatch({ video_id: id, src_url: null, playing: false, timestamp_seconds: 0, queue: next });
+      }
+      return;
+    }
+    if (room.canPersist) {
+      persistWatch({
+        video_id: videoIdRef.current,
+        playing: playingRef.current,
+        timestamp_seconds: wTime(),
+        queue: next,
+      });
+    }
+  }
+
+  function playFromList(entry: { id: string }) {
+    isControllerRef.current = true;
+    setDirectUrl(null);
+    setVideoId(entry.id);
+    setPlaying(true);
+    void session?.sendEvent("jump_to", { video_id: entry.id });
+    if (room.canPersist) {
+      persistWatch({
+        video_id: entry.id,
+        src_url: null,
+        playing: true,
+        timestamp_seconds: 0,
+      });
+    }
+  }
+
+  function removeFromList(entry: { id: string }) {
+    const next = queueRef.current.filter((q) => q.videoId !== entry.id);
+    setQueue(next);
+    void session?.sendEvent("remove_track", { video_id: entry.id });
+    if (room.canPersist) {
+      persistWatch({
+        video_id: videoIdRef.current,
+        playing: playingRef.current,
+        timestamp_seconds: wTime(),
+        queue: next,
+      });
+    }
+  }
+
+  function reorderList(next: { id: string }[]) {
+    const byId = new Map(queueRef.current.map((q) => [q.videoId, q]));
+    const ordered: WatchQueueItem[] = [];
+    for (const e of next) {
+      const found = byId.get(e.id);
+      if (found) ordered.push(found);
+    }
+    if (ordered.length === 0) return;
+    setQueue(ordered);
+    void session?.sendEvent("reorder", {
+      queue: ordered.map((q) => ({
+        video_id: q.videoId,
+        ...(q.title ? { title: q.title } : {}),
+        ...(q.addedBy ? { added_by: q.addedBy } : {}),
+      })),
+    });
+    if (room.canPersist) {
+      persistWatch({
+        video_id: videoIdRef.current,
+        playing: playingRef.current,
+        timestamp_seconds: wTime(),
+        queue: ordered,
+      });
+    }
   }
 
   // Direct videos are deliberately NOT written to history or the account
@@ -1116,11 +1322,28 @@ export function WatchTogether() {
     <div ref={rootRef} className="flex flex-col h-full p-4 sm:p-5 gap-3">
       <form onSubmit={submit} className="flex gap-2">
         <Input
+          ref={urlInputRef}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder={t("room.watchUrlPlaceholder")}
           className="focus-ring bg-secondary/60 border-white/[0.10] focus-visible:border-primary/40"
         />
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={() => setListOpen((v) => !v)}
+          aria-label={listOpen ? "Hide the list" : "Show the list"}
+          aria-pressed={listOpen}
+          className="focus-ring relative hidden shrink-0 rounded-full border-white/[0.10] bg-secondary/60 hover:bg-white/[0.06] sm:inline-flex"
+        >
+          <ListMusic className="h-4 w-4" />
+          {queue.length > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-fill px-1 text-label font-semibold text-primary-foreground">
+              {queue.length}
+            </span>
+          )}
+        </Button>
         {history.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -1184,6 +1407,7 @@ export function WatchTogether() {
         </Button>
       </form>
 
+      <div className="flex min-h-0 flex-1 gap-3">
       <div
         ref={fullscreenWrapRef}
         className={cn(
@@ -1253,6 +1477,40 @@ export function WatchTogether() {
             {barInner}
           </div>
         )}
+      </div>
+
+      {/* The list, beside the video.
+          George: "Let's have a similar behaviour on the web.. just
+          adapted to the web UI and UX." Adapted means a panel next to
+          the player rather than a drawer over it: on a phone the list
+          has to take the screen because there is no room for both, and
+          here there is. Hidden in fullscreen, where the point is the
+          video. */}
+      {listOpen && !fullscreen && (
+        <aside className="relative hidden w-72 shrink-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-card/60 sm:block">
+          <PlaylistPanel
+            title="Up next"
+            subtitle="Everyone sees the same list."
+            addLabel="Add a video"
+            searchHint="Search the list"
+            emptyLine="Paste a link to start the list."
+            confirmNoun="watching"
+            entries={queue.map((q) => ({
+              id: q.videoId,
+              title: q.title?.trim() ? q.title : `youtu.be/${q.videoId}`,
+              subtitle: q.addedBy === userId ? "Added by you" : null,
+              thumbnailUrl: `https://i.ytimg.com/vi/${q.videoId}/mqdefault.jpg`,
+            }))}
+            nowPlayingId={videoId}
+            isPlaying={livePlaying}
+            onPlay={playFromList}
+            onRemove={removeFromList}
+            onReorder={reorderList}
+            onAdd={() => urlInputRef.current?.focus()}
+            onClose={() => setListOpen(false)}
+          />
+        </aside>
+      )}
       </div>
 
       {/* Full-width control bar at the bottom of the SCREEN — mirrors the music
