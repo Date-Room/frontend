@@ -1061,35 +1061,66 @@ export function MusicRoomProvider({
     <MusicCtx.Provider value={value}>
       {children}
       {shouldMountPlayer && (
-        /* Normally invisible. When Safari blocks audio, the player becomes a
-           small visible tile: a parent-page click can't carry user activation
-           into a cross-origin iframe (postMessage retries stay blocked), but
-           a tap ON the video itself is a gesture inside the iframe — YouTube
-           plays with sound, PLAYING fires, and the tile tucks away again. */
+        /* Normally invisible. When Safari blocks audio the player has to
+           become reachable, because a parent-page click cannot carry user
+           activation into a cross-origin iframe (postMessage retries stay
+           blocked) — the unmute has to be a tap INSIDE the iframe.
+
+           George: "there's a bug on the music player on web.. sometimes, it
+           shows a video pop up on the bottom left. That should never happen.
+           The whole idea is to not stream video." He is right, and it was
+           this tile: 280x158 of YouTube, picture and all, in a room that is
+           meant to be audio.
+
+           So the iframe stays exactly as big as YouTube needs it to lay out
+           its MINI chrome — the speaker button lives in that top strip —
+           and the window onto it is cropped to the strip. The tap that
+           works still works; the video is simply not on screen. */
         <div
           className={
             needsAudioGesture && playing
-              ? "dr-sound-tile fixed bottom-24 left-3 z-[80] overflow-hidden rounded-xl border-2 shadow-2xl animate-fade-in"
+              ? "fixed bottom-24 left-3 z-[80] animate-fade-in"
               : "pointer-events-none fixed bottom-2 right-2"
           }
           style={
             needsAudioGesture && playing
-              ? { width: 280, height: 158, borderColor: "var(--room-accent)" }
+              ? { width: 280 }
               : { width: 320, height: 180, opacity: 0.001, zIndex: -1 }
           }
           aria-hidden={!(needsAudioGesture && playing)}
         >
           <div
-            ref={containerRef}
-            className="[&_iframe]:!h-full [&_iframe]:!w-full"
-            style={{ width: "100%", height: "100%" }}
-          />
+            className={
+              needsAudioGesture && playing
+                ? "dr-sound-tile overflow-hidden rounded-t-xl border-2 border-b-0 shadow-2xl"
+                : ""
+            }
+            style={
+              needsAudioGesture && playing
+                ? { height: 46, borderColor: "var(--room-accent)" }
+                : { width: "100%", height: "100%" }
+            }
+          >
+            <div
+              ref={containerRef}
+              className={
+                needsAudioGesture && playing
+                  ? "[&_iframe]:!h-[158px] [&_iframe]:!w-full"
+                  : "[&_iframe]:!h-full [&_iframe]:!w-full"
+              }
+              style={
+                needsAudioGesture && playing
+                  ? { width: "100%", height: 158 }
+                  : { width: "100%", height: "100%" }
+              }
+            />
+          </div>
           {needsAudioGesture && playing && (
-            /* Below the video: YouTube's MINI layout puts its controls (and
-               the speaker button) along the TOP edge — live-tested: a top
-               caption covered the very button it pointed at. */
-            <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/75 px-2 py-1.5 text-center text-label font-medium text-ondark">
-              Tap the speaker icon to unmute
+            <p
+              className="rounded-b-xl border-2 border-t-0 bg-black/85 px-2 py-1.5 text-center text-label font-medium text-ondark shadow-2xl"
+              style={{ borderColor: "var(--room-accent)" }}
+            >
+              Tap the speaker to turn the sound on
             </p>
           )}
         </div>
