@@ -444,6 +444,7 @@ export function SquadGame({ game }: { game: SquadGameId }) {
           <Dealer
             game={game}
             onCall={onCall}
+            wasPlaying={round?.players ?? current?.round?.players ?? []}
             nameOf={nameOf}
             me={me}
             energy={energy}
@@ -697,6 +698,7 @@ function FirstTimeCard({ card, onGotIt }: { card: RoleCard; onGotIt: () => void 
 function Dealer({
   game,
   onCall,
+  wasPlaying,
   nameOf,
   me,
   energy,
@@ -709,6 +711,8 @@ function Dealer({
 }: {
   game: SquadGameId;
   onCall: string[];
+  /** Who played the round that just finished. */
+  wasPlaying: string[];
   nameOf: Names;
   me: string | null;
   energy: Deck | null;
@@ -722,16 +726,49 @@ function Dealer({
   const room = useRoomSession();
   const [count, setCount] = useState<number | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const players = onCall.filter((p) => !sitOut.has(p));
-  const blocker = startBlocker(game, players.length);
   const info = SQUAD_GAMES[game];
+  const players = onCall.filter((p) => !sitOut.has(p));
+  const short = startBlocker(game, players.length);
+  // THE NIGHT DOES NOT STOP FOR A PRESENCE BLIP.
+  //
+  // George: "in the game most likely to, sometimes the web gets stuck on
+  // that next round button.. until the mobiles have either chosen an
+  // option for the next question, then the next round button fires."
+  //
+  // `players` is this browser's live view of who is here: room presence
+  // plus the call roster, mapped through the squad members list. Most
+  // Likely To needs three, and that view can be one short for a second —
+  // a phone's presence entry dropping on a network hiccup, a member list
+  // that has not refetched, a laptop that is in the room but not on the
+  // call. One short is all it takes: `ready` goes false, the automatic
+  // deal never fires, and the screen sits on a blocker nobody reads as a
+  // blocker. It came back to life when a phone dealt the next round
+  // instead — which is exactly what he saw.
+  //
+  // So: a round that just finished with enough players is proof the squad
+  // is big enough. In that case we deal with NO player list at all and
+  // let the server choose, which it already does well — it plays every
+  // squad member, from its own authoritative list, and refuses with
+  // `not_enough_players` if the squad really is short. That refusal is
+  // honest and visible; a silent wait is neither.
+  const enoughWerePlaying =
+    wasPlaying.filter((p) => !sitOut.has(p)).length >= info.min;
+  const trustTheRoom = Boolean(short) && quick && enoughWerePlaying;
+  const blocker = trustTheRoom ? null : short;
   const start = useMutation({
-    mutationFn: () => startRound(room.roomId, game, energy ?? "mild", players),
+    mutationFn: () =>
+        // Trusting the room: no list, so the server deals in every squad
+        // member rather than this browser's short view of them.
+        startRound(room.roomId, game, energy ?? "mild", trustTheRoom ? [] : players),
     onSuccess: onDealt,
     onError: (e) => {
       const code = e instanceof ApiError ? (e.body as { detail?: { error?: string } })?.detail?.error : null;
       if (code === "round_in_progress") onBusy(); // someone else dealt first: join theirs
-      else toast.error(squadErrorText(e, "The round didn't start. Try again."));
+      else if (code === "not_enough_players") {
+        // The squad really is short — the server counts its own members,
+        // so this is the answer rather than a guess from presence.
+        toast.message(squadErrorText(e, `${info.label} needs ${info.min} players.`));
+      } else toast.error(squadErrorText(e, "The round didn't start. Try again."));
     },
   });
 
