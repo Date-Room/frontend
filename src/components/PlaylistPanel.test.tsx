@@ -159,6 +159,23 @@ describe("the two platforms agree", () => {
     expect(watch).toContain("if (next.length > 0) setQueue(next)");
   });
 
+  it("Watch names the ids in its list, and writes the names back", () => {
+    // George: "can we retrieve the names of the videos, so that the
+    // search works properly? But also looks cleaner than showing the
+    // links." A list of ids cannot be searched by name.
+    expect(watch).toContain("fetchOEmbed(item.videoId)");
+    // Written back to the SHARED list, so the lookup happens once for
+    // the room rather than once per person per session — and through
+    // `reorder`, which is the event that already replaces a list
+    // wholesale, rather than inventing a `rename` the other platform
+    // would have to learn.
+    const at = watch.indexOf("const unnamed = queue.filter");
+    expect(at).toBeGreaterThan(0);
+    const body = watch.slice(at, at + 1800);
+    expect(body).toContain('sendEvent("reorder"');
+    expect(body).toContain("found.size === 0");
+  });
+
   it("and Music gained the two things it was missing", () => {
     // Web's list already had add, drag-to-reorder and clear on the
     // stage — richer than the shared panel, with its own Spotify and

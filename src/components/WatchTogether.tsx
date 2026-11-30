@@ -41,6 +41,7 @@ import type { YoutubeIframeApiPlayer, YoutubePlayerStateChangeEvent } from "@/ty
 import { ensureYtShim } from "@/lib/ytEmbedPlayer";
 import { playheadAsOfNow, playheadOf, playheadPayload } from "@/lib/playhead";
 import { PlaylistPanel } from "@/components/PlaylistPanel";
+import { fetchOEmbed } from "@/components/DJ";
 
 /**
  * Watch — ported to the shared `watch` activity protocol (mobile parity):
@@ -562,6 +563,63 @@ export function WatchTogether() {
     setQueue(dQueue);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dQueue]);
+
+  // Put names to the ids in the list.
+  //
+  // George: "In the list, can we retrieve the names of the videos, so
+  // that the search works properly? But also looks cleaner than
+  // showing the links of the videos in the play list."
+  //
+  // Both halves of that: a list of ids cannot be searched by name, and
+  // it looks like a database. oEmbed answers for free — the same
+  // lookup `fetchOEmbed` has done for Music since it was built, which
+  // is also why the two platforms end up with the same string for the
+  // same video.
+  //
+  // The names are written BACK into the shared list, so the lookup
+  // happens once for the room rather than once per person per session.
+  useEffect(() => {
+    const unnamed = queue.filter((q) => !q.title?.trim());
+    if (unnamed.length === 0) return;
+    let alive = true;
+    void (async () => {
+      const found = new Map<string, string>();
+      for (const item of unnamed) {
+        const meta = await fetchOEmbed(item.videoId);
+        if (meta?.title) found.set(item.videoId, meta.title);
+      }
+      if (!alive || found.size === 0) return;
+      const named = queueRef.current.map((q) =>
+        found.has(q.videoId) && !q.title?.trim()
+          ? { ...q, title: found.get(q.videoId)! }
+          : q,
+      );
+      setQueue(named);
+      // `reorder` is the event that replaces the list wholesale, which
+      // is what this is — the order is untouched, the names are filled
+      // in. Rather than invent a `rename` the other platform would
+      // have to learn.
+      void session?.sendEvent("reorder", {
+        queue: named.map((q) => ({
+          video_id: q.videoId,
+          ...(q.title ? { title: q.title } : {}),
+          ...(q.addedBy ? { added_by: q.addedBy } : {}),
+        })),
+      });
+      if (room.canPersist) {
+        persistWatch({
+          video_id: videoIdRef.current,
+          playing: playingRef.current,
+          timestamp_seconds: wTime(),
+          queue: named,
+        });
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queue]);
 
   useEffect(() => {
     if (dVideo !== videoId) setVideoId(dVideo);
