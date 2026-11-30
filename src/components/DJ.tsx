@@ -14,6 +14,7 @@ import { getLimits } from "@/lib/catalogRuntime";
 import { ensureYtShim } from "@/lib/ytEmbedPlayer";
 import type { YoutubeIframeApiPlayer, YoutubePlayerStateChangeEvent } from "@/types/youtubeIframeApi";
 import { cn } from "@/lib/utils";
+import { playheadOf, playheadPayload } from "@/lib/playhead";
 
 /**
  * DJ — audio-player redesign mirroring mobile's `_DjTray*` widgets.
@@ -210,10 +211,10 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
             if (!isDJRef.current) return;
             const time = playerRef.current?.getCurrentTime?.() ?? 0;
             if (e.data === PS.PLAYING) {
-              void session?.sendEvent("play", { timestamp_seconds: time });
+              void session?.sendEvent("play", playheadPayload(time));
               persistDj({ playing: true, timestamp_seconds: time, silence: false });
             } else if (e.data === PS.PAUSED) {
-              void session?.sendEvent("pause", { timestamp_seconds: time });
+              void session?.sendEvent("pause", playheadPayload(time));
               persistDj({ playing: false, timestamp_seconds: time });
             }
           },
@@ -236,7 +237,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
     return session.onEvent((e) => {
       if (e.userId === userId) return;
       const p = playerRef.current;
-      const ts = typeof e.payload.timestamp_seconds === "number" ? e.payload.timestamp_seconds : undefined;
+      const ts = playheadOf(e.payload);
       if (e.type === "enqueue") {
         const track = e.payload.track as Record<string, unknown> | undefined;
         if (track && room.canPersist) {
@@ -341,7 +342,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
       const p = playerRef.current;
       if (!p?.getCurrentTime || !window.YT) return;
       if (p.getPlayerState?.() !== window.YT.PlayerState.PLAYING) return;
-      void session?.sendEvent("tick", { timestamp_seconds: p.getCurrentTime() ?? 0 });
+      void session?.sendEvent("tick", playheadPayload(p.getCurrentTime() ?? 0));
     }, 1500);
     return () => clearInterval(id);
   }, [isDJ, playing, session]);
@@ -423,7 +424,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
       const nextTurn = currentDj
         ? { ...turn, turn_started_at: turn.turn_started_at ?? new Date().toISOString() }
         : { current_dj: userId, turn_started_at: new Date().toISOString() };
-      void session?.sendEvent("play", { timestamp_seconds: 0 });
+      void session?.sendEvent("play", playheadPayload(0));
       persistDj(
         { turn: nextTurn, now_playing: track, playing: true, timestamp_seconds: 0, silence: false },
         { event_type: "queued_track", payload: { text: `youtu.be/${id}` } },
@@ -497,14 +498,14 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
     if (!videoId) return;
     const time = playerRef.current?.getCurrentTime?.() ?? dTsRef.current;
     if (playing) {
-      void session?.sendEvent("pause", { timestamp_seconds: time });
+      void session?.sendEvent("pause", playheadPayload(time));
       persistDj({ playing: false, timestamp_seconds: time });
       suppress(2000);
       try {
         playerRef.current?.pauseVideo?.();
       } catch { /* ignore */ }
     } else {
-      void session?.sendEvent("play", { timestamp_seconds: time });
+      void session?.sendEvent("play", playheadPayload(time));
       persistDj({ playing: true, timestamp_seconds: time, silence: false });
       suppress(5000);
       try {

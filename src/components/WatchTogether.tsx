@@ -39,6 +39,7 @@ import {
 import { directVideoTitle, extractDirectVideoUrl, hlsSupported } from "@/lib/directVideo";
 import type { YoutubeIframeApiPlayer, YoutubePlayerStateChangeEvent } from "@/types/youtubeIframeApi";
 import { ensureYtShim } from "@/lib/ytEmbedPlayer";
+import { playheadAsOfNow, playheadOf, playheadPayload } from "@/lib/playhead";
 
 /**
  * Watch — ported to the shared `watch` activity protocol (mobile parity):
@@ -269,7 +270,14 @@ export function WatchTogether() {
     return p.getPlayerState() === PS.PLAYING;
   }
 
-  function wDriftCorrect(ts: number, tolerance = 1.5) {
+  /// Tolerance is what "in sync" means in practice: inside it, nothing
+  /// is touched, because a seek is more disruptive than a small offset.
+  /// It was 1.5s while the incoming position was applied raw — it had
+  /// to be, or every event would have yanked the video backwards by the
+  /// trip time. With the age added back (playheadAsOfNow) the number
+  /// arriving is honest, so the bar can come down to where George
+  /// noticed the gap: "still some 1 or 2 seconds off".
+  function wDriftCorrect(ts: number, tolerance = 0.8) {
     const localTime = wTime();
     if (Math.abs(ts - localTime) <= tolerance) return;
     suppress(2000);
@@ -280,7 +288,7 @@ export function WatchTogether() {
     }
   }
 
-  function driftCorrect(p: YoutubeIframeApiPlayer, ts: number, tolerance = 1.5) {
+  function driftCorrect(p: YoutubeIframeApiPlayer, ts: number, tolerance = 0.8) {
     const localTime = p.getCurrentTime?.() ?? 0;
     if (Math.abs(ts - localTime) <= tolerance) return;
     suppress(2000);
@@ -590,12 +598,12 @@ export function WatchTogether() {
             if (e.data === PS.PLAYING) {
               isControllerRef.current = true;
               setPlaying(true);
-              void session?.sendEvent("play", { timestamp_seconds: time });
+              void session?.sendEvent("play", playheadPayload(time));
               persistWatch({ video_id: videoId, playing: true, timestamp_seconds: time });
             } else if (e.data === PS.PAUSED) {
               isControllerRef.current = true;
               setPlaying(false);
-              void session?.sendEvent("pause", { timestamp_seconds: time });
+              void session?.sendEvent("pause", playheadPayload(time));
               persistWatch({ video_id: videoId, playing: false, timestamp_seconds: time });
             }
           },
@@ -700,7 +708,7 @@ export function WatchTogether() {
     const id = setInterval(() => {
       if (!isControllerRef.current) return;
       if (wIsPlaying()) {
-        void session?.sendEvent("tick", { timestamp_seconds: wTime() });
+        void session?.sendEvent("tick", playheadPayload(wTime()));
       }
     }, 2000);
     return () => clearInterval(id);
@@ -720,22 +728,27 @@ export function WatchTogether() {
         if (!v && !su) return;
         const lc = lastControllerRef.current;
         if (lc && lc !== userId) return;
-        void session.sendEvent("sync", {
-          video_id: su ? null : v,
-          src_url: su,
-          timestamp_seconds: wTime(),
-          playing: playingRef.current,
-        });
+        void session.sendEvent(
+          "sync",
+          playheadPayload(wTime(), {
+            video_id: su ? null : v,
+            src_url: su,
+            playing: playingRef.current,
+          }),
+        );
         return;
       }
       isControllerRef.current = false;
-      const ts = typeof e.payload.timestamp_seconds === "number" ? e.payload.timestamp_seconds : undefined;
+      // Aged forward to now for the events that were still playing
+      // when they were sent; a pause is frozen where it stopped and
+      // asks for the raw number (below).
+      const ts = playheadAsOfNow(e.payload, e.timestamp, true);
       const p = playerRef.current;
 
       if (e.type === "load" || e.type === "sync") {
         const v = typeof e.payload.video_id === "string" ? e.payload.video_id : null;
         const su = typeof e.payload.src_url === "string" ? e.payload.src_url : null;
-        const ts = typeof e.payload.timestamp_seconds === "number" ? e.payload.timestamp_seconds : 0;
+        const ts = playheadOf(e.payload) ?? 0;
         // A fresh load always plays; a sync reply carries the real state.
         const play = e.payload.playing !== false;
         const sync = e.type === "sync";
@@ -777,11 +790,20 @@ export function WatchTogether() {
         return;
       }
       if (e.type === "play") {
-        const leader = lastControllerRef.current === userId;
-        if (leader && (videoId || directActiveRef.current) && wIsPlaying()) {
-          if (ts != null) wDriftCorrect(ts);
-          return;
-        }
+        // No leader check here. It used to read
+        // `lastControllerRef.current === userId` and bail out — but
+        // every event reaching this point is somebody ELSE's (own
+        // events return at the top of this handler), and
+        // `last_controller` comes from the durable row, which only
+        // play/pause/seek do NOT write. So whoever last *loaded* a
+        // video stayed "the leader" forever and quietly ignored
+        // everyone else's play and pause.
+        //
+        // George: "sometimes, pausing on mobile isnt pausing web."
+        // Sometimes = whenever web was the one who queued the video.
+        // Anyone can drive playback for everyone (that is the whole
+        // product, and squad nights say so out loud), so a remote
+        // action is followed, full stop.
         setPlaying(true);
         suppress(5000);
         try {
@@ -791,19 +813,21 @@ export function WatchTogether() {
           void 0;
         }
       } else if (e.type === "pause") {
+        // Frozen: the sender stopped AT this second and has not moved
+        // since, so ageing it would push everyone past the moment they
+        // all paused on.
+        const pausedAt = playheadOf(e.payload);
         // Squad nights: anyone can pause for everyone, so say who did.
         if (room.roomPackage === "squad" && typeof e.payload.by === "string" && e.payload.by) {
           toast.message(`${e.payload.by} paused for everyone`);
         }
-        const leader = lastControllerRef.current === userId;
-        if (leader && (videoId || directActiveRef.current) && wIsPlaying()) {
-          return;
-        }
+        // Same as play above: a remote pause is followed, whoever
+        // loaded the video.
         setPlaying(false);
         suppress(2000);
         try {
           wPause();
-          if (ts != null) wDriftCorrect(ts, 0.5);
+          if (pausedAt != null) wDriftCorrect(pausedAt, 0.5);
         } catch {
           void 0;
         }
@@ -825,7 +849,7 @@ export function WatchTogether() {
     setDirectUrl(null);
     setVideoId(id);
     setPlaying(true);
-    void session?.sendEvent("load", { video_id: id, timestamp_seconds: 0 });
+    void session?.sendEvent("load", playheadPayload(0, { video_id: id }));
     persistWatch(
       { video_id: id, src_url: null, playing: true, timestamp_seconds: 0 },
       { event_type: "queued_video", payload: { text: `youtu.be/${id}` } },
@@ -842,7 +866,10 @@ export function WatchTogether() {
     setDirectUrl(u);
     setPlaying(true);
     setVideoTitle(directVideoTitle(u));
-    void session?.sendEvent("load", { video_id: null, src_url: u, timestamp_seconds: 0 });
+    void session?.sendEvent(
+      "load",
+      playheadPayload(0, { video_id: null, src_url: u }),
+    );
     persistWatch(
       { video_id: null, src_url: u, playing: true, timestamp_seconds: 0 },
       { event_type: "queued_video", payload: { text: directVideoTitle(u) } },
@@ -895,7 +922,7 @@ export function WatchTogether() {
         });
       } else {
         startPlaybackAt(time, true);
-        void session?.sendEvent("play", { timestamp_seconds: time });
+        void session?.sendEvent("play", playheadPayload(time));
         persistWatch({ video_id: videoId, playing: true, timestamp_seconds: time });
       }
     } else {
@@ -906,7 +933,7 @@ export function WatchTogether() {
       } catch {
         void 0;
       }
-      void session?.sendEvent("pause", { timestamp_seconds: time, by: room.displayName });
+      void session?.sendEvent("pause", playheadPayload(time, { by: room.displayName }));
       persistWatch({ video_id: videoId, playing: false, timestamp_seconds: time });
       setPlaying(false);
     }
@@ -919,7 +946,7 @@ export function WatchTogether() {
     } catch {
       void 0;
     }
-    void session?.sendEvent("pause", { timestamp_seconds: 0 });
+    void session?.sendEvent("pause", playheadPayload(0));
     setPlaying(false);
     setVideoId(null);
     setDirectUrl(null);
@@ -934,7 +961,7 @@ export function WatchTogether() {
     } catch {
       void 0;
     }
-    void session?.sendEvent("seek", { timestamp_seconds: target });
+    void session?.sendEvent("seek", playheadPayload(target));
     persistWatch({ video_id: videoId, playing, timestamp_seconds: target });
     setPosition(target);
   };

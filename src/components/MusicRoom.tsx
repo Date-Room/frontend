@@ -38,6 +38,7 @@ import type { YoutubeIframeApiPlayer, YoutubePlayerStateChangeEvent } from "@/ty
 import { extractId, fetchOEmbed, loadYT, type DjTrack, type OEmbed } from "@/components/DJ";
 import { EmptyState } from "@/components/EmptyState";
 import { PlaylistShelf } from "@/components/PlaylistShelf";
+import { playheadOf, playheadPayload } from "@/lib/playhead";
 import {
   MusicCtx,
   useMusicRoom,
@@ -340,10 +341,10 @@ export function MusicRoomProvider({
             if (!isControllerRef.current) return;
             const time = playerRef.current?.getCurrentTime?.() ?? 0;
             if (e.data === PS.PLAYING) {
-              void session?.sendEvent("play", { timestamp_seconds: time });
+              void session?.sendEvent("play", playheadPayload(time));
               persistDj({ playing: true, timestamp_seconds: time, silence: false });
             } else if (e.data === PS.PAUSED) {
-              void session?.sendEvent("pause", { timestamp_seconds: time });
+              void session?.sendEvent("pause", playheadPayload(time));
               persistDj({ playing: false, timestamp_seconds: time });
             }
           },
@@ -370,10 +371,10 @@ export function MusicRoomProvider({
     if (!isControllerRef.current) return;
     const time = engTime();
     if (isPlayingNow) {
-      void session?.sendEvent("play", { timestamp_seconds: time });
+      void session?.sendEvent("play", playheadPayload(time));
       persistDj({ playing: true, timestamp_seconds: time, silence: false });
     } else {
-      void session?.sendEvent("pause", { timestamp_seconds: time });
+      void session?.sendEvent("pause", playheadPayload(time));
       persistDj({ playing: false, timestamp_seconds: time });
     }
   };
@@ -484,7 +485,7 @@ export function MusicRoomProvider({
         return;
       }
       const p = playerRef.current;
-      const ts = typeof e.payload.timestamp_seconds === "number" ? e.payload.timestamp_seconds : undefined;
+      const ts = playheadOf(e.payload);
       if (e.type === "enqueue") {
         const track = e.payload.track as DjTrack | undefined;
         if (track && room.canPersist) {
@@ -612,7 +613,7 @@ export function MusicRoomProvider({
     if (!isController || !playing) return;
     const id = setInterval(() => {
       if (!engIsPlaying()) return;
-      void session?.sendEvent("tick", { timestamp_seconds: engTime() });
+      void session?.sendEvent("tick", playheadPayload(engTime()));
     }, 1500);
     return () => clearInterval(id);
   }, [isController, playing, session]);
@@ -659,7 +660,7 @@ export function MusicRoomProvider({
       if (nowPlaying != null) {
         persistDj({ queue: list }, recap);
       } else {
-        void session?.sendEvent("play", { timestamp_seconds: 0 });
+        void session?.sendEvent("play", playheadPayload(0));
         persistDj({ now_playing: track, queue: list, playing: true, timestamp_seconds: 0, silence: false }, recap);
         const p = playerRef.current;
         if (p?.loadVideoById) {
@@ -711,7 +712,7 @@ export function MusicRoomProvider({
       if (nowPlaying != null) {
         persistDj({ queue: list }, recap);
       } else {
-        void session?.sendEvent("play", { timestamp_seconds: 0 });
+        void session?.sendEvent("play", playheadPayload(0));
         persistDj({ now_playing: track, queue: list, playing: true, timestamp_seconds: 0, silence: false }, recap);
       }
       void fetchScOEmbed(trackUrl).then((m) => {
@@ -733,7 +734,7 @@ export function MusicRoomProvider({
   const advance = useCallback(
     (auto: boolean) => {
       const replay = () => {
-        void session?.sendEvent("play", { timestamp_seconds: 0 });
+        void session?.sendEvent("play", playheadPayload(0));
         persistDj({ playing: true, timestamp_seconds: 0 });
         suppress(4000);
         try {
@@ -750,7 +751,7 @@ export function MusicRoomProvider({
       let nextTrack = currentIdx >= 0 ? tracks[currentIdx + 1] : tracks[0];
       if (!nextTrack && repeat === "all" && tracks.length > 0) nextTrack = tracks[0];
       if (nextTrack) {
-        void session?.sendEvent("play", { timestamp_seconds: 0 });
+        void session?.sendEvent("play", playheadPayload(0));
         persistDj({ now_playing: nextTrack, playing: true, timestamp_seconds: 0 });
       } else {
         persistDj({ now_playing: null, playing: false, timestamp_seconds: 0 });
@@ -774,7 +775,7 @@ export function MusicRoomProvider({
     (id: string) => {
       const track = tracks.find((t) => t.id === id);
       if (!track) return;
-      void session?.sendEvent("play", { timestamp_seconds: 0 });
+      void session?.sendEvent("play", playheadPayload(0));
       persistDj({ now_playing: track, playing: true, timestamp_seconds: 0, silence: false });
       const p = playerRef.current;
       if (p?.loadVideoById && track.video_id) {
@@ -795,7 +796,7 @@ export function MusicRoomProvider({
     if (!videoId && !scActive) return;
     const time = engTime() || dTsRef.current;
     if (playing) {
-      void session?.sendEvent("pause", { timestamp_seconds: time });
+      void session?.sendEvent("pause", playheadPayload(time));
       persistDj({ playing: false, timestamp_seconds: time });
       suppress(2000);
       try {
@@ -810,7 +811,7 @@ export function MusicRoomProvider({
       if (sched) {
         sched.scheduleStart(time, (videoTime) => startPlaybackAt(videoTime));
       } else {
-        void session?.sendEvent("play", { timestamp_seconds: time });
+        void session?.sendEvent("play", playheadPayload(time));
         suppress(5000);
         try {
           engPlay();
@@ -831,7 +832,7 @@ export function MusicRoomProvider({
     } catch {
       /* ignore */
     }
-    void session?.sendEvent("play", { timestamp_seconds: 0 });
+    void session?.sendEvent("play", playheadPayload(0));
     persistDj({ playing: true, timestamp_seconds: 0 });
     setPosition(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1017,7 +1018,7 @@ export function MusicRoomProvider({
       } catch {
         /* ignore */
       }
-      void session?.sendEvent("seek", { timestamp_seconds: t });
+      void session?.sendEvent("seek", playheadPayload(t));
       persistDj({ timestamp_seconds: t });
       setPosition(t);
     },
