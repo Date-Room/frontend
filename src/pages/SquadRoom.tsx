@@ -19,6 +19,7 @@ import { FridgeNotes } from "@/components/FridgeNotes";
 import { PageShell } from "@/components/PageShell";
 import { VisionBoard } from "@/components/VisionBoard";
 import { SquadBuy } from "@/components/squad/SquadBuy";
+import { NightRecapDialog } from "@/components/squad/NightRecap";
 import { SquadMembersSheet } from "@/components/squad/SquadMembersSheet";
 import { SquadPlanCard } from "@/components/squad/SquadPlanCard";
 import {
@@ -160,14 +161,29 @@ export default function SquadRoom() {
   );
 }
 
-type Tab = "chat" | "wall" | "board" | "league" | "nights";
+/** The room's own things, which are places you go into — not a filing
+ *  cabinet of five unrelated views. The league and the nights so far are
+ *  not "a tab": they are the squad's record, and they now have a band of
+ *  their own (see THE STORY SO FAR below). */
+type Tab = "chat" | "wall" | "board";
 const TABS: { id: Tab; label: string }[] = [
   { id: "chat", label: "Chat" },
   { id: "wall", label: "Wall" },
   { id: "board", label: "Trip board" },
-  { id: "league", label: "League" },
-  { id: "nights", label: "Our nights" },
 ];
+
+/** A small all-caps label over each band. The page used to be a stack of
+ *  identical bordered cards with no hierarchy — every one of them shouting
+ *  equally, so the eye had to read all of them to find the one thing you
+ *  came for. */
+function Band({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2.5">
+      <h2 className="px-1 text-[11px] uppercase tracking-[0.28em] text-muted-foreground">{label}</h2>
+      {children}
+    </section>
+  );
+}
 
 function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room | undefined; nights: SquadNights | undefined }) {
   const navigate = useNavigate();
@@ -180,6 +196,10 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
   // everyone can make it.
   const [startSeats, setStartSeats] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("chat");
+  // Which night's recap is open. George: "recaps are only available to
+  // squad room owners.. but I think we need to make it available to
+  // members as well." Any member can open any night from here.
+  const [recapNight, setRecapNight] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   const members = useQuery({ queryKey: ["squad-members", roomId], queryFn: () => getSquadMembers(roomId), refetchInterval: 60_000 });
@@ -310,23 +330,25 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
         <header className="space-y-2">
           <p className="text-[11px] uppercase tracking-[0.28em] text-primary/85">Squad room</p>
           <h1 className="font-serif text-4xl font-semibold leading-tight tracking-tight text-cream">{name}</h1>
-          {n && (
-            <p className="text-sm text-muted-foreground">
-              {nightsLeftLabel(n)} · {n.seats} seats
-              {canRunSquad(members.data) && (
-                <>
-                  {" "}
-                  <SquadNightSize roomId={roomId} nights={n} />
-                </>
-              )}
-              {lastTopUpLabel(n) && <span className="text-muted-foreground/70"> · Last top-up: {lastTopUpLabel(n)}</span>}
-            </p>
-          )}
+          {/* Who is in the room, right here under its name — the first
+              thing anyone wants to know on opening it. The balance, the
+              night size and the last top-up moved to KEEPING IT GOING:
+              they are housekeeping, and they were the first line of the
+              page. */}
+          <p className="flex items-center gap-2 text-sm text-cream/90">
+            <span
+              className={cn("h-2 w-2 rounded-full", here.length > 0 ? "bg-emerald-400" : "bg-muted-foreground/50")}
+              aria-hidden
+            />
+            {here.length > 0 ? hereLine(here, live.senderId) : "Nobody else here yet"}
+          </p>
         </header>
 
+        {/* Things waiting on a decision, before anything else on the page. */}
         <JoinRequestsCard roomId={roomId} />
         <GuestsAfterTheNight roomId={roomId} canRun={canRunSquad(members.data)} />
 
+        <Band label="Tonight">
         {!n ? (
           <div className="editorial-card flex justify-center p-8">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />
@@ -357,22 +379,21 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
           </section>
         ) : (
           <section className="editorial-card space-y-4 p-6">
-            <h2 className="font-serif text-2xl text-cream">Between nights</h2>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-serif text-2xl text-cream">Between nights</h2>
+              {/* Faces only: the "who is here" sentence is in the header
+                  now, and saying it twice on one screen made the page
+                  feel like two pages. */}
               <div className="flex -space-x-2" aria-hidden>
                 {here.slice(0, 5).map((p) => (
                   <span
                     key={p.userId}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-background bg-primary/25 text-sm font-bold text-cream"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-primary/25 text-xs font-bold text-cream"
                   >
                     {p.name.charAt(0).toUpperCase()}
                   </span>
                 ))}
               </div>
-              <p className="flex items-center gap-2 text-sm text-cream">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden />
-                {hereLine(here, live.senderId)}
-              </p>
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">
               No cameras on, nothing used up. When two of you are here, start a night: 2 hours on one
@@ -402,7 +423,20 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
         )}
 
         <SquadPlanCard roomId={roomId} selfParticipantId={me?.participant_id ?? null} />
+        </Band>
 
+        {/* ── THE STORY SO FAR ──
+            Who is winning, and every night you have had — each one
+            opening its own recap, for every member and not just whoever
+            owns the room. */}
+        <Band label="The story so far">
+          <div className="editorial-card divide-y divide-white/[0.06]">
+            <League roomId={roomId} selfUserId={live.senderId} />
+            <NightsLog nights={n} onOpen={setRecapNight} />
+          </div>
+        </Band>
+
+        <Band label="Between nights">
         <section className="editorial-card overflow-hidden">
           <div role="tablist" aria-label="The room" className="flex gap-1 overflow-x-auto border-b border-white/[0.06] px-3 pt-3">
             {TABS.map((t) => (
@@ -438,16 +472,44 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
                 <VisionBoard />
               </div>
             )}
-            {tab === "league" && <League roomId={roomId} selfUserId={live.senderId} />}
-            {tab === "nights" && <NightsLog nights={n} />}
           </div>
         </section>
+        </Band>
 
-        <section className="editorial-card space-y-4 p-6">
-          <h2 className="font-serif text-2xl text-cream">Add nights</h2>
-          <SquadBuy roomId={roomId} onPaid={refresh} />
-        </section>
+        {/* ── KEEPING IT GOING ──
+            The balance, the size of a night and buying more, in one place
+            and at the bottom: it is what you do when you run low, not the
+            first thing you read on opening the room. */}
+        <Band label="Keeping it going">
+          <section className="editorial-card space-y-4 p-6">
+            {n && (
+              <p className="text-sm text-muted-foreground">
+                <span className={cn(n.nights_left === 0 && "font-semibold text-primary")}>
+                  {nightsLeftLabel(n)}
+                </span>{" "}
+                · {n.seats} seats
+                {canRunSquad(members.data) && (
+                  <>
+                    {" "}
+                    <SquadNightSize roomId={roomId} nights={n} />
+                  </>
+                )}
+                {lastTopUpLabel(n) && (
+                  <span className="text-muted-foreground/70"> · Last top-up: {lastTopUpLabel(n)}</span>
+                )}
+              </p>
+            )}
+            <SquadBuy roomId={roomId} onPaid={refresh} />
+          </section>
+        </Band>
       </div>
+
+      <NightRecapDialog
+        roomId={roomId}
+        number={recapNight}
+        selfName={live.displayName}
+        onClose={() => setRecapNight(null)}
+      />
 
       {/* Someone left off tonight's full call asking to borrow a seat. */}
       {n?.active_night && <SeatRequestsBanner roomId={roomId} />}
@@ -535,22 +597,50 @@ function League({ roomId, selfUserId }: { roomId: string; selfUserId: string }) 
   );
 }
 
-function NightsLog({ nights }: { nights: SquadNights | undefined }) {
+/** Every night so far, each one a way into its recap.
+ *
+ *  George: "recaps are only available to squad room owners.. but I think we
+ *  need to make it available to members as well." These were plain rows
+ *  with nothing to tap, which is the whole reason nobody but an owner ever
+ *  saw a recap: the endpoint allows any member, and no client offered the
+ *  door. A refunded night has nothing to tell, so it stays a row. */
+function NightsLog({
+  nights,
+  onOpen,
+}: {
+  nights: SquadNights | undefined;
+  onOpen: (number: number) => void;
+}) {
   const list = nights?.nights ?? [];
   if (list.length === 0) {
     return <p className="p-6 text-sm text-muted-foreground">Your first night will show up here.</p>;
   }
   return (
     <ul className="space-y-2 p-4">
-      {list.map((night) => (
-        <li
-          key={night.id}
-          className={cn("flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2.5", night.refunded && "opacity-60")}
-        >
-          <span className="w-16 shrink-0 font-serif text-sm text-primary">Night {night.number}</span>
-          <span className="text-sm text-cream">{nightLine(night)}</span>
-        </li>
-      ))}
+      {list.map((night) => {
+        const row = (
+          <>
+            <span className="w-16 shrink-0 font-serif text-sm text-primary">Night {night.number}</span>
+            <span className="min-w-0 flex-1 text-left text-sm text-cream">{nightLine(night)}</span>
+          </>
+        );
+        return (
+          <li key={night.id}>
+            {night.refunded ? (
+              <div className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2.5 opacity-60">{row}</div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpen(night.number)}
+                className="focus-ring flex w-full items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2.5 transition hover:bg-white/[0.06]"
+              >
+                {row}
+                <span className="shrink-0 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">Recap</span>
+              </button>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

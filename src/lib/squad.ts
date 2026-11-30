@@ -375,6 +375,47 @@ export function getSquadLeague(roomId: string) {
   return api.get<SquadLeagueEntry[]>(`/v1/rooms/${roomId}/games/league`);
 }
 
+/** A night's own recap: what was played, who won, and the three moments.
+ *
+ * George: "I noticed that recaps are only available to squad room owners..
+ * but I think we need to make it available to members as well."
+ *
+ * The server never restricted it — `_recap` calls `require_member`, so any
+ * member could always read this. There was simply no way in from either
+ * client: the squad room is persistent, so it never appears in Home's ended
+ * rooms, and the lobby had no entry point. This is that entry point. */
+export type SquadRecapNight = { number: number; started_at: string; ends_at: string };
+export type SquadRecapScore = { participant_id: string; name: string; points: number };
+export type SquadRecapLore = {
+  key: string;
+  title: string;
+  participant_id: string;
+  name: string;
+  count: number;
+};
+export type SquadRecapHighlight = {
+  game: string;
+  kind: string;
+  people: string[];
+  card: string | null;
+  quote: string | null;
+  line: string;
+};
+export type SquadNightRecap = {
+  night: SquadRecapNight;
+  rounds: number;
+  games: Record<string, number>;
+  scores: SquadRecapScore[];
+  lore: SquadRecapLore[];
+  highlights: SquadRecapHighlight[];
+};
+
+/** `number` omitted = the night on now, or the last one. */
+export function getSquadNightRecap(roomId: string, number?: number) {
+  const which = number == null ? "latest" : String(number);
+  return api.get<SquadNightRecap>(`/v1/rooms/${roomId}/nights/${which}/recap`);
+}
+
 /** The server's own words for a refused squad action, else a fallback. */
 export function squadErrorText(e: unknown, fallback: string): string {
   if (e instanceof ApiError) {
