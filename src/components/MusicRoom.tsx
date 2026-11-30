@@ -189,25 +189,25 @@ export function MusicRoomProvider({
   const playingRef = useRef(playing);
   playingRef.current = playing;
 
-  // Recovery mode (Safari): when audio is blocked, rebuild the player inside
-  // the now-visible tile — muted, since muted autoplay is always permitted,
-  // with YouTube's native controls so the unmute tap happens INSIDE the
-  // iframe (the only place Safari accepts the gesture). Once unmuted, the
-  // player is kept as-is (recreating it would re-block) and the tile hides.
+  // Recovery (Safari and friends): when the browser blocks audio that
+  // started from someone else's tap, the player is rebuilt INSIDE the
+  // user's own tap — a player created during a gesture is allowed to play
+  // with sound. See `enableAudio`, which is the only thing that triggers
+  // this now.
+  //
+  // George: "there's a bug on the music player on web.. sometimes, it shows
+  // a video pop up on the bottom left. That should never happen. The whole
+  // idea is to not stream video." …and then, after a first attempt that
+  // merely cropped it down to YouTube's control strip: "I still see the
+  // mini video player in music on web. I shouldn't !!!!!"
+  //
+  // He is right twice. This used to flip itself on the moment audio was
+  // blocked and show the player — 280x158 of YouTube, picture and all — so
+  // that the unmute tap could land inside the iframe. A music room does not
+  // show video, so there is no size of video that is the answer: the player
+  // stays invisible and the prompt is ours.
   const recoveryRef = useRef(false);
   const [playerEpoch, setPlayerEpoch] = useState(0);
-  useEffect(() => {
-    if (needsAudioGesture && playing && !scActive && videoId && !recoveryRef.current) {
-      recoveryRef.current = true;
-      try {
-        playerRef.current?.destroy?.();
-      } catch {
-        /* ignore */
-      }
-      playerRef.current = null;
-      setPlayerEpoch((n) => n + 1);
-    }
-  }, [needsAudioGesture, playing, scActive, videoId]);
 
   // Near-perfect resume sync — both sides start on a shared instant.
   const schedulerRef = useRef<SyncScheduler | null>(null);
@@ -279,6 +279,8 @@ export function MusicRoomProvider({
       // removeChild a node YT swapped out → "not a child" crash.
       const mount = document.createElement("div");
       containerRef.current.appendChild(mount);
+      // A rebuild from a tap wants sound immediately; it never wants
+      // YouTube's chrome, because nothing here is ever on screen.
       const recovering = recoveryRef.current;
       playerRef.current = new yt.Player(mount, {
         // Privacy-enhanced host — see WatchTogether: referrer-less embeds
@@ -289,9 +291,11 @@ export function MusicRoomProvider({
           rel: 0,
           modestbranding: 1,
           playsinline: 1,
-          // Recovery: YouTube's own chrome carries the in-iframe unmute tap.
-          controls: recovering ? 1 : 0,
-          mute: recovering ? 1 : 0,
+          controls: 0,
+          // Muted autoplay is always permitted, so a cold start stays
+          // muted until something unmutes it; a rebuild from the user's
+          // own tap may start with sound, which is the whole point of it.
+          mute: recovering ? 0 : 0,
           enablejsapi: 1,
           origin: window.location.origin,
         },
@@ -301,8 +305,9 @@ export function MusicRoomProvider({
               playerRef.current?.setVolume?.(volume);
               if (dTsRef.current) playerRef.current?.seekTo(dTsRef.current, true);
               if (playingRef.current) {
-                if (!recoveryRef.current) playerRef.current?.unMute?.();
+                playerRef.current?.unMute?.();
                 playerRef.current?.playVideo?.();
+                recoveryRef.current = false;
               } else {
                 // Persisted paused → stay paused on reload (don't autoplay).
                 playerRef.current?.pauseVideo?.();
@@ -861,14 +866,31 @@ export function MusicRoomProvider({
   }, [persistDj]);
 
   const enableAudio = useCallback(() => {
+    // First the cheap way: this IS a real click, so a plain play/unmute
+    // often lands.
     try {
       engSetVolume(volume);
       engPlay();
     } catch {
       /* ignore */
     }
+    // Then the one that works when that is refused: tear the player down
+    // and build a new one HERE, inside the gesture. A player created
+    // during a user interaction is allowed to start with sound, which is
+    // what the old visible-tile trick was really buying — at the price of
+    // putting a video on screen in a room that is meant to be audio.
+    if (!scActiveRef.current) {
+      recoveryRef.current = true;
+      try {
+        playerRef.current?.destroy?.();
+      } catch {
+        /* ignore */
+      }
+      playerRef.current = null;
+      setPlayerEpoch((n) => n + 1);
+    }
     // Deliberately NOT clearing needsAudioGesture here: the engines' PLAYING
-    // events do that. Clearing on the press hid the recovery tile while the
+    // events do that. Clearing on the press hid the prompt while the
     // retry was still blocked (Safari), leaving silence with no way out.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [volume]);
@@ -1061,68 +1083,39 @@ export function MusicRoomProvider({
     <MusicCtx.Provider value={value}>
       {children}
       {shouldMountPlayer && (
-        /* Normally invisible. When Safari blocks audio the player has to
-           become reachable, because a parent-page click cannot carry user
-           activation into a cross-origin iframe (postMessage retries stay
-           blocked) — the unmute has to be a tap INSIDE the iframe.
-
-           George: "there's a bug on the music player on web.. sometimes, it
-           shows a video pop up on the bottom left. That should never happen.
-           The whole idea is to not stream video." He is right, and it was
-           this tile: 280x158 of YouTube, picture and all, in a room that is
-           meant to be audio.
-
-           So the iframe stays exactly as big as YouTube needs it to lay out
-           its MINI chrome — the speaker button lives in that top strip —
-           and the window onto it is cropped to the strip. The tap that
-           works still works; the video is simply not on screen. */
+        /* Never visible. Not small, not cropped, not a strip: a music room
+           does not put video on screen, so the iframe lives off in the
+           corner at a thousandth of an opacity behind everything, and the
+           only thing anybody sees is the prompt below. */
         <div
-          className={
-            needsAudioGesture && playing
-              ? "fixed bottom-24 left-3 z-[80] animate-fade-in"
-              : "pointer-events-none fixed bottom-2 right-2"
-          }
-          style={
-            needsAudioGesture && playing
-              ? { width: 280 }
-              : { width: 320, height: 180, opacity: 0.001, zIndex: -1 }
-          }
-          aria-hidden={!(needsAudioGesture && playing)}
+          className="pointer-events-none fixed bottom-2 right-2"
+          style={{ width: 320, height: 180, opacity: 0.001, zIndex: -1 }}
+          aria-hidden
         >
           <div
-            className={
-              needsAudioGesture && playing
-                ? "dr-sound-tile overflow-hidden rounded-t-xl border-2 border-b-0 shadow-2xl"
-                : ""
-            }
-            style={
-              needsAudioGesture && playing
-                ? { height: 46, borderColor: "var(--room-accent)" }
-                : { width: "100%", height: "100%" }
-            }
+            ref={containerRef}
+            className="[&_iframe]:!h-full [&_iframe]:!w-full"
+            style={{ width: "100%", height: "100%" }}
+          />
+        </div>
+      )}
+      {needsAudioGesture && playing && (
+        /* The browser blocked sound that started from somebody else's tap.
+           This is the tap that fixes it — ours, with words, in the place
+           the video tile used to be. */
+        <div className="fixed bottom-24 left-3 z-[80] animate-fade-in">
+          <button
+            type="button"
+            onClick={enableAudio}
+            className="focus-ring flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm font-semibold text-cream shadow-2xl backdrop-blur-sm"
+            style={{
+              borderColor: "var(--room-accent)",
+              backgroundColor: "color-mix(in srgb, var(--room-accent) 22%, rgba(0,0,0,0.82))",
+            }}
           >
-            <div
-              ref={containerRef}
-              className={
-                needsAudioGesture && playing
-                  ? "[&_iframe]:!h-[158px] [&_iframe]:!w-full"
-                  : "[&_iframe]:!h-full [&_iframe]:!w-full"
-              }
-              style={
-                needsAudioGesture && playing
-                  ? { width: "100%", height: 158 }
-                  : { width: "100%", height: "100%" }
-              }
-            />
-          </div>
-          {needsAudioGesture && playing && (
-            <p
-              className="rounded-b-xl border-2 border-t-0 bg-black/85 px-2 py-1.5 text-center text-label font-medium text-ondark shadow-2xl"
-              style={{ borderColor: "var(--room-accent)" }}
-            >
-              Tap the speaker to turn the sound on
-            </p>
-          )}
+            <Volume2 className="h-4 w-4 shrink-0" aria-hidden />
+            Tap to turn the sound on
+          </button>
         </div>
       )}
       {shouldMountSc && (

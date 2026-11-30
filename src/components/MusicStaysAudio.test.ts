@@ -2,39 +2,52 @@
 //
 // George: "there's a bug on the music player on web.. sometimes, it shows a
 // video pop up on the bottom left. That should never happen. The whole idea
-// is to not stream video."
+// is to not stream video." Then, after a first attempt that merely cropped
+// that tile down to YouTube's control strip: "I still see the mini video
+// player in music on web. I shouldn't !!!!!"
 //
-// It was the Safari audio-recovery tile: when the browser blocks unmuted
-// autoplay, the unmute has to be a tap INSIDE the YouTube iframe (a
-// parent-page click cannot carry user activation across origins), so the
-// player was made visible — 280x158 of it, picture and all.
-//
-// The iframe still has to be laid out at a size where YouTube draws its MINI
-// chrome, because the speaker button lives in that strip. What changed is the
-// window onto it: cropped to the strip, so the tap that works still works and
-// the video is not on screen. This test guards the crop, since the next
-// person to touch this file will see an iframe inside a 46px box and assume
-// the sizes are a mistake.
+// Both true. The tile existed because a parent-page click cannot carry user
+// activation across origins, so the unmute had to be a tap inside the
+// iframe — and the iframe had to be visible for that tap to find anything.
+// There is no size of video that is the right answer in a music room. The
+// player is invisible full stop; the prompt is ours, and the tap rebuilds
+// the player inside the gesture, which is allowed to start with sound.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const src = readFileSync("src/components/MusicRoom.tsx", "utf8");
 
 describe("the music room shows no video", () => {
-  it("crops the recovery tile to YouTube's control strip", () => {
-    expect(src).toContain("{ height: 46, borderColor");
-    // The iframe keeps its own height inside that window — squashing it to
-    // the strip would make YouTube lay out a player with no chrome at all.
-    expect(src).toContain('"[&_iframe]:!h-[158px] [&_iframe]:!w-full"');
-  });
-
-  it("and never opens a video-sized window while recovering", () => {
-    // The old tile. If this string comes back, so has the popup.
-    expect(src).not.toContain("{ width: 280, height: 158, borderColor");
-  });
-
-  it("keeps the player itself mounted and silent the rest of the time", () => {
-    // Off-screen, effectively invisible, behind everything — the normal case.
+  it("keeps the player invisible, always", () => {
     expect(src).toContain("opacity: 0.001, zIndex: -1");
+    // No visible tile in any form: not the original, not the crop.
+    expect(src).not.toContain("{ width: 280, height: 158, borderColor");
+    expect(src).not.toContain("{ height: 46, borderColor");
+    expect(src).not.toContain("dr-sound-tile");
+    expect(src).not.toContain("h-[158px]");
+  });
+
+  it("and asks with words instead", () => {
+    expect(src).toContain("Tap to turn the sound on");
+    const at = src.indexOf("Tap to turn the sound on");
+    const block = src.slice(at - 1200, at);
+    expect(block).toContain("needsAudioGesture && playing");
+    expect(block).toContain("onClick={enableAudio}");
+  });
+
+  it("the tap rebuilds the player inside the gesture", () => {
+    // What the visible tile was really buying: a player created during a
+    // user interaction may start with sound.
+    const at = src.indexOf("const enableAudio = useCallback(");
+    const body = src.slice(at, at + 1400);
+    expect(body).toContain("recoveryRef.current = true");
+    expect(body).toContain("setPlayerEpoch((n) => n + 1)");
+    expect(body).toContain("engPlay()");
+  });
+
+  it("and nothing flips the player visible on its own any more", () => {
+    // The old effect watched needsAudioGesture and showed the tile.
+    expect(src).not.toContain("!recoveryRef.current) {\n      recoveryRef.current = true;");
+    expect(src).not.toContain("controls: recovering ? 1 : 0");
   });
 });
