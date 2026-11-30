@@ -135,6 +135,20 @@ function LiveRoomAmbianceBackdrop({ preset }: { preset: LobbyMood }) {
 /** Session-room countdown in the top bar. Owns its own 1 Hz tick so the
  *  seconds can change without the room page re-rendering around them;
  *  critical (≤5 min) styling and the add-time button live here too. */
+/** When the room starts offering more time, and when it starts insisting.
+ *
+ *  George: "when it's about 5 minutes or so left (you decide).. maybe 10...
+ *  so that the call doesn't just end randomly. The timer indicator should
+ *  give a clear indicator to add more time by buying it."
+ *
+ *  Add-time used to appear with the blink, at five minutes — which is enough
+ *  time to notice and not enough to act: paying is a sheet, a card and a
+ *  round trip, and nobody wants to spend the last two minutes of a date in a
+ *  checkout. The offer comes at ten now; the blink stays at five, because
+ *  that is when it stops being information. */
+const ADD_TIME_SECONDS = 600;
+const CRITICAL_SECONDS = 300;
+
 function SessionCountdown({ expiryMs, onAddTime }: { expiryMs: number; onAddTime: () => void }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -144,7 +158,8 @@ function SessionCountdown({ expiryMs, onAddTime }: { expiryMs: number; onAddTime
   const remaining = Math.max(0, Math.floor((expiryMs - now) / 1000));
   const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
   const ss = String(remaining % 60).padStart(2, "0");
-  const criticalTime = remaining > 0 && remaining <= 300;
+  const criticalTime = remaining > 0 && remaining <= CRITICAL_SECONDS;
+  const offerTime = remaining > 0 && remaining <= ADD_TIME_SECONDS;
   const expired = remaining <= 0;
   return (
     <div className="flex items-center gap-2">
@@ -162,11 +177,16 @@ function SessionCountdown({ expiryMs, onAddTime }: { expiryMs: number; onAddTime
           {mm}:{ss}
         </span>
       </div>
-      {criticalTime && (
+      {offerTime && (
         <button
           type="button"
           onClick={onAddTime}
-          className="shrink-0 rounded-full border border-rose-400/45 bg-rose-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-rose-300 transition hover:border-rose-400/60 hover:bg-rose-500/25"
+          className={cn(
+            "shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] transition",
+            criticalTime
+              ? "border-rose-400/45 bg-rose-500/15 text-rose-300 hover:border-rose-400/60 hover:bg-rose-500/25"
+              : "border-primary/45 bg-primary/15 text-primary hover:border-primary/60 hover:bg-primary/25",
+          )}
         >
           Add time
         </button>
