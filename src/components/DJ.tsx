@@ -573,8 +573,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
             <div className="flex h-full w-full items-center justify-center text-5xl">🤫</div>
           ) : thumb ? (
             <>
-              {/* eslint-disable-next-line jsx-a11y/alt-text */}
-              <img
+              <img alt=""
                 src={thumb}
                 className="h-full w-full object-cover"
                 onError={(e) => ((e.currentTarget.style.display = "none"))}
@@ -685,8 +684,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
                 >
                   <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md bg-secondary">
                     {tThumb ? (
-                      // eslint-disable-next-line jsx-a11y/alt-text
-                      <img src={tThumb} className="h-full w-full object-cover" />
+                      <img alt="" src={tThumb} className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-label text-muted-foreground">
                         ▶
