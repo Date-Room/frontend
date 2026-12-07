@@ -1,0 +1,87 @@
+# Enforces CONTRIBUTING.md §1–3 and flags direct pushes (§7).
+# Identical in frontend, mobile and backend — change all three together.
+name: Conventions
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  conventions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull request follows the branch and title rules
+        if: github.event_name == 'pull_request'
+        # Values arrive through env, never interpolated into the script,
+        # so a branch name or title can't inject shell.
+        env:
+          HEAD: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+          RULES: https://github.com/${{ github.repository }}/blob/develop/CONTRIBUTING.md
+        run: |
+          fail=0
+          types='feat|fix|perf|refactor|test|docs|ci|chore'
+
+          work_re="^($types)/[a-z0-9]+(-[a-z0-9]+)*$"
+          release_re='^release/[0-9]+\.[0-9]+\.[0-9]+$'
+          hotfix_re='^hotfix/[a-z0-9]+([.-][a-z0-9]+)*$'
+          if [[ "$HEAD" =~ $work_re ]] && (( ${#HEAD} <= 60 )); then kind=work
+          elif [[ "$HEAD" =~ $release_re ]]; then kind=release
+          elif [[ "$HEAD" =~ $hotfix_re ]]; then kind=hotfix
+          elif [[ "$HEAD" == main || "$HEAD" == develop ]]; then kind=$HEAD
+          else
+            kind=unknown; fail=1
+            echo "::error::Branch '$HEAD' doesn't follow the naming rules. Use <type>/<what-it-does>, e.g. fix/android-video-to-web. See §2: $RULES"
+          fi
+
+          case "$BASE:$kind" in
+            develop:work|develop:main|develop:release|develop:hotfix) ;;
+            main:develop|main:release|main:hotfix) ;;
+            *:unknown) ;;
+            main:work)
+              fail=1
+              echo "::error::Work branches merge into develop, not main. Change the PR's base to develop. See §1: $RULES" ;;
+            *)
+              fail=1
+              echo "::error::'$HEAD' can't merge into '$BASE'. See §1: $RULES" ;;
+          esac
+
+          title_re="^($types)(\([a-z0-9-]+\))?!?: [^ ].{0,90}$"
+          if ! [[ "$TITLE" =~ $title_re ]]; then
+            fail=1
+            echo "::error::PR title '$TITLE' doesn't follow <type>(<scope>): <summary>, e.g. fix(call): publish vp8 on android so web can decode it. See §3: $RULES"
+          fi
+
+          if (( fail )); then exit 1; fi
+          echo "Branch '$HEAD' ($kind) into '$BASE', title OK."
+
+      - name: Push came from a merged pull request
+        # Creating the branch itself is not a push of new work.
+        if: github.event_name == 'push' && !github.event.created
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          RULES: https://github.com/${{ github.repository }}/blob/develop/CONTRIBUTING.md
+        run: |
+          # GitHub can take a few seconds to link a merge commit to its PR.
+          for attempt in 1 2 3 4; do
+            merged=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+              --jq '[.[] | select(.merged_at != null and .merge_commit_sha == env.SHA)] | length')
+            if (( merged > 0 )); then
+              echo "$SHA on $BRANCH came from a merged pull request."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$ACTOR pushed $SHA straight to $BRANCH without a pull request. Everything on main and develop goes through a reviewed PR. See §1 and §4: $RULES"
+          exit 1
