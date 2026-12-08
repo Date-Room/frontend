@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PROGRESS_POLL_MS, useChangeOnlyState } from "@/hooks/useChangeOnlyState";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -220,8 +221,9 @@ export function WatchTogether() {
     // Run once on mount; setHistory updates are self-limiting (only refetch new gaps).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [position, setPosition] = useState(0);
-  const [duration, setDuration] = useState(0);
+  // Change-only: the progress poller sets these every tick, paused or not.
+  const [position, setPosition] = useChangeOnlyState(0);
+  const [duration, setDuration] = useChangeOnlyState(0);
   const playerRef = useRef<YoutubeIframeApiPlayer | null>(null);
   const playerShellRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -373,7 +375,7 @@ export function WatchTogether() {
   const [playing, setPlaying] = useState<boolean>(dPlaying);
   // Actual player state (drives the bar icon) — can differ from the synced
   // `playing` intent when autoplay is blocked or we're mid-catch-up.
-  const [livePlaying, setLivePlaying] = useState<boolean>(false);
+  const [livePlaying, setLivePlaying] = useChangeOnlyState<boolean>(false);
 
   // Direct-link engine — a plain <video> for MP4/WebM/MOV (and native HLS)
   // URLs; its currentTime/play/pause are the sync API, so the same shared
@@ -1263,7 +1265,7 @@ export function WatchTogether() {
       } catch {
         void 0;
       }
-    }, 500);
+    }, PROGRESS_POLL_MS);
     return () => clearInterval(id);
   }, [videoId, directUrl]);
 
