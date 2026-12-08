@@ -104,7 +104,14 @@
     "justNow": "دابا",
     "minutesAgo": "من {{count}} د",
     "hoursAgo": "من {{count}} س",
-    "daysAgo": "من {{count}} ي"
+    "daysAgo": "من {{count}} ي",
+    "visionLightbox": {
+      "view": "شوف {{label}}",
+      "addedBy": "مزيود من عند {{name}}",
+      "addedByYou": "مزيود من عندك",
+      "edit": "بدّل",
+      "remove": "حيّد"
+    }
   },
   "settings": {
     "title": "البروفايل",

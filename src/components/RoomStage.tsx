@@ -111,6 +111,8 @@ import {
   starterStatus,
 } from "@/lib/activityInvite";
 import { useActivitySession } from "@/hooks/useActivitySession";
+import { PinnedVisionCard } from "@/components/PinnedVisionCard";
+import { VisionLightbox } from "@/components/VisionLightbox";
 import { backgroundMoodLabel } from "@/lib/roomAmbiance";
 import {
   parseFridgeNotes,
@@ -1192,6 +1194,11 @@ export function RoomStage({
     () => parseVisionBoard(visionState).items.filter((i) => i.pinned && !removedVisionIds.has(i.id)),
     [visionState, removedVisionIds],
   );
+  // A tap (not a drag) on a pinned card opens it full-screen.
+  const [viewingVisionId, setViewingVisionId] = useState<string | null>(null);
+  const viewingVision = viewingVisionId
+    ? pinnedVisions.find((i) => i.id === viewingVisionId) ?? null
+    : null;
   const { state: fridgeState } = useActivitySession("pinned_note");
   const pinnedNotes = useMemo(
     () => parseFridgeNotes(fridgeState).notes.filter((n) => n.stage_pinned),
@@ -1976,11 +1983,25 @@ export function RoomStage({
       {/* Pinned vision cards & fridge notes — floated around the room, freely
           draggable, popped out of the stage. */}
       {pinnedVisions.map((item, i) => (
-        <PinnedVisionCard key={item.id} roomId={roomId} item={item} index={i} />
+        <PinnedVisionCard
+          key={item.id}
+          roomId={roomId}
+          item={item}
+          index={i}
+          insets={{ edge: EDGE, top: TOP_PAD, bottom: BOTTOM_PAD }}
+          onOpen={() => setViewingVisionId(item.id)}
+        />
       ))}
       {pinnedNotes.map((note, i) => (
         <PinnedNoteCard key={note.id} roomId={roomId} note={note} index={i} />
       ))}
+      {viewingVision && (
+        <VisionLightbox
+          item={viewingVision}
+          viewerId={room.senderId}
+          onClose={() => setViewingVisionId(null)}
+        />
+      )}
 
       {/* Call PiP — portrait by default, rotate to landscape, draggable,
           and edge-resizable (aspect-locked) between full and 2/3 size.
@@ -2366,102 +2387,6 @@ function MenuListRow({
       </span>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
     </button>
-  );
-}
-
-const PIN_W = 148;
-const PIN_H = 188;
-
-/** A vision item pinned to the room — a small polaroid-ish card that floats
- *  free of the stage and can be dragged anywhere. Position persists locally. */
-function PinnedVisionCard({
-  roomId,
-  item,
-  index,
-}: {
-  roomId: string;
-  item: VisionBoardItem;
-  index: number;
-}) {
-  const key = `dr:pincard:${roomId}:${item.id}`;
-  const [pos, setPos] = useState<{ x: number; y: number }>(() => {
-    try {
-      const saved = localStorage.getItem(key);
-      if (saved) return JSON.parse(saved) as { x: number; y: number };
-    } catch {
-      /* ignore */
-    }
-    return { x: EDGE + index * 18, y: TOP_PAD + 8 + index * (PIN_H + 14) };
-  });
-  const drag = useRef<{ dx: number; dy: number } | null>(null);
-  const clamp = (x: number, y: number) => ({
-    x: Math.min(Math.max(x, EDGE), Math.max(EDGE, window.innerWidth - PIN_W - EDGE)),
-    y: Math.min(Math.max(y, TOP_PAD), Math.max(TOP_PAD, window.innerHeight - PIN_H - BOTTOM_PAD)),
-  });
-  const onMove = useCallback((e: PointerEvent) => {
-    if (!drag.current) return;
-    setPos(clamp(e.clientX - drag.current.dx, e.clientY - drag.current.dy));
-  }, []);
-  const onUp = useCallback(() => {
-    drag.current = null;
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", onUp);
-  }, [onMove]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(pos));
-    } catch {
-      /* ignore */
-    }
-  }, [key, pos]);
-  useEffect(
-    () => () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    },
-    [onMove, onUp],
-  );
-  function startDrag(e: React.PointerEvent) {
-    drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  }
-
-  const media = visionMediaType(item);
-  const gradient = item.gradient ?? pickVisionGradient(item.caption || item.id);
-  const showImage = media === "image" && item.image_url.trim();
-  const label = item.caption || item.filename || (media === "pdf" ? "Document" : "Dream");
-
-  return (
-    <div
-      onPointerDown={startDrag}
-      style={{ left: pos.x, top: pos.y, width: PIN_W }}
-      className="fixed z-30 cursor-grab touch-none select-none rounded-2xl border border-white/15 bg-[#141019]/90 p-2 shadow-[0_18px_48px_rgba(0,0,0,0.5)] backdrop-blur-md transition active:cursor-grabbing"
-    >
-      <div className="relative overflow-hidden rounded-xl" style={{ height: PIN_H - 52 }}>
-        {showImage ? (
-          <img
-            src={item.image_url}
-            alt={label}
-            className="h-full w-full object-cover"
-            draggable={false}
-            loading="lazy"
-          />
-        ) : (
-          <div className={cn("flex h-full w-full items-center justify-center bg-gradient-to-br", gradient)}>
-            {media === "pdf" && (
-              <span className="rounded-full bg-black/45 px-2 py-0.5 text-label font-semibold uppercase tracking-wider text-amber">
-                PDF
-              </span>
-            )}
-          </div>
-        )}
-        <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-fill text-fill-foreground shadow">
-          <Pin className="h-3 w-3 fill-current" />
-        </span>
-      </div>
-      <p className="truncate px-0.5 pt-1.5 text-center text-label font-medium text-cream/90">{label}</p>
-    </div>
   );
 }
 
