@@ -104,7 +104,15 @@
     "justNow": "دابا",
     "minutesAgo": "من {{count}} د",
     "hoursAgo": "من {{count}} س",
-    "daysAgo": "من {{count}} ي"
+    "daysAgo": "من {{count}} ي",
+    "fridgeExpiry": {
+      "none": "بلا تاريخ ديال النهاية",
+      "today": "كتبقى حتى لآخر النهار",
+      "tomorrow": "كتبقى حتى لآخر غدا",
+      "after": "كتبقى حتى {{when}}",
+      "choose": "ختار آخر نهار غادي تبقى فيه هاد الورقة",
+      "clear": "حيّد تاريخ النهاية"
+    }
   },
   "settings": {
     "title": "البروفايل",

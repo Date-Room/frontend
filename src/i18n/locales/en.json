@@ -104,7 +104,15 @@
     "justNow": "just now",
     "minutesAgo": "{{count}}m ago",
     "hoursAgo": "{{count}}h ago",
-    "daysAgo": "{{count}}d ago"
+    "daysAgo": "{{count}}d ago",
+    "fridgeExpiry": {
+      "none": "No end date",
+      "today": "Gone after today",
+      "tomorrow": "Gone after tomorrow",
+      "after": "Gone after {{when}}",
+      "choose": "Choose the last day this note stays up",
+      "clear": "Remove the end date"
+    }
   },
   "settings": {
     "title": "Profile",
