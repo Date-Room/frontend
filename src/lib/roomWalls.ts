@@ -36,6 +36,9 @@ export type VisionBoardState = {
 
 export type FridgeItemKind = "book" | "link" | "watch";
 
+/** Where one person is with a shelf item. */
+export type ShelfProgress = "not_started" | "in_progress" | "done";
+
 export type FridgeItem = {
   id: string;
   kind: FridgeItemKind;
@@ -43,7 +46,15 @@ export type FridgeItem = {
   author?: string;
   url?: string;
   note?: string;
+  /** Cover / artwork URL (https), from /v1/link-preview. */
+  image?: string;
+  /**
+   * Shared, legacy status. Still written on every change because older
+   * mobile builds read only this: "done" once everyone on the shelf is done.
+   */
   status: "todo" | "done";
+  /** Per-person progress, keyed by user id. Missing entries fall back to `status`. */
+  progress?: Record<string, ShelfProgress>;
   added_by: string;
   added_by_name?: string;
   read_by?: string[];
@@ -149,6 +160,17 @@ export function parseVisionBoard(raw: Record<string, unknown> | null): VisionBoa
   return { items };
 }
 
+const SHELF_PROGRESS = new Set<ShelfProgress>(["not_started", "in_progress", "done"]);
+
+function parseShelfProgress(raw: unknown): Record<string, ShelfProgress> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, ShelfProgress> = {};
+  for (const [userId, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (userId && SHELF_PROGRESS.has(value as ShelfProgress)) out[userId] = value as ShelfProgress;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export function parseFridge(raw: Record<string, unknown> | null): FridgeState {
   if (!raw || !Array.isArray(raw.items)) return emptyFridge();
   const items = raw.items
@@ -160,7 +182,9 @@ export function parseFridge(raw: Record<string, unknown> | null): FridgeState {
       author: typeof x.author === "string" ? x.author : undefined,
       url: typeof x.url === "string" ? x.url : undefined,
       note: typeof x.note === "string" ? x.note : undefined,
+      image: typeof x.image === "string" && /^https:\/\//i.test(x.image) ? x.image : undefined,
       status: x.status === "done" ? "done" : "todo",
+      progress: parseShelfProgress(x.progress),
       added_by: String(x.added_by ?? ""),
       added_by_name: typeof x.added_by_name === "string" ? x.added_by_name : undefined,
       read_by: Array.isArray(x.read_by) ? x.read_by.map(String) : [],

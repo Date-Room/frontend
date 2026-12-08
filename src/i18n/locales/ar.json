@@ -320,5 +320,42 @@
         "cta": "افتح غرفة مع الأصدقاء"
       }
     }
+  },
+  "bookshelf": {
+    "toReadTab": "للقراءة والمشاهدة ({{count}})",
+    "finishedTab": "مكتمل ({{count}})",
+    "add": "أضف إلى الرف",
+    "addTitle": "أضف إلى الرف",
+    "back": "رجوع",
+    "inputPlaceholder": "الصق رابطًا أو اكتب عنوانًا…",
+    "inputHint": "الرابط يكمل نفسه. والعنوان يعرض أغلفة لتختار منها.",
+    "searching": "نبحث عن الأغلفة…",
+    "noMatches": "لم نجد أغلفة. يمكنك إضافته كما كتبته.",
+    "addAsTyped": "أضف «{{title}}» كما كتبته",
+    "added": "«{{title}}» على الرف الآن",
+    "stillConnecting": "ما زال الاتصال جاريًا — حاول مرة أخرى.",
+    "saveFailed": "تعذّر تحديث الرف.",
+    "nothingFinished": "لا شيء مكتمل بعد.",
+    "openLink": "افتح الرابط",
+    "fromYou": "منك",
+    "fromThem": "من الطرف الآخر",
+    "fromPartnerDot": "من شريكك",
+    "close": "إغلاق",
+    "you": "أنت",
+    "partner": "شريكك",
+    "statusOf": "{{name}}: {{status}}",
+    "yourStatusTap": "أنت: {{status}}. اضغط للتغيير.",
+    "progress": {
+      "not_started": "لم يبدأ",
+      "in_progress": "قيد التقدّم",
+      "done": "مكتمل"
+    },
+    "kind": {
+      "book": "كتاب",
+      "film": "فيلم",
+      "tv": "مسلسل",
+      "music": "موسيقى",
+      "link": "رابط"
+    }
   }
 }
