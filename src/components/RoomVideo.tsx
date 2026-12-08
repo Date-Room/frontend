@@ -40,7 +40,7 @@ import { loadDevicePreference } from "@/lib/devices";
 import { getInvitedGuestName } from "@/lib/invitedGuest";
 import { livekitToken, mutedNotice } from "@/lib/rooms";
 import { mobilePlatform } from "@/lib/appStores";
-import { groupRoomOptions } from "@/lib/videoProfiles";
+import { currentBrowserEnv, groupRoomOptions, withPublishCodec } from "@/lib/videoProfiles";
 import { TAB_DEVICE_ID, otherDeviceOnCall } from "@/lib/deviceId";
 import { joinWithCamera, joinWithMic, rememberCamera, rememberMic } from "@/lib/avPreference";
 import { nightFullFrom, type NightFull } from "@/lib/squad";
@@ -63,10 +63,17 @@ import type { PresenceState } from "@/lib/realtime/roomChannel";
 // source; warnings and errors still surface.
 setLogLevel("warn");
 
-// Squad nights: see groupRoomOptions.
-const GROUP_ROOM_OPTIONS: RoomOptions = groupRoomOptions(mobilePlatform() !== null);
+// iOS browsers publish H.264 (their hardware encoder); everyone else keeps
+// the SDK's VP8. See publishVideoCodecFor.
+const BROWSER_ENV = currentBrowserEnv();
 
-const LIVEKIT_ROOM_OPTIONS: RoomOptions = {
+// Squad nights: see groupRoomOptions.
+const GROUP_ROOM_OPTIONS: RoomOptions = withPublishCodec(
+  groupRoomOptions(mobilePlatform() !== null),
+  BROWSER_ENV,
+);
+
+const LIVEKIT_ROOM_OPTIONS: RoomOptions = withPublishCodec({
   adaptiveStream: true,
   dynacast: true,
   // Ask for 540p rather than letting the browser negotiate its default
@@ -81,7 +88,7 @@ const LIVEKIT_ROOM_OPTIONS: RoomOptions = {
     simulcast: true,
     videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
   },
-};
+}, BROWSER_ENV);
 
 
 const REACTIONS = ["❤️", "🔥", "😂", "🤔", "🥹"];
