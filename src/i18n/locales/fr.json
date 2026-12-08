@@ -320,5 +320,11 @@
         "cta": "Ouvrir une salle entre amis"
       }
     }
+  },
+  "devices": {
+    "micLevel": "Niveau du micro",
+    "micLevelHint": "Parlez et regardez les barres. Si elles ne bougent pas, choisissez un autre micro.",
+    "flipCamera": "Changer de caméra",
+    "flipCameraFailed": "Impossible de changer de caméra."
   }
 }
