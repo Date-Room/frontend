@@ -2,7 +2,7 @@
 
 These rules are identical in all three repos — `frontend`, `mobile` and `backend` — apart from the last section, which covers each repo's own commands. If you change a rule, change it in all three.
 
-**Why they exist.** Every commit on `main` reaches users: web and backend deploy automatically, and mobile store builds are cut from it. Until December 2026, code went straight to `main` without review and was live within minutes. These rules make `main` change only through a reviewed pull request, and make every deploy traceable to a commit.
+**Why they exist.** Every commit on `main` reaches users: web and backend deploy automatically, and mobile store builds are cut from it. Until December 2026, code went straight to `main` without review and was live within minutes. These rules make `main` change only through a pull request that someone else has looked at, and make every deploy traceable to a commit.
 
 ## 1. Branches (Gitflow)
 
@@ -71,7 +71,7 @@ The body explains **why**: what was wrong, how it showed up, and how you know th
 
 - **One concern per PR.** Small PRs get reviewed; large ones get skimmed.
 - **Fill in the template:** what and why, how you tested it, screenshots or a recording for anything visible, and which platforms you tested.
-- **One approval from someone other than the author.** Nobody merges their own unapproved PR.
+- **Get a second pair of eyes.** Ask a teammate to review before you merge; anyone on the team can approve. GitHub doesn't force this, so it's on each of us: merging your own PR without anyone looking is the exception (production is down and nobody's around), and you say so in the PR.
 - **CI must be green.** Fix or delete a red test (and say why) — never leave one red on `develop` or `main`. A red test stops the backend from deploying.
 - **Merge method:** *Squash and merge* for work branches into `develop`. *Create a merge commit* for `develop`, `release/*` and `hotfix/*` into `main`, and for back-merges, so the history shows exactly what shipped.
 - Branches are deleted automatically after merging.
@@ -114,7 +114,7 @@ Across the three repos:
   ```
   git config core.hooksPath .githooks
   ```
-- **GitHub blocks unreviewed changes** to `main` and `develop` on `frontend` through branch protection. `mobile` and `backend` are private repos on GitHub's free plan, which doesn't offer branch protection, so there the checks above flag a violation but can't prevent it. Upgrading the organisation to GitHub Team turns on the same protection for them.
+- **GitHub refuses direct pushes and red merges** where it can. On a public repo, branch protection makes `main` and `develop` accept only pull requests with green CI. It does not require an approval (see §4). GitHub's free plan has no branch protection for private repos, so on those the checks above flag a violation but can't stop it.
 - **AI agents** (Claude Code and others) read `CLAUDE.md`, which points here. They follow the same rules: a work branch, a PR, and never merging their own work.
 
 ## 8. This repo: frontend

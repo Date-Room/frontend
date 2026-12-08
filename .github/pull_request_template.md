@@ -27,4 +27,4 @@
 
 - [ ] The branch and title follow [CONTRIBUTING.md](../blob/develop/CONTRIBUTING.md)
 - [ ] CI is green
-- [ ] Someone other than me will approve this before it merges
+- [ ] I've asked someone else to review this

@@ -22,7 +22,7 @@ always passes. That blind spot let a missing-import crash reach production
 Every change follows [CONTRIBUTING.md](CONTRIBUTING.md). For agents, in short:
 
 - Never commit, push or merge to `main` or `develop`. Work on a branch named `<type>/<what-it-does>` (§2), cut from `develop` — or `hotfix/…` from `main` when production is broken.
-- Open a PR with a Conventional Commits title (§3) and fill in the template. Never merge your own PR; a person approves it.
+- Open a PR with a Conventional Commits title (§3) and fill in the template. Never merge a PR yourself; a person reviews and merges it.
 - Run this repo's checks (§8) before pushing. CI must be green; never leave a test red.
 - Never deploy by hand (`railway up`, `vercel --prod`).
 - In a fresh clone, run `git config core.hooksPath .githooks` first.
