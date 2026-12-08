@@ -65,6 +65,13 @@ export type FridgeNote = {
   seen_by: string[];
   /** Stuck onto the room stage — pops out as a draggable note (max 2). */
   stage_pinned?: boolean;
+  /**
+   * When the note leaves the fridge (ISO timestamp). Optional — a note
+   * without it stays until someone removes it. Evaluated at render time:
+   * an expired note is archived, not deleted — the row keeps it, every
+   * surface just stops showing it.
+   */
+  expires_at?: string;
 };
 
 export type FridgeNotesState = {
@@ -182,7 +189,85 @@ function parseFridgeNoteEntry(x: Record<string, unknown>): FridgeNote | null {
     emergency: x.emergency === true,
     seen_by: Array.isArray(x.seen_by) ? x.seen_by.map(String) : [],
     stage_pinned: x.stage_pinned === true,
+    expires_at: typeof x.expires_at === "string" && x.expires_at ? x.expires_at : undefined,
   };
+}
+
+/**
+ * True once the note's `expires_at` has passed. A missing or unparseable
+ * date never expires — a bad value must not make a note vanish.
+ */
+export function isFridgeNoteExpired(
+  note: Pick<FridgeNote, "expires_at">,
+  now: number = Date.now(),
+): boolean {
+  if (!note.expires_at) return false;
+  const at = Date.parse(note.expires_at);
+  return Number.isFinite(at) && now >= at;
+}
+
+/** Notes still on the fridge — expired ones are archived out of view. */
+export function liveFridgeNotes(notes: FridgeNote[], now: number = Date.now()): FridgeNote[] {
+  return notes.filter((n) => !isFridgeNoteExpired(n, now));
+}
+
+/** The soonest expiry still in the future, so a view can re-render then. */
+export function nextFridgeNoteExpiry(notes: FridgeNote[], now: number = Date.now()): number | null {
+  let soonest: number | null = null;
+  for (const n of notes) {
+    if (!n.expires_at) continue;
+    const at = Date.parse(n.expires_at);
+    if (Number.isFinite(at) && at > now && (soonest === null || at < soonest)) soonest = at;
+  }
+  return soonest;
+}
+
+/**
+ * "Gone after Friday": the note shows through the whole chosen day (local
+ * time) and expires at the following midnight. `value` is an
+ * `<input type="date">` value (YYYY-MM-DD).
+ */
+export function expiryFromDateInput(value: string): string | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return undefined;
+  const nextMidnight = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1);
+  return Number.isNaN(nextMidnight.getTime()) ? undefined : nextMidnight.toISOString();
+}
+
+/** The last local day a note shows — the inverse of expiryFromDateInput. */
+export function lastDayOfFridgeNote(expiresAt: string): Date | null {
+  const at = Date.parse(expiresAt);
+  return Number.isFinite(at) ? new Date(at - 1) : null;
+}
+
+export type FridgeNoteExpiryWhen = "today" | "tomorrow" | "this_week" | "later";
+
+/**
+ * How far off a note's last day is, in local calendar days, so the label can
+ * read "Gone after today / tomorrow / Friday / 12 March".
+ */
+export function describeFridgeNoteExpiry(
+  expiresAt: string | undefined,
+  now: number = Date.now(),
+): { when: FridgeNoteExpiryWhen; lastDay: Date } | null {
+  if (!expiresAt) return null;
+  const lastDay = lastDayOfFridgeNote(expiresAt);
+  if (!lastDay) return null;
+  const today = new Date(now);
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(lastDay) - startOf(today)) / 86_400_000);
+  const when: FridgeNoteExpiryWhen =
+    days <= 0 ? "today" : days === 1 ? "tomorrow" : days < 7 ? "this_week" : "later";
+  return { when, lastDay };
+}
+
+/** `expires_at` back to an `<input type="date">` value, for editing. */
+export function dateInputFromExpiry(expiresAt: string | undefined): string {
+  if (!expiresAt) return "";
+  const day = lastDayOfFridgeNote(expiresAt);
+  if (!day) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 }
 
 function sortNotesNewest(notes: FridgeNote[]): FridgeNote[] {
@@ -206,18 +291,26 @@ export function parseFridgeNotes(raw: Record<string, unknown> | null): FridgeNot
   return legacy ? { notes: [legacy] } : emptyFridgeNotes();
 }
 
-/** Unread notes left by the partner for this viewer. */
-export function unreadPartnerNotes(notes: FridgeNote[], viewerId: string): FridgeNote[] {
+/** Unread, unexpired notes left by the partner for this viewer. */
+export function unreadPartnerNotes(
+  notes: FridgeNote[],
+  viewerId: string,
+  now: number = Date.now(),
+): FridgeNote[] {
   return sortNotesNewest(
-    notes.filter(
+    liveFridgeNotes(notes, now).filter(
       (n) => n.pinned_by && n.pinned_by !== viewerId && !n.seen_by.includes(viewerId),
     ),
   );
 }
 
-/** Best note to greet the viewer with on room entry. */
-export function greetingFridgeNote(notes: FridgeNote[], viewerId: string): FridgeNote | null {
-  const unread = unreadPartnerNotes(notes, viewerId);
+/** Best note to greet the viewer with on room entry (never an expired one). */
+export function greetingFridgeNote(
+  notes: FridgeNote[],
+  viewerId: string,
+  now: number = Date.now(),
+): FridgeNote | null {
+  const unread = unreadPartnerNotes(notes, viewerId, now);
   if (!unread.length) return null;
   const urgent = unread.filter((n) => n.emergency);
   return urgent[0] ?? unread[0];

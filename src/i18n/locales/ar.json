@@ -104,7 +104,15 @@
     "justNow": "الآن",
     "minutesAgo": "منذ {{count}} د",
     "hoursAgo": "منذ {{count}} س",
-    "daysAgo": "منذ {{count}} ي"
+    "daysAgo": "منذ {{count}} ي",
+    "fridgeExpiry": {
+      "none": "بلا تاريخ انتهاء",
+      "today": "تبقى حتى نهاية اليوم",
+      "tomorrow": "تبقى حتى نهاية الغد",
+      "after": "تبقى حتى {{when}}",
+      "choose": "اختر آخر يوم تبقى فيه هذه الملاحظة",
+      "clear": "إزالة تاريخ الانتهاء"
+    }
   },
   "settings": {
     "title": "الملف الشخصي",
