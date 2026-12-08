@@ -2,7 +2,6 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Eye,
-  FileDown,
   FileText,
   HelpCircle,
   ImagePlus,
@@ -13,7 +12,6 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -22,6 +20,7 @@ import { useActivitySession } from "@/hooks/useActivitySession";
 import { ApiError } from "@/lib/api";
 import { resizePhoto } from "@/lib/avatarImage";
 import {
+  DRAG_THRESHOLD_PX,
   parseVisionBoard,
   pickVisionGradient,
   visionMediaType,
@@ -31,12 +30,12 @@ import {
 } from "@/lib/roomWalls";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/EmptyState";
+import { VisionLightbox } from "@/components/VisionLightbox";
 
 type ShapePreset = "rect" | "circle" | "wide" | "tall";
 type PhotoMode = "upload" | "link";
 type BoardMode = "board" | "add" | "edit";
 
-const DRAG_THRESHOLD_PX = 8;
 const MAX_PDF_BYTES = 2_500_000;
 /** How many vision items may be pinned onto the room stage at once. */
 const MAX_STAGE_PINS = 2;
@@ -203,117 +202,6 @@ function VisionGridCard({
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-function MediaViewer({
-  item,
-  canEdit,
-  onClose,
-  onEdit,
-  onRemove,
-}: {
-  item: VisionBoardItem;
-  canEdit: boolean;
-  onClose: () => void;
-  onEdit: () => void;
-  onRemove: () => void;
-}) {
-  const media = visionMediaType(item);
-  const url = item.image_url.trim();
-  const label = item.caption || item.filename || (media === "pdf" ? "Document" : "Dream");
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm animate-fade-in"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={label}
-    >
-      <div
-        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#120e0c] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate italic text-cream">{label}</p>
-            {item.filename && media === "pdf" && (
-              <p className="truncate text-label uppercase tracking-wider text-muted-foreground/70">
-                {item.filename}
-              </p>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {canEdit && (
-              <>
-                <button
-                  type="button"
-                  onClick={onEdit}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/10 px-3 py-1.5 text-label text-cream hover:bg-white/5"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={onRemove}
-                  className="inline-flex items-center gap-1 rounded-full border border-red-400/30 px-3 py-1.5 text-label text-red-300 hover:bg-red-500/10"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Remove
-                </button>
-              </>
-            )}
-            {url && (
-              <a
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                download={item.filename || undefined}
-                className="inline-flex items-center gap-1 rounded-full border border-amber/30 bg-amber/10 px-3 py-1.5 text-label text-amber hover:bg-amber/20"
-              >
-                <FileDown className="h-3.5 w-3.5" />
-                Open
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="rounded-full p-1.5 text-muted-foreground hover:bg-white/5 hover:text-cream"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        <div className="flex min-h-[240px] flex-1 items-center justify-center overflow-auto bg-black/40 p-4">
-          {media === "pdf" && url ? (
-            <iframe
-              title={label}
-              src={url}
-              className="h-[70vh] w-full rounded-lg border border-white/10 bg-white"
-            />
-          ) : media === "image" && url ? (
-            <img
-              src={url}
-              alt={label}
-              className="max-h-[70vh] max-w-full rounded-lg object-contain shadow-lg"
-            />
-          ) : (
-            <div
-              className={cn(
-                "flex h-48 w-full max-w-sm items-center justify-center rounded-2xl bg-gradient-to-br px-6 text-center text-title font-medium text-cream/90",
-                item.gradient ?? pickVisionGradient(item.caption || item.id),
-              )}
-            >
-              {item.caption || "Your dream"}
-            </div>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
@@ -988,12 +876,12 @@ export function VisionBoard() {
       )}
 
       {viewingItem && mode === "board" && (
-        <MediaViewer
+        <VisionLightbox
           item={viewingItem}
-          canEdit={room.canPersist}
+          viewerId={room.senderId}
           onClose={() => setViewingId(null)}
-          onEdit={() => openEdit(viewingItem)}
-          onRemove={() => void removeItem(viewingItem.id)}
+          onEdit={room.canPersist ? () => openEdit(viewingItem) : undefined}
+          onRemove={room.canPersist ? () => void removeItem(viewingItem.id) : undefined}
         />
       )}
 

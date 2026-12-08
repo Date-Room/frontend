@@ -112,6 +112,13 @@
       "after": "Reste jusqu'à {{when}}",
       "choose": "Choisir le dernier jour où ce mot reste affiché",
       "clear": "Retirer la date de fin"
+    },
+    "visionLightbox": {
+      "view": "Voir {{label}}",
+      "addedBy": "Ajouté par {{name}}",
+      "addedByYou": "Ajouté par vous",
+      "edit": "Modifier",
+      "remove": "Retirer"
     }
   },
   "settings": {

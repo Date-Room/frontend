@@ -112,6 +112,13 @@
       "after": "تبقى حتى {{when}}",
       "choose": "اختر آخر يوم تبقى فيه هذه الملاحظة",
       "clear": "إزالة تاريخ الانتهاء"
+    },
+    "visionLightbox": {
+      "view": "عرض {{label}}",
+      "addedBy": "من إضافة {{name}}",
+      "addedByYou": "من إضافتك",
+      "edit": "تعديل",
+      "remove": "إزالة"
     }
   },
   "settings": {
