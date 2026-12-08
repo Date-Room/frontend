@@ -320,5 +320,42 @@
         "cta": "Ouvrir une salle entre amis"
       }
     }
+  },
+  "bookshelf": {
+    "toReadTab": "À lire et à voir ({{count}})",
+    "finishedTab": "Terminés ({{count}})",
+    "add": "Ajouter à l'étagère",
+    "addTitle": "Ajouter à l'étagère",
+    "back": "Retour",
+    "inputPlaceholder": "Collez un lien ou tapez un titre…",
+    "inputHint": "Un lien se remplit tout seul. Un titre propose des couvertures au choix.",
+    "searching": "Recherche de couvertures…",
+    "noMatches": "Aucune couverture trouvée. Vous pouvez quand même l'ajouter tel quel.",
+    "addAsTyped": "Ajouter « {{title}} » tel quel",
+    "added": "« {{title}} » est sur l'étagère",
+    "stillConnecting": "Connexion en cours — réessayez.",
+    "saveFailed": "Impossible de mettre à jour l'étagère.",
+    "nothingFinished": "Rien de terminé pour l'instant.",
+    "openLink": "Ouvrir le lien",
+    "fromYou": "De votre part",
+    "fromThem": "De sa part",
+    "fromPartnerDot": "De votre partenaire",
+    "close": "Fermer",
+    "you": "Vous",
+    "partner": "Votre partenaire",
+    "statusOf": "{{name}} : {{status}}",
+    "yourStatusTap": "Vous : {{status}}. Touchez pour changer.",
+    "progress": {
+      "not_started": "Pas commencé",
+      "in_progress": "En cours",
+      "done": "Terminé"
+    },
+    "kind": {
+      "book": "Livre",
+      "film": "Film",
+      "tv": "Série",
+      "music": "Musique",
+      "link": "Lien"
+    }
   }
 }

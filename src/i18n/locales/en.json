@@ -553,5 +553,42 @@
       "contact": "Contact us",
       "copyright": "© DateRoom, {{year}}."
     }
+  },
+  "bookshelf": {
+    "toReadTab": "To read & watch ({{count}})",
+    "finishedTab": "Finished ({{count}})",
+    "add": "Add to shelf",
+    "addTitle": "Add to Shelf",
+    "back": "Back",
+    "inputPlaceholder": "Paste a link or type a title…",
+    "inputHint": "A link fills itself in. A title shows covers to pick from.",
+    "searching": "Looking for covers…",
+    "noMatches": "No covers found. You can still add it as you typed it.",
+    "addAsTyped": "Add “{{title}}” as typed",
+    "added": "“{{title}}” is on the shelf",
+    "stillConnecting": "Still connecting — try again.",
+    "saveFailed": "Couldn't update the shelf.",
+    "nothingFinished": "Nothing finished yet.",
+    "openLink": "Open link",
+    "fromYou": "From you",
+    "fromThem": "From them",
+    "fromPartnerDot": "From your partner",
+    "close": "Close",
+    "you": "You",
+    "partner": "Your partner",
+    "statusOf": "{{name}}: {{status}}",
+    "yourStatusTap": "You: {{status}}. Tap to change.",
+    "progress": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "done": "Finished"
+    },
+    "kind": {
+      "book": "Book",
+      "film": "Film",
+      "tv": "TV",
+      "music": "Music",
+      "link": "Link"
+    }
   }
 }

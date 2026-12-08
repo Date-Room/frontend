@@ -320,5 +320,42 @@
         "cta": "حل غرفة مع الأصحاب"
       }
     }
+  },
+  "bookshelf": {
+    "toReadTab": "باش نقراو ونشوفو ({{count}})",
+    "finishedTab": "تسالاو ({{count}})",
+    "add": "زيد للرف",
+    "addTitle": "زيد للرف",
+    "back": "رجع",
+    "inputPlaceholder": "لصق لينك ولا كتب عنوان…",
+    "inputHint": "اللينك كيعمّر راسو. والعنوان كيوريك الأغلفة باش تختار.",
+    "searching": "كنقلبو على الأغلفة…",
+    "noMatches": "ما لقينا حتى غلاف. تقدر تزيدو كيف كتبتيه.",
+    "addAsTyped": "زيد «{{title}}» كيف كتبتيه",
+    "added": "«{{title}}» راه فالرف",
+    "stillConnecting": "باقي كيتكونيكطا — عاود جرب.",
+    "saveFailed": "ما قدرناش نحدّثو الرف.",
+    "nothingFinished": "باقي ما ساليتو والو.",
+    "openLink": "حل اللينك",
+    "fromYou": "منك",
+    "fromThem": "من عند الشريك",
+    "fromPartnerDot": "من عند الشريك ديالك",
+    "close": "سد",
+    "you": "انت",
+    "partner": "الشريك ديالك",
+    "statusOf": "{{name}}: {{status}}",
+    "yourStatusTap": "انت: {{status}}. ضغط باش تبدل.",
+    "progress": {
+      "not_started": "ما تبداش",
+      "in_progress": "باقي فيه",
+      "done": "تسالا"
+    },
+    "kind": {
+      "book": "كتاب",
+      "film": "فيلم",
+      "tv": "مسلسل",
+      "music": "موسيقى",
+      "link": "لينك"
+    }
   }
 }
