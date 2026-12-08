@@ -1292,8 +1292,7 @@ export function WatchTogether() {
       <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-1.5 pr-12">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black text-body">
           {videoId ? (
-            /* eslint-disable-next-line jsx-a11y/alt-text */
-            <img
+            <img alt=""
               src={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`}
               className="h-full w-full object-cover"
               onError={(e) => (e.currentTarget.style.display = "none")}
@@ -1431,8 +1430,7 @@ export function WatchTogether() {
                   onSelect={() => playFromHistory(entry)}
                 >
                   <span className="relative flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/40 text-muted-foreground">
-                    {/* eslint-disable-next-line jsx-a11y/alt-text */}
-                    <img
+                    <img alt=""
                       src={youtubeThumbnail(entry.videoId)}
                       className="h-full w-full object-cover"
                       loading="lazy"

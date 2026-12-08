@@ -1474,8 +1474,7 @@ function LibraryRow({
       <button type="button" onClick={onPlay} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-secondary">
           {thumb ? (
-            // eslint-disable-next-line jsx-a11y/alt-text
-            <img src={thumb} className="h-full w-full object-cover" />
+            <img alt="" src={thumb} className="h-full w-full object-cover" />
           ) : (
             <span className="flex h-full w-full items-center justify-center text-label text-muted-foreground">▶</span>
           )}
@@ -1566,8 +1565,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
           }}
         >
           {m.thumb ? (
-            // eslint-disable-next-line jsx-a11y/alt-text
-            <img
+            <img alt=""
               src={m.thumb}
               className="h-full w-full object-cover"
               onError={(e) => (e.currentTarget.style.display = "none")}
