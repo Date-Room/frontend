@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useMediaDeviceSelect, useRoomContext } from "@livekit/components-react";
-import { RoomEvent } from "livekit-client";
+import { useTranslation } from "react-i18next";
+import { useLocalParticipant, useMediaDeviceSelect, useRoomContext } from "@livekit/components-react";
+import { LocalVideoTrack, RoomEvent, facingModeFromLocalTrack } from "livekit-client";
 import {
   Check,
   ChevronUp,
@@ -12,6 +13,7 @@ import {
   LayoutGrid,
   LayoutPanelLeft,
   Sparkles,
+  SwitchCamera,
   UserRound,
   Video,
   Volume2,
@@ -19,12 +21,16 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  cameraFlipPreferred,
   deviceKindNoun,
   deviceLabel,
+  nextFacingMode,
   saveDevicePreference,
+  saveFacingMode,
   speakerSelectionSupported,
   type DeviceKind,
 } from "@/lib/devices";
+import { LocalMicLevelMeter } from "@/components/MicLevelMeter";
 import { useCallLayout, type CallLayout } from "@/lib/callLayout";
 import { useSquadLayout, type SquadLayoutPref } from "@/lib/squadLayout";
 import { cn } from "@/lib/utils";
@@ -56,13 +62,19 @@ function DeviceSection({
   }
 
   const isDefaultActive = !activeDeviceId || activeDeviceId === "default";
+  const { t } = useTranslation();
+  const isMic = kind === "audioinput";
 
   return (
     <section className="space-y-2">
       <header className="flex items-center gap-2 px-1 text-label font-semibold uppercase tracking-[0.16em] text-muted-foreground">
         <Icon className="h-3.5 w-3.5" aria-hidden />
-        {label}
+        <span className="flex-1">{label}</span>
+        {isMic && <LocalMicLevelMeter className="text-primary" />}
       </header>
+      {isMic && (
+        <p className="px-1 text-label text-muted-foreground">{t("devices.micLevelHint")}</p>
+      )}
       <ul className="space-y-1.5">
         <DeviceRow
           active={isDefaultActive}
@@ -211,8 +223,59 @@ export function MicDropup(props: { triggerClassName: string; iconClassName: stri
   return <DeviceDropup sections={sections} ariaLabel="Choose microphone" {...props} />;
 }
 
-/** The camera button's dropup. */
+/**
+ * Phones: one button that swaps front and back cameras on the live track.
+ * `restartTrack` replaces the capture in place, so the partner just sees the
+ * other camera — no re-publish. Must be rendered inside a <LiveKitRoom>.
+ */
+export function FlipCameraButton({
+  triggerClassName,
+  iconClassName,
+}: {
+  triggerClassName: string;
+  iconClassName: string;
+}) {
+  const { t } = useTranslation();
+  const room = useRoomContext();
+  const { cameraTrack } = useLocalParticipant();
+  const [busy, setBusy] = useState(false);
+  const track = cameraTrack?.track instanceof LocalVideoTrack ? cameraTrack.track : undefined;
+
+  async function flip() {
+    if (!track || busy) return;
+    const next = nextFacingMode(facingModeFromLocalTrack(track).facingMode);
+    setBusy(true);
+    try {
+      // Re-state the capture size: restartTrack keeps only what it's given,
+      // and dropping the 540p cap would undo the phone thermal fix.
+      // (Only when set: LiveKit can't take an undefined resolution.)
+      const resolution = room.options.videoCaptureDefaults?.resolution;
+      await track.restartTrack({ facingMode: next, ...(resolution ? { resolution } : {}) });
+      saveFacingMode(next);
+    } catch {
+      toast.error(t("devices.flipCameraFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={t("devices.flipCamera")}
+      disabled={!track || busy}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => void flip()}
+      className={cn(triggerClassName, "disabled:opacity-40")}
+    >
+      <SwitchCamera className={iconClassName} />
+    </button>
+  );
+}
+
+/** The camera button's dropup — or, on phones, the flip button. */
 export function CameraDropup(props: { triggerClassName: string; iconClassName: string }) {
+  if (cameraFlipPreferred()) return <FlipCameraButton {...props} />;
   return (
     <DeviceDropup
       sections={[{ kind: "videoinput", label: "Camera", Icon: Video }]}

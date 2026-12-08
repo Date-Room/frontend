@@ -553,5 +553,11 @@
       "contact": "Contact us",
       "copyright": "© DateRoom, {{year}}."
     }
+  },
+  "devices": {
+    "micLevel": "Microphone level",
+    "micLevelHint": "Talk and watch the bars. If they don't move, pick another microphone.",
+    "flipCamera": "Switch camera",
+    "flipCameraFailed": "Couldn't switch camera."
   }
 }

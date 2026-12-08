@@ -6,6 +6,8 @@
  * preference resolves to `undefined` = browser/system default.
  */
 
+import { mobilePlatform, type MobilePlatform } from "@/lib/appStores";
+
 export type DeviceKind = "audioinput" | "videoinput" | "audiooutput";
 
 const STORAGE_KEYS: Record<DeviceKind, string> = {
@@ -61,6 +63,19 @@ export function pickDevice(
   return available.some((d) => d.deviceId === saved) ? saved : undefined;
 }
 
+/**
+ * What a picker should show for `selected` ("" = system default) given the
+ * devices on hand. A saved id that has vanished (unplugged webcam, cleared
+ * site data — ids are per-origin) falls back to "" silently. Before the
+ * permission grant browsers hand out blank ids, so nothing can be judged
+ * missing yet and the selection is left alone.
+ */
+export function reconcileSelection(selected: string, available: MediaDeviceInfo[]): string {
+  if (!selected) return "";
+  if (!available.some((d) => d.deviceId)) return selected;
+  return pickDevice(selected, available) ?? "";
+}
+
 /** Resolve the persisted preference against the currently available devices. */
 export function resolveDevice(
   kind: DeviceKind,
@@ -94,6 +109,42 @@ export function speakerSelectionSupported(): boolean {
     typeof HTMLMediaElement !== "undefined" &&
     "setSinkId" in HTMLMediaElement.prototype
   );
+}
+
+export type FacingMode = "user" | "environment";
+
+const FACING_KEY = "dr_camera_facing";
+
+/** Phones get one flip button instead of a camera list: their labels are
+ *  cryptic ("camera2 0, facing back") and front/back is the only choice that
+ *  matters. Desktops keep the list (several webcams = several angles). */
+export function cameraFlipPreferred(
+  platform: MobilePlatform | null = mobilePlatform(),
+): boolean {
+  return platform !== null;
+}
+
+/** The other camera. Anything that isn't the back camera counts as front,
+ *  so an unknown facing flips to the back one first. */
+export function nextFacingMode(current: string | undefined | null): FacingMode {
+  return current === "environment" ? "user" : "environment";
+}
+
+export function loadFacingMode(): FacingMode | undefined {
+  try {
+    const v = localStorage.getItem(FACING_KEY);
+    return v === "user" || v === "environment" ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveFacingMode(mode: FacingMode): void {
+  try {
+    localStorage.setItem(FACING_KEY, mode);
+  } catch {
+    /* best-effort, like the device preference */
+  }
 }
 
 /** Stop every track of the preview being replaced. Switching cameras used
