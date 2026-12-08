@@ -104,7 +104,14 @@
     "justNow": "just now",
     "minutesAgo": "{{count}}m ago",
     "hoursAgo": "{{count}}h ago",
-    "daysAgo": "{{count}}d ago"
+    "daysAgo": "{{count}}d ago",
+    "visionLightbox": {
+      "view": "View {{label}}",
+      "addedBy": "Added by {{name}}",
+      "addedByYou": "Added by you",
+      "edit": "Edit",
+      "remove": "Remove"
+    }
   },
   "settings": {
     "title": "Profile",

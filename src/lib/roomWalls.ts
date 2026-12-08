@@ -5,6 +5,25 @@
 
 export type VisionMediaType = "image" | "pdf" | "none";
 
+/**
+ * A pointer that moves less than this between down and up is a tap (open the
+ * item), not a drag (arrange it).
+ */
+export const DRAG_THRESHOLD_PX = 8;
+
+/** True when a press-and-release travelled too little to count as a drag. */
+export function isTapNotDrag(dxPx: number, dyPx: number): boolean {
+  return Math.hypot(dxPx, dyPx) < DRAG_THRESHOLD_PX;
+}
+
+/** A downward swipe at least this long (px), and mostly vertical, closes the lightbox. */
+export const SWIPE_CLOSE_PX = 80;
+
+/** True when a pointer travelled far enough, mostly downwards, to dismiss. */
+export function isSwipeDown(dxPx: number, dyPx: number): boolean {
+  return dyPx >= SWIPE_CLOSE_PX && Math.abs(dxPx) < dyPx * 0.6;
+}
+
 export type VisionBoardItem = {
   id: string;
   image_url: string;

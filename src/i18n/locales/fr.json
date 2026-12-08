@@ -104,7 +104,14 @@
     "justNow": "à l'instant",
     "minutesAgo": "il y a {{count}} min",
     "hoursAgo": "il y a {{count}} h",
-    "daysAgo": "il y a {{count}} j"
+    "daysAgo": "il y a {{count}} j",
+    "visionLightbox": {
+      "view": "Voir {{label}}",
+      "addedBy": "Ajouté par {{name}}",
+      "addedByYou": "Ajouté par vous",
+      "edit": "Modifier",
+      "remove": "Retirer"
+    }
   },
   "settings": {
     "title": "Profil",
