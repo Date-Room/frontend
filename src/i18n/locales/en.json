@@ -104,7 +104,17 @@
     "justNow": "just now",
     "minutesAgo": "{{count}}m ago",
     "hoursAgo": "{{count}}h ago",
-    "daysAgo": "{{count}}d ago"
+    "daysAgo": "{{count}}d ago",
+    "privateRoom": "Private room",
+    "privateRoomOnHint": "Video stays off for both of you until you turn this off.",
+    "privateRoomOffHint": "Turn on to be in the room without video starting.",
+    "partnerHerePrivate": "{{name}} is here, in a private room",
+    "partnerHerePrivateDesc": "Video stays off until they turn their private room off.",
+    "youPrivatePartnerHere": "{{name}} is here",
+    "youPrivatePartnerHereDesc": "You're in a private room, so video stays off for both of you.",
+    "privateBlocksCall": "Video is off while a private room is on.",
+    "sayHi": "Say hi",
+    "sayHiHint": "Your mic is muted. Tap to unmute."
   },
   "settings": {
     "title": "Profile",

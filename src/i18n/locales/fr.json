@@ -104,7 +104,17 @@
     "justNow": "à l'instant",
     "minutesAgo": "il y a {{count}} min",
     "hoursAgo": "il y a {{count}} h",
-    "daysAgo": "il y a {{count}} j"
+    "daysAgo": "il y a {{count}} j",
+    "privateRoom": "Salle privée",
+    "privateRoomOnHint": "La vidéo reste coupée pour vous deux tant que c'est activé.",
+    "privateRoomOffHint": "Activez-la pour être dans la salle sans que la vidéo démarre.",
+    "partnerHerePrivate": "{{name}} est là, en salle privée",
+    "partnerHerePrivateDesc": "La vidéo reste coupée jusqu'à ce qu'il/elle désactive sa salle privée.",
+    "youPrivatePartnerHere": "{{name}} est là",
+    "youPrivatePartnerHereDesc": "Vous êtes en salle privée : la vidéo reste coupée pour vous deux.",
+    "privateBlocksCall": "La vidéo est coupée tant qu'une salle privée est activée.",
+    "sayHi": "Dire bonjour",
+    "sayHiHint": "Votre micro est coupé. Touchez pour le réactiver."
   },
   "settings": {
     "title": "Profil",

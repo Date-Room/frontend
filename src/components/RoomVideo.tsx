@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LiveKitRoom,
   RoomAudioRenderer,
@@ -11,6 +12,8 @@ import {
 } from "@livekit/components-react";
 import {
   Track,
+  ConnectionState,
+  createLocalAudioTrack,
   DisconnectReason,
   RoomEvent,
   VideoPresets,
@@ -626,7 +629,42 @@ type CallControls = {
   /** Squad night: how the room wants the faces laid out right now (couch,
    *  game, full-screen strip). Unset: grid on laptops, focus elsewhere. */
   groupLayout?: GroupLayout;
+  /** Together-room arrival (issue #4): join with the camera on and the mic
+   *  published-but-muted, and offer "Say hi" until the mic is opened. */
+  arrival?: boolean;
 };
+
+/**
+ * "Say hi": the one tap that opens your mic after an arrival.
+ *
+ * An arrival puts you on video without asking, so the mic waits for you:
+ * nobody is put on air mid-sentence or mid-phone-call the moment they open
+ * the room. Shown until the mic is first opened, then it gets out of the
+ * way; the ordinary mute button does the rest.
+ */
+export function SayHi({ onSayHi, pip }: { onSayHi: () => void; pip: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSayHi();
+      }}
+      aria-label={t("room.sayHiHint")}
+      title={t("room.sayHiHint")}
+      data-say-hi
+      className={cn(
+        "absolute left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/55 font-semibold text-ondark shadow-lg backdrop-blur-md transition hover:bg-black/75 animate-fade-in",
+        pip ? "top-2 px-3 py-1.5 text-xs" : "top-4 px-4 py-2 text-sm",
+      )}
+    >
+      <MicOff className={pip ? "h-3.5 w-3.5 text-rose" : "h-4 w-4 text-rose"} aria-hidden />
+      <span>{t("room.sayHi")}</span>
+    </button>
+  );
+}
 
 function Stage({
   onLeave,
@@ -638,6 +676,7 @@ function Stage({
   stacked = false,
   onCollapse,
   onRotate,
+  arrival = false,
 }: { onLeave: () => void } & CallControls) {
   // Both the together-room PiP (variant="pip") and the session watch mini-view
   // (compact) render the small, single-tile, compact-controls layout.
@@ -666,6 +705,12 @@ function Stage({
   useEffect(() => {
     if (camWanted !== null && camActual === camWanted) setCamWanted(null);
   }, [camActual, camWanted]);
+  // Arrival: "Say hi" stays until the mic is opened for the first time.
+  const [saidHi, setSaidHi] = useState(false);
+  useEffect(() => {
+    if (arrival && micActual) setSaidHi(true);
+  }, [arrival, micActual]);
+  const showSayHi = arrival && !saidHi && !isMicrophoneEnabled;
   const toggleMic = useCallback(async () => {
     const next = !(micWanted ?? micActual);
     setMicWanted(next);
@@ -919,6 +964,7 @@ function Stage({
         )}
       >
         <ReactionsLayer />
+        {showSayHi && <SayHi pip onSayHi={() => void toggleMic()} />}
         <div ref={partnerWrapRef} className="absolute inset-0">
           {bigIsLocal ? (
             <Tile
@@ -1030,6 +1076,7 @@ function Stage({
   return (
     <div className="flex flex-col h-full relative">
       <ReactionsLayer />
+      {showSayHi && <SayHi pip={isPip} onSayHi={() => void toggleMic()} />}
 
       {countdown != null && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/30 rounded-2xl">
@@ -1193,6 +1240,7 @@ export function RoomVideo({
   onRotate,
   group,
   groupLayout,
+  arrival,
 }: { onLeave?: () => void } & CallControls = {}) {
   const room = useRoomSession();
   // Squad calls: the viewer's own grid / speaker / auto choice.
@@ -1212,8 +1260,14 @@ export function RoomVideo({
   );
   // Read once: these are props on LiveKitRoom, and a changing value
   // there renegotiates the connection mid-call.
-  const [joinMic] = useState(joinWithMic);
-  const [joinCamera] = useState(joinWithCamera);
+  //
+  // An arrival (Together room, partner walked in) overrides both: the
+  // camera on, because seeing each other at once is the point, and the mic
+  // muted, because audio on arrival is the "caught me mid-sentence" hazard.
+  // Never in a group room.
+  const [arrivalJoin] = useState(() => arrival === true && !group);
+  const [joinMic] = useState(() => (arrivalJoin ? false : joinWithMic()));
+  const [joinCamera] = useState(() => (arrivalJoin ? true : joinWithCamera()));
 
   // Self-healing. The question above is decided ONCE, at mount, from
   // the presence snapshot as it stood at that instant — and the
@@ -1371,7 +1425,12 @@ export function RoomVideo({
       // `audio={false}` would simply be undone. A published-but-muted
       // track is the shape it leaves alone, and <JoinAsYouLeftIt/>
       // mutes it the moment the room connects.
-      audio
+      //
+      // An arrival is the exception: there the mic must never be live, not
+      // even for the moment between publishing and muting, so LiveKitRoom
+      // doesn't publish it at all and MicKeepAlive publishes a track that
+      // is already muted.
+      audio={!arrivalJoin}
       // The camera has no keep-alive, so this can just be honoured —
       // which also means a remembered-off camera never lights up.
       video={joinCamera}
@@ -1382,8 +1441,9 @@ export function RoomVideo({
       onMediaDeviceFailure={onLkDeviceFailure}
       onDisconnected={onLkDisconnected}
     >
-      <MicKeepAlive />
-      <JoinAsYouLeftIt mic={joinMic} />
+      <MicKeepAlive startMuted={arrivalJoin} />
+      {/* An arrival's mic is published muted already; nothing to undo. */}
+      <JoinAsYouLeftIt mic={joinMic || arrivalJoin} />
       <AmbientController />
       <ChaperonAgentBridge />
       <CallPeersBridge />
@@ -1413,6 +1473,7 @@ export function RoomVideo({
           stacked={stacked}
           onCollapse={onCollapse}
           onRotate={onRotate}
+          arrival={arrivalJoin}
         />
       )}
       <RoomAudioRenderer />
@@ -1466,22 +1527,50 @@ function JoinAsYouLeftIt({ mic }: { mic: boolean }) {
  * a participant joins, but ONLY when no mic track exists yet — so it never
  * overrides an intentional mute (which keeps a published-but-muted track).
  */
-function MicKeepAlive() {
+export function MicKeepAlive({ startMuted = false }: { startMuted?: boolean }) {
   const room = useRoomContext();
   useEffect(() => {
     if (!room) return;
     let cancelled = false;
+    // The muted publish below is two awaits long and, unlike
+    // setMicrophoneEnabled, leaves no "pending" mark on the participant, so
+    // a Connected and a ParticipantConnected landing together would each
+    // publish a track. One at a time.
+    let publishing = false;
     const ensureMic = async (attempt = 0) => {
-      if (cancelled) return;
+      if (cancelled || publishing) return;
       const lp = room.localParticipant;
       // A publication (even muted) means the mic is on the SFU — leave it alone.
       if (lp.getTrackPublication(Track.Source.Microphone)) return;
       try {
-        await lp.setMicrophoneEnabled(true);
+        if (startMuted) {
+          // Arrival: publish a track that is muted BEFORE it leaves the
+          // device, so the partner never hears a syllable they weren't
+          // offered. Still a publication, so everything above treats it as
+          // an intentional mute, and "Say hi" is a plain unmute.
+          if (room.state !== ConnectionState.Connected) return;
+          publishing = true;
+          const track = await createLocalAudioTrack(room.options.audioCaptureDefaults);
+          await track.mute();
+          if (cancelled || lp.getTrackPublication(Track.Source.Microphone)) {
+            track.stop();
+            return;
+          }
+          try {
+            await lp.publishTrack(track, { source: Track.Source.Microphone });
+          } catch (e) {
+            track.stop();
+            throw e;
+          }
+        } else {
+          await lp.setMicrophoneEnabled(true);
+        }
       } catch {
         if (attempt < 3 && !cancelled) {
           window.setTimeout(() => void ensureMic(attempt + 1), 800 * (attempt + 1));
         }
+      } finally {
+        publishing = false;
       }
     };
     const onConnected = () => void ensureMic();
@@ -1495,7 +1584,7 @@ function MicKeepAlive() {
       room.off(RoomEvent.Connected, onConnected);
       room.off(RoomEvent.ParticipantConnected, onParticipant);
     };
-  }, [room]);
+  }, [room, startMuted]);
   return null;
 }
 

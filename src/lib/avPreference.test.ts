@@ -111,8 +111,14 @@ describe("the wiring that makes it stick", () => {
     // `audio={false}` would be undone: MicKeepAlive turns the mic on
     // whenever no track is published, by design. A published-but-muted
     // track is the one shape it leaves alone.
-    expect(src).toMatch(/\n {6}audio\n/);
-    expect(src).toContain("<JoinAsYouLeftIt mic={joinMic} />");
+    //
+    // The one exception is a Together-room arrival, whose mic must never be
+    // live even for a moment: LiveKitRoom leaves it alone and MicKeepAlive
+    // publishes a track that is muted before it leaves the device (see
+    // MicKeepAlive.test.tsx). Either way there is always a publication.
+    expect(src).toContain("audio={!arrivalJoin}");
+    expect(src).toContain("<MicKeepAlive startMuted={arrivalJoin} />");
+    expect(src).toContain("<JoinAsYouLeftIt mic={joinMic || arrivalJoin} />");
     expect(src).toContain("setMicrophoneEnabled(false)");
     // The camera has no keep-alive, so it can be honoured outright —
     // and a remembered-off camera then never lights up at all.
@@ -122,7 +128,8 @@ describe("the wiring that makes it stick", () => {
   it("reads the preference once, not on every render", () => {
     // These are LiveKitRoom props; a changing value renegotiates the
     // connection mid-call.
-    expect(src).toContain("const [joinMic] = useState(joinWithMic);");
-    expect(src).toContain("const [joinCamera] = useState(joinWithCamera);");
+    expect(src).toContain("const [arrivalJoin] = useState(");
+    expect(src).toContain("const [joinMic] = useState(() => (arrivalJoin ? false : joinWithMic()));");
+    expect(src).toContain("const [joinCamera] = useState(() => (arrivalJoin ? true : joinWithCamera()));");
   });
 });
