@@ -77,6 +77,17 @@ import { cn } from "@/lib/utils";
 import { RoomLifecycleBanner } from "@/components/RoomLifecycleBanner";
 import { isResting, restingReason, roomCapabilities } from "@/lib/roomLifecycle";
 import { SOMEONE } from "@/lib/people";
+import {
+  INITIAL_ARRIVAL_STATE,
+  PRIVATE_ROOM_STORAGE_KEY,
+  decideArrival,
+  partnerIsPrivate,
+  readPrivateRoom,
+  stepArrival,
+  writePrivateRoom,
+} from "@/lib/togetherArrival";
+import { useDocumentVisible } from "@/hooks/useDocumentVisible";
+import { ArrivalNoticeBanner, PrivateRoomToggle } from "@/components/PrivateRoom";
 
 function Loading({ label }: { label: string }) {
   return (
@@ -367,10 +378,65 @@ function RoomShell({
   }, [session.presence, session.senderId, callPeers, t]);
   const partnerPresent = partnerInfo.inRoom;
 
+  // ── Arrival + private room (issue #4; rules in lib/togetherArrival) ──
+  //
+  // My private-room switch, remembered in this browser per person per
+  // room, and carried to the partner on presence as `is_private`.
+  const [myPrivate, setMyPrivate] = useState(() => readPrivateRoom(roomId, session.senderId));
+  useEffect(() => {
+    setMyPrivate(readPrivateRoom(roomId, session.senderId));
+    // Another tab of mine flipped it: follow, so my tabs agree.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === PRIVATE_ROOM_STORAGE_KEY) setMyPrivate(readPrivateRoom(roomId, session.senderId));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [roomId, session.senderId]);
+  const toggleMyPrivate = useCallback(() => {
+    setMyPrivate((was) => {
+      writePrivateRoom(roomId, session.senderId, !was);
+      return !was;
+    });
+  }, [roomId, session.senderId]);
+  const { setPresence: patchMyPresence } = session;
+  useEffect(() => {
+    patchMyPresence({ is_private: myPrivate });
+  }, [patchMyPresence, myPrivate]);
+
+  const tabVisible = useDocumentVisible();
+  const arrival = useMemo(
+    () =>
+      decideArrival({
+        permanentRoom: isPermanentRoom,
+        groupRoom: squadRoom,
+        participantCount: session.maxParticipants,
+        callsAllowed: caps.can_call,
+        myPrivate,
+        partnerPrivate: partnerIsPrivate(session.presence, session.senderId),
+        // Presence, not LiveKit: arrival means walking into the room.
+        partnerPresent: Boolean(partnerPresenceEntry(session.presence, session.senderId)),
+        tabVisible,
+      }),
+    [
+      isPermanentRoom,
+      squadRoom,
+      session.maxParticipants,
+      caps.can_call,
+      myPrivate,
+      session.presence,
+      session.senderId,
+      tabVisible,
+    ],
+  );
+  // This call was started by an arrival: mic joins published-but-muted,
+  // the camera joins on, and the PiP offers "Say hi".
+  const [arrivalCall, setArrivalCall] = useState(false);
+
   const enterLiveMode = useCallback(
-    (nextTab?: ActivityTabId) => {
+    (nextTab?: ActivityTabId, opts?: { arrival?: boolean }) => {
       userPrefersAtHomeRef.current = false;
       if (nextTab) setTab(nextTab);
+      setArrivalCall(opts?.arrival === true);
       setLiveMode(true);
       rememberCall(roomId, true);
       setSearchParams((prev) => {
@@ -390,6 +456,9 @@ function RoomShell({
       // in RoomSessionContext, through a door outside the file whose
       // test guards it. Patching leaves the rest of the record alone.
       session.setPresence({ is_ready: true, is_in_call: true });
+      // An arrival needs no invitation: the partner's side goes live on
+      // its own, so a "started the call / Join" toast would only be noise.
+      if (opts?.arrival) return;
       void session.channel.broadcast("call_started", {
         from: session.senderId,
         at: new Date().toISOString(),
@@ -400,6 +469,7 @@ function RoomShell({
 
   const exitLiveMode = useCallback(() => {
     userPrefersAtHomeRef.current = true;
+    setArrivalCall(false);
     setLiveMode(false);
     rememberCall(roomId, false);
     setSearchParams((prev) => {
@@ -434,16 +504,52 @@ function RoomShell({
       // the persistent "Join the call" CTA on the stage.
       const who = partnerDisplayName(partnerPresenceEntry(session.presence, session.senderId)) || "Your partner";
       toast(`${who} started the call`, {
-        action: { label: "Join", onClick: () => setLiveMode(true) },
+        action: {
+          label: "Join",
+          onClick: () => {
+            if (privateHoldRef.current) {
+              toast.message(t("room.privateBlocksCall"));
+              return;
+            }
+            setLiveMode(true);
+          },
+        },
         duration: 8000,
       });
     });
-  }, [isPermanentRoom, session.channel, session.senderId, session.presence]);
+  }, [isPermanentRoom, session.channel, session.senderId, session.presence, t]);
+
+  // Read by the long-lived listeners above.
+  const privateHoldRef = useRef(arrival.privateHold);
+  privateHoldRef.current = arrival.privateHold;
+
+  // A reload straight after deliberately leaving the call (see callMemory)
+  // must not be read as "walked in and found them here". Only the first
+  // presence snapshot counts as walking in; a later arrival is an arrival.
+  const suppressEntryRef = useRef(wasOnCall(roomId) === false);
+  const arrivalStateRef = useRef(INITIAL_ARRIVAL_STATE);
+  useEffect(() => {
+    const out = stepArrival(arrivalStateRef.current, arrival, {
+      live: liveMode,
+      suppressRise: suppressEntryRef.current,
+    });
+    arrivalStateRef.current = out.state;
+    if (session.presence.length > 0) suppressEntryRef.current = false;
+    if (out.action === "enter") enterLiveMode(undefined, { arrival: true });
+    else if (out.action === "leave") exitLiveMode();
+    // `session.presence` is read only to close the entry window; the
+    // decision already carries everything that matters about it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrival, liveMode]);
 
 
   const partnerJoinBaselineRef = useRef<{ hadPartner: boolean; partnerInCall: boolean } | null>(
     null,
   );
+  const arrivalEligibleRef = useRef(arrival.eligible);
+  arrivalEligibleRef.current = arrival.eligible;
+  const liveModeRef = useRef(liveMode);
+  liveModeRef.current = liveMode;
   const knownOthersRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -490,7 +596,15 @@ function RoomShell({
         position: "top-center",
         className: "perm-partner-join-toast",
       });
-    } else if (prev.hadPartner && hadPartner && !prev.partnerInCall && partnerInCall) {
+    } else if (
+      prev.hadPartner &&
+      hadPartner &&
+      !prev.partnerInCall &&
+      partnerInCall &&
+      // In a Together room you're both already on video when they join:
+      // the PiP says it, a toast would only repeat it.
+      !(arrivalEligibleRef.current && liveModeRef.current)
+    ) {
       toast(t(onWatch ? "room.partnerJoinedWatch" : "room.partnerJoinedCall", { name }), {
         description: t(onWatch ? "room.partnerJoinedWatchDesc" : "room.partnerJoinedCallDesc"),
         duration: onWatch ? 4000 : 5000,
@@ -749,6 +863,7 @@ function RoomShell({
             )}
             {/* Desktop call layout — in the top bar so it is reachable in
                 every mode and every stage state. */}
+            {arrival.eligible && <PrivateRoomToggle on={myPrivate} onToggle={toggleMyPrivate} />}
             <button
               type="button"
               onClick={() => setTellUsOpen(true)}
@@ -785,6 +900,12 @@ function RoomShell({
           />
         )}
 
+        <ArrivalNoticeBanner
+          notice={arrival.notice}
+          partnerName={partnerInfo.name}
+          className="mx-3 mt-2 sm:mx-4"
+        />
+
         <ChatProvider>
         <RoomStage
           roomId={roomId}
@@ -797,11 +918,16 @@ function RoomShell({
           partnerInCall={partnerInfo.inCall}
           partnerPresent={partnerPresent}
           callActive={liveMode}
+          arrival={arrivalCall}
           squad={squadRoom}
           squadNames={squadNames}
           onCallIn={() => {
             if (!caps.can_call) {
               toast.message(restingReason("can_call", room));
+              return;
+            }
+            if (arrival.privateHold) {
+              toast.message(t("room.privateBlocksCall"));
               return;
             }
             enterLiveMode("vision_board");
