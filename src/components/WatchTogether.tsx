@@ -336,7 +336,7 @@ export function WatchTogether() {
     if (Math.abs(ts - localTime) <= tolerance) return;
     suppress(2000);
     try {
-      p.seekTo(ts, false);
+      p.seekTo?.(ts, false);
     } catch {
       void 0;
     }
@@ -686,7 +686,7 @@ export function WatchTogether() {
               suppress(3000);
               p.mute?.();
               const seekTo = takeSeekTarget();
-              if (seekTo) p.seekTo(seekTo, true);
+              if (seekTo) p.seekTo?.(seekTo, true);
               if (playingRef.current) p.playVideo?.();
               else p.pauseVideo?.();
               captureTitle();

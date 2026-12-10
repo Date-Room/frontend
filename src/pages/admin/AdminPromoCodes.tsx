@@ -160,13 +160,13 @@ function benefitPayload(form: BenefitForm) {
   };
 }
 
-function BenefitFields({
+function BenefitFields<F extends BenefitForm>({
   form,
   setForm,
   idPrefix,
 }: {
-  form: BenefitForm;
-  setForm: React.Dispatch<React.SetStateAction<BenefitForm>>;
+  form: F;
+  setForm: React.Dispatch<React.SetStateAction<F>>;
   idPrefix: string;
 }) {
   return (

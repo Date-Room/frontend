@@ -196,7 +196,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
           onReady: () => {
             try {
               playerRef.current?.setVolume?.(volume);
-              if (dTsRef.current) playerRef.current?.seekTo(dTsRef.current, true);
+              if (dTsRef.current) playerRef.current?.seekTo?.(dTsRef.current, true);
               if (playing) {
                 playerRef.current?.unMute?.();
                 playerRef.current?.playVideo?.();
@@ -311,7 +311,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
       if (e.type === "play" && p?.playVideo) {
         suppress(5000);
         try {
-          if (ts != null) p.seekTo(ts, true);
+          if (ts != null) p.seekTo?.(ts, true);
           p.unMute?.();
           p.playVideo();
         } catch {
@@ -321,14 +321,14 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
         suppress(2000);
         try {
           p.pauseVideo();
-          if (ts != null) p.seekTo(ts, false);
+          if (ts != null) p.seekTo?.(ts, false);
         } catch { /* ignore */ }
       } else if ((e.type === "seek" || e.type === "tick") && p?.getCurrentTime && ts != null) {
         const local = p.getCurrentTime() ?? 0;
         if (Math.abs(ts - local) > 0.8) {
           suppress(1500);
           try {
-            p.seekTo(ts, true);
+            p.seekTo?.(ts, true);
           } catch { /* ignore */ }
         }
       }
@@ -376,7 +376,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
         p.pauseVideo?.();
       } else if (playing) {
         suppress(2000);
-        if (dTsRef.current) p.seekTo(dTsRef.current, true);
+        if (dTsRef.current) p.seekTo?.(dTsRef.current, true);
         p.unMute?.();
         p.setVolume?.(volume);
         p.playVideo?.();
