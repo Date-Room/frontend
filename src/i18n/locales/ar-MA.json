@@ -104,7 +104,17 @@
     "justNow": "دابا",
     "minutesAgo": "من {{count}} د",
     "hoursAgo": "من {{count}} س",
-    "daysAgo": "من {{count}} ي"
+    "daysAgo": "من {{count}} ي",
+    "privateRoom": "غرفة خاصة",
+    "privateRoomOnHint": "الفيديو كيبقى مطفي عندكم بجوج حتى تطفي هادي.",
+    "privateRoomOffHint": "شعلها باش تكون فالغرفة بلا ما يبدا الفيديو.",
+    "partnerHerePrivate": "{{name}} هنا، فغرفة خاصة",
+    "partnerHerePrivateDesc": "الفيديو غيبقى مطفي حتى يطفي/تطفي الغرفة الخاصة ديالو/ديالها.",
+    "youPrivatePartnerHere": "{{name}} هنا",
+    "youPrivatePartnerHereDesc": "نتا/نتي فغرفة خاصة، داكشي علاش الفيديو مطفي عندكم بجوج.",
+    "privateBlocksCall": "الفيديو مطفي ما دامت شي غرفة خاصة مشعلة.",
+    "sayHi": "سلّم",
+    "sayHiHint": "الميكرو مسكّت. ضغط باش تحلّو."
   },
   "settings": {
     "title": "البروفايل",

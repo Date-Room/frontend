@@ -575,6 +575,18 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* Together-room arrival: the call window eases in rather than appearing,
+   like noticing someone walk into the room. Reduced-motion collapses it
+   (rule below). */
+@keyframes arrival-pip-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.arrival-pip-in {
+  animation: arrival-pip-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: center;
+}
+
 /* Honour reduced-motion — skip animations, keep functionality. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
