@@ -119,7 +119,17 @@
       "addedByYou": "من إضافتك",
       "edit": "تعديل",
       "remove": "إزالة"
-    }
+    },
+    "privateRoom": "غرفة خاصة",
+    "privateRoomOnHint": "يبقى الفيديو متوقفًا لكليكما حتى توقف هذا الخيار.",
+    "privateRoomOffHint": "فعّلها لتكون في الغرفة دون أن يبدأ الفيديو.",
+    "partnerHerePrivate": "{{name}} هنا، في غرفة خاصة",
+    "partnerHerePrivateDesc": "يبقى الفيديو متوقفًا حتى يوقف/توقف غرفته/غرفتها الخاصة.",
+    "youPrivatePartnerHere": "{{name}} هنا",
+    "youPrivatePartnerHereDesc": "أنت في غرفة خاصة، لذا يبقى الفيديو متوقفًا لكليكما.",
+    "privateBlocksCall": "الفيديو متوقف ما دامت هناك غرفة خاصة مفعّلة.",
+    "sayHi": "قل مرحبًا",
+    "sayHiHint": "الميكروفون مكتوم. اضغط لإلغاء الكتم."
   },
   "settings": {
     "title": "الملف الشخصي",

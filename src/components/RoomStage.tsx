@@ -308,6 +308,7 @@ export function RoomStage({
   partnerInCall = false,
   partnerPresent = false,
   callActive,
+  arrival = false,
   onCallIn,
   onLeaveCall,
   squad = false,
@@ -323,6 +324,9 @@ export function RoomStage({
   partnerInCall?: boolean;
   partnerPresent?: boolean;
   callActive: boolean;
+  /** The call was started by the partner arriving (Together rooms): the
+   *  window eases in and the video offers "Say hi" (mic joins muted). */
+  arrival?: boolean;
   onCallIn: () => void;
   onLeaveCall: () => void;
   /** Squad night: group call; with nothing on stage the call IS the stage. */
@@ -2123,8 +2127,10 @@ export function RoomStage({
           }
         >
           <div
+            data-arrival={arrival ? "true" : undefined}
             className={cn(
               "relative h-full w-full",
+              arrival && "arrival-pip-in",
               !pairBubble && "overflow-hidden",
               floatingCall && "cursor-grab active:cursor-grabbing",
               floatingCall && !pairBubble && (bubble ? "rounded-full" : "rounded-xl"),
@@ -2148,6 +2154,7 @@ export function RoomStage({
           >
             {!bubble && <ChaperonSeam className={floatingCall ? undefined : "rounded-none"} />}
             <RoomVideo
+              arrival={arrival && !squad}
               group={squad}
               groupLayout={squadGroupLayout}
               // In the pane, `side-pip` gives the phone-call shape — one feed
