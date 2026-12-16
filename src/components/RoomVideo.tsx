@@ -36,7 +36,7 @@ import {
   DeviceChangeToaster,
   MicDropup,
 } from "@/components/DeviceMenu";
-import { loadDevicePreference } from "@/lib/devices";
+import { cameraFlipPreferred, loadDevicePreference, loadFacingMode } from "@/lib/devices";
 import { getInvitedGuestName } from "@/lib/invitedGuest";
 import { livekitToken, mutedNotice } from "@/lib/rooms";
 import { mobilePlatform } from "@/lib/appStores";
@@ -1262,13 +1262,17 @@ export function RoomVideo({
   }, [room.roomId, room.participantId, attempt, askMove]);
 
   // Apply saved device preferences at join. Computed once per mount (not per
-  // render) so the Room isn't reconfigured mid-call; deviceId is an *ideal*
-  // constraint, so an unplugged saved device gracefully falls back to default.
+  // render) so the Room isn't reconfigured mid-call. A saved id that has
+  // vanished is safe: LiveKit asks for it exactly, and on failure retries with
+  // it as an *ideal* constraint, which lands on the default device.
   const roomOptions = useMemo<RoomOptions>(() => {
     const base = group ? GROUP_ROOM_OPTIONS : LIVEKIT_ROOM_OPTIONS;
     const audioId = loadDevicePreference("audioinput");
-    const videoId = loadDevicePreference("videoinput");
-    if (!audioId && !videoId) return base;
+    // Phones pick front/back with the flip button rather than a device id.
+    const flip = cameraFlipPreferred();
+    const videoId = flip ? undefined : loadDevicePreference("videoinput");
+    const facingMode = flip ? loadFacingMode() : undefined;
+    if (!audioId && !videoId && !facingMode) return base;
     return {
       ...base,
       audioCaptureDefaults: {
@@ -1278,6 +1282,7 @@ export function RoomVideo({
       videoCaptureDefaults: {
         ...(base.videoCaptureDefaults ?? {}),
         ...(videoId ? { deviceId: videoId } : {}),
+        ...(facingMode ? { facingMode } : {}),
       },
     };
     // `group` is fixed for a room's lifetime (it comes from the room's kind).

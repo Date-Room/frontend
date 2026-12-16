@@ -21,7 +21,10 @@ import {
   Video,
   VideoOff,
   ShieldCheck,
+  SwitchCamera,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { MicLevelMeter } from "@/components/MicLevelMeter";
 import { PageShell } from "@/components/PageShell";
 import { RoomLifecycleBanner } from "@/components/RoomLifecycleBanner";
 import { UserAvatarImg } from "@/components/UserAvatarImg";
@@ -65,11 +68,17 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   cameraErrorMessage,
+  cameraFlipPreferred,
   deviceLabel,
   groupDevices,
   loadDevicePreference,
+  loadFacingMode,
+  nextFacingMode,
+  reconcileSelection,
   saveDevicePreference,
+  saveFacingMode,
   stopReplacedStream,
+  type FacingMode,
 } from "@/lib/devices";
 import { getInvitedGuestName, saveInvitedGuestName } from "@/lib/invitedGuest";
 import { saveRoomPlanFromServer, defaultCuratedForPackage } from "@/lib/roomExperience";
@@ -195,6 +204,19 @@ export default function PreRoom() {
   const [selectedMic, setSelectedMic] = useState(() => loadDevicePreference("audioinput") ?? "");
   const [selectedCam, setSelectedCam] = useState(() => loadDevicePreference("videoinput") ?? "");
   const groupedDevices = useMemo(() => groupDevices(devices), [devices]);
+  // Phones get a front/back flip instead of the camera list.
+  const [flipCamera] = useState(() => cameraFlipPreferred());
+  const [facing, setFacing] = useState<FacingMode>(() => loadFacingMode() ?? "user");
+  // A separate audio-only capture, purely to drive the level meter — the
+  // preview video never asks for audio. Stopped on unmount, so the room's
+  // own capture starts clean.
+  const [micTrack, setMicTrack] = useState<MediaStreamTrack | null>(null);
+  const { t } = useTranslation();
+
+  // A remembered device that's gone (unplugged, or ids reset with site data)
+  // shows as "System default" rather than a blank picker.
+  const shownMic = reconcileSelection(selectedMic, groupedDevices.audioinput);
+  const shownCam = reconcileSelection(selectedCam, groupedDevices.videoinput);
 
   // Re-enumerate once the preview grant lands (labels appear) and on hot-plug.
   useEffect(() => {
@@ -213,11 +235,16 @@ export default function PreRoom() {
       cancelled = true;
       navigator.mediaDevices.removeEventListener?.("devicechange", refresh);
     };
-  }, [stream]);
+  }, [stream, micTrack]);
 
   function pickMic(id: string) {
     setSelectedMic(id);
     saveDevicePreference("audioinput", id || null);
+  }
+  function flipFacing() {
+    const next = nextFacingMode(facing);
+    setFacing(next);
+    saveFacingMode(next);
   }
   function pickCam(id: string) {
     // Persist + swap the live preview to the chosen camera (via effect dep).
@@ -258,7 +285,11 @@ export default function PreRoom() {
     if (cameraEnabled) {
       navigator.mediaDevices
         .getUserMedia({
-          video: selectedCam ? { deviceId: { ideal: selectedCam } } : true,
+          video: flipCamera
+            ? { facingMode: facing }
+            : shownCam
+              ? { deviceId: { ideal: shownCam } }
+              : true,
           audio: false,
         })
         .then((s) => {
@@ -292,7 +323,35 @@ export default function PreRoom() {
     return () => {
       cancelled = true;
     };
-  }, [cameraEnabled, selectedCam]);
+  }, [cameraEnabled, shownCam, flipCamera, facing]);
+
+  useEffect(() => {
+    if (!micEnabled || !navigator.mediaDevices?.getUserMedia) return;
+    let cancelled = false;
+    let captured: MediaStream | null = null;
+    navigator.mediaDevices
+      .getUserMedia({
+        audio: shownMic ? { deviceId: { ideal: shownMic } } : true,
+        video: false,
+      })
+      .then((s) => {
+        if (cancelled) {
+          s.getTracks().forEach((tr) => tr.stop());
+          return;
+        }
+        captured = s;
+        setMicTrack(s.getAudioTracks()[0] ?? null);
+      })
+      .catch(() => {
+        // No meter, no fuss: the room asks for the mic again and reports
+        // a real failure there.
+      });
+    return () => {
+      cancelled = true;
+      captured?.getTracks().forEach((tr) => tr.stop());
+      setMicTrack(null);
+    };
+  }, [micEnabled, shownMic]);
 
   // Server-authoritative list of my rooms — gets us the canonical
   // code/pin/state/expiry without a per-page-load /by-code call.
@@ -827,6 +886,16 @@ export default function PreRoom() {
                     >
                       {micEnabled ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
                     </button>
+                    {flipCamera && cameraEnabled && (
+                      <button
+                        type="button"
+                        onClick={flipFacing}
+                        aria-label={t("devices.flipCamera")}
+                        className="focus-ring flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/50 text-ondark shadow-lg backdrop-blur-md transition hover:bg-black/65"
+                      >
+                        <SwitchCamera className="h-4 w-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setCameraEnabled(!cameraEnabled)}
@@ -844,14 +913,18 @@ export default function PreRoom() {
                 </div>
               </div>
 
-              {(groupedDevices.audioinput.length > 0 || groupedDevices.videoinput.length > 0) && (
+              {(groupedDevices.audioinput.length > 0 ||
+                (!flipCamera && groupedDevices.videoinput.length > 0)) && (
                 <div className="shrink-0 border-t border-white/[0.06] bg-black/20 px-4 py-3 sm:px-5">
                   <div className="grid gap-2 sm:grid-cols-2">
                     {groupedDevices.audioinput.length > 0 && (
                       <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                        Microphone
+                        <span className="flex items-center justify-between gap-2">
+                          Microphone
+                          {micEnabled && micTrack && <MicLevelMeter track={micTrack} className="text-primary" />}
+                        </span>
                         <select
-                          value={selectedMic}
+                          value={shownMic}
                           onChange={(e) => pickMic(e.target.value)}
                           className="w-full rounded-xl border border-white/10 bg-black/35 px-3 py-2.5 text-sm normal-case tracking-normal text-ondark focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/30"
                         >
@@ -864,11 +937,11 @@ export default function PreRoom() {
                         </select>
                       </label>
                     )}
-                    {groupedDevices.videoinput.length > 0 && (
+                    {!flipCamera && groupedDevices.videoinput.length > 0 && (
                       <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                         Camera
                         <select
-                          value={selectedCam}
+                          value={shownCam}
                           onChange={(e) => pickCam(e.target.value)}
                           className="w-full rounded-xl border border-white/10 bg-black/35 px-3 py-2.5 text-sm normal-case tracking-normal text-ondark focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/30"
                         >
