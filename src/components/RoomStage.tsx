@@ -111,9 +111,11 @@ import {
   starterStatus,
 } from "@/lib/activityInvite";
 import { useActivitySession } from "@/hooks/useActivitySession";
+import { useFridgeNoteClock } from "@/hooks/useFridgeNoteClock";
 import { backgroundMoodLabel } from "@/lib/roomAmbiance";
 import {
   parseFridgeNotes,
+  liveFridgeNotes,
   parseVisionBoard,
   pickVisionGradient,
   visionMediaType,
@@ -1193,9 +1195,11 @@ export function RoomStage({
     [visionState, removedVisionIds],
   );
   const { state: fridgeState } = useActivitySession("pinned_note");
+  const fridgeNotes = useMemo(() => parseFridgeNotes(fridgeState).notes, [fridgeState]);
+  const fridgeNow = useFridgeNoteClock(fridgeNotes);
   const pinnedNotes = useMemo(
-    () => parseFridgeNotes(fridgeState).notes.filter((n) => n.stage_pinned),
-    [fridgeState],
+    () => liveFridgeNotes(fridgeNotes, fridgeNow).filter((n) => n.stage_pinned),
+    [fridgeNotes, fridgeNow],
   );
 
 

@@ -104,7 +104,15 @@
     "justNow": "à l'instant",
     "minutesAgo": "il y a {{count}} min",
     "hoursAgo": "il y a {{count}} h",
-    "daysAgo": "il y a {{count}} j"
+    "daysAgo": "il y a {{count}} j",
+    "fridgeExpiry": {
+      "none": "Sans date de fin",
+      "today": "Reste jusqu'à ce soir",
+      "tomorrow": "Reste jusqu'à demain soir",
+      "after": "Reste jusqu'à {{when}}",
+      "choose": "Choisir le dernier jour où ce mot reste affiché",
+      "clear": "Retirer la date de fin"
+    }
   },
   "settings": {
     "title": "Profil",
