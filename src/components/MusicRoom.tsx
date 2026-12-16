@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PROGRESS_POLL_MS, useChangeOnlyState } from "@/hooks/useChangeOnlyState";
 import { ArrowLeft, GripVertical, ListMusic, Music, Pause, Play, Plus, Repeat, Repeat1, Search, SkipBack, SkipForward, Volume2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useReportBottomBarHeight } from "@/lib/bottomBar";
@@ -103,8 +104,9 @@ export function MusicRoomProvider({
       /* ignore */
     }
   }, [volume]);
-  const [position, setPosition] = useState(0);
-  const [duration, setDuration] = useState(0);
+  // Change-only: the progress poller sets these every tick, paused or not.
+  const [position, setPosition] = useChangeOnlyState(0);
+  const [duration, setDuration] = useChangeOnlyState(0);
 
   const playerRef = useRef<YoutubeIframeApiPlayer | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1008,7 +1010,7 @@ export function MusicRoomProvider({
       } catch {
         /* ignore */
       }
-    }, 500);
+    }, PROGRESS_POLL_MS);
     return () => clearInterval(id);
   }, [shouldMountPlayer, shouldMountSc, videoId, scUrl]);
 

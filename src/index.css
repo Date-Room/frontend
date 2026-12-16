@@ -995,6 +995,23 @@
      looks identical; only the slow motion stops. */
   .live-room-ambient[data-low-power="true"] {
     animation: none;
+    /* No blend either. A full-viewport blend layer makes the GPU re-blend
+       the whole screen every time anything beneath or above it repaints,
+       and a live video tile repaints every frame. A plain alpha wash costs
+       a single composite. Soft-light at 0.88 only nudges contrast, so its
+       alpha stand-in sits much lower. */
+    mix-blend-mode: normal;
+    opacity: 0.4;
+  }
+
+  /* The photo-backdrop wash (screen) over a dimmed photo. The photo is at
+     0.4 opacity over a near-black page, so the backdrop is very dark, and
+     over a dark backdrop screen(B, C) ≈ B + C: almost exactly what a plain
+     alpha layer adds. The difference is that alpha also veils the photo
+     slightly where screen would only lift it, hence a touch under 0.78. */
+  .live-room-ambient[data-photo-backdrop="true"][data-low-power="true"] {
+    mix-blend-mode: normal;
+    opacity: 0.7;
   }
 
   @media (prefers-reduced-motion: reduce) {

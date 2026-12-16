@@ -15,6 +15,7 @@ import { ensureYtShim } from "@/lib/ytEmbedPlayer";
 import type { YoutubeIframeApiPlayer, YoutubePlayerStateChangeEvent } from "@/types/youtubeIframeApi";
 import { cn } from "@/lib/utils";
 import { playheadOf, playheadPayload } from "@/lib/playhead";
+import { useNow } from "@/hooks/useClock";
 
 /**
  * DJ — audio-player redesign mirroring mobile's `_DjTray*` widgets.
@@ -111,7 +112,6 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const [meta, setMeta] = useState<OEmbed | null>(null);
-  const [now, setNow] = useState(Date.now());
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [needsAudioGesture, setNeedsAudioGesture] = useState(false);
   const [volume, setVolume] = useState(80);
@@ -164,11 +164,6 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
   }
 
   useEffect(() => {
-    const i = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(i);
-  }, []);
-
-  useEffect(() => {
     if (!videoId) {
       setMeta(null);
       return;
@@ -177,7 +172,6 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
   }, [videoId]);
 
   const startedAtMs = turn.turn_started_at ? new Date(turn.turn_started_at).getTime() : null;
-  const remaining = startedAtMs ? Math.max(0, turnSeconds - Math.floor((now - startedAtMs) / 1000)) : turnSeconds;
 
   const shouldMountDJPlayer = Boolean(videoId) && !silence;
 
@@ -530,9 +524,6 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
   const trackId = videoId;
   const thumb = trackId ? `https://i.ytimg.com/vi/${trackId}/mqdefault.jpg` : null;
 
-  const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
-  const ss = String(remaining % 60).padStart(2, "0");
-
   return (
     // Desktop docked-panel mode (lg+) gives the activity ~46vw and a
     // tall canvas — widen the inner padding + spacing so the player
@@ -741,11 +732,12 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
       )}
 
       {/* ───────── 6. DJ footer card ───────── */}
-      <DjFooter
+      <DjTurnFooter
         hasDj={Boolean(currentDj)}
         isDj={isDJ}
         djName={djName}
-        remainingLabel={currentDj ? `${mm}:${ss}` : null}
+        startedAtMs={startedAtMs}
+        turnSeconds={turnSeconds}
         onTake={takeTurn}
         onEnd={passAux}
       />
@@ -817,6 +809,28 @@ export function TransportRow({
 }
 
 /* ─────────────────────── Footer card ─────────────────────── */
+
+/** Seconds left in the DJ's turn at `now`. */
+export function djTurnRemaining(startedAtMs: number | null, turnSeconds: number, now: number): number {
+  return startedAtMs ? Math.max(0, turnSeconds - Math.floor((now - startedAtMs) / 1000)) : turnSeconds;
+}
+
+/** The footer with the turn's mm:ss. Owns its own 1 Hz tick so only the
+ *  footer re-renders each second, not the whole DJ panel (and its player). */
+function DjTurnFooter({
+  startedAtMs,
+  turnSeconds,
+  ...footer
+}: Omit<Parameters<typeof DjFooter>[0], "remainingLabel"> & {
+  startedAtMs: number | null;
+  turnSeconds: number;
+}) {
+  const now = useNow(1000);
+  const remaining = djTurnRemaining(startedAtMs, turnSeconds, now);
+  const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
+  const ss = String(remaining % 60).padStart(2, "0");
+  return <DjFooter {...footer} remainingLabel={footer.hasDj ? `${mm}:${ss}` : null} />;
+}
 
 export function DjFooter({
   hasDj,
