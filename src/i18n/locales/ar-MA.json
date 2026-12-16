@@ -112,6 +112,13 @@
       "after": "كتبقى حتى {{when}}",
       "choose": "ختار آخر نهار غادي تبقى فيه هاد الورقة",
       "clear": "حيّد تاريخ النهاية"
+    },
+    "visionLightbox": {
+      "view": "شوف {{label}}",
+      "addedBy": "مزيود من عند {{name}}",
+      "addedByYou": "مزيود من عندك",
+      "edit": "بدّل",
+      "remove": "حيّد"
     }
   },
   "settings": {

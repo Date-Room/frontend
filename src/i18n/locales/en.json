@@ -112,6 +112,13 @@
       "after": "Gone after {{when}}",
       "choose": "Choose the last day this note stays up",
       "clear": "Remove the end date"
+    },
+    "visionLightbox": {
+      "view": "View {{label}}",
+      "addedBy": "Added by {{name}}",
+      "addedByYou": "Added by you",
+      "edit": "Edit",
+      "remove": "Remove"
     }
   },
   "settings": {
