@@ -42,7 +42,13 @@ vi.mock("@/lib/squad", async (orig) => {
 
 import { SquadSeatFull } from "@/components/squad/SquadSeatFull";
 
-function mount(full = { seats: 3, can_add_seat: true, product: "squad_seat_single" }) {
+function mount(
+  full: { seats: number; can_add_seat: boolean; product: string | null } = {
+    seats: 3,
+    can_add_seat: true,
+    product: "squad_seat_single",
+  },
+) {
   const onSeated = vi.fn();
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(

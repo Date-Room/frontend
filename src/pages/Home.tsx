@@ -640,7 +640,7 @@ export default function Home() {
             entitlement={entitlement}
             billingConfig={billingConfig}
             billingLoading={entitlementLoading || billingLoading}
-            initial={initial}
+            initial={initial ?? undefined}
             onSettings={() => navigate("/settings")}
             onSignOut={handleSignOut}
           />

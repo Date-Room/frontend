@@ -462,7 +462,7 @@ type DreamFormProps = {
   submitLabel: string;
   onSubmit: (e?: React.FormEvent) => void;
   onFilePick: (file: File | null) => void;
-  fileRef: React.RefObject<HTMLInputElement | null>;
+  fileRef: React.RefObject<HTMLInputElement>;
 };
 
 /** Minimal add/edit form: a caption, an optional photo/PDF (device or link),

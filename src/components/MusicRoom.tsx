@@ -303,7 +303,7 @@ export function MusicRoomProvider({
           onReady: () => {
             try {
               playerRef.current?.setVolume?.(volume);
-              if (dTsRef.current) playerRef.current?.seekTo(dTsRef.current, true);
+              if (dTsRef.current) playerRef.current?.seekTo?.(dTsRef.current, true);
               if (playingRef.current) {
                 playerRef.current?.unMute?.();
                 playerRef.current?.playVideo?.();
