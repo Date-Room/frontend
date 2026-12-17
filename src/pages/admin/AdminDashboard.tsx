@@ -17,6 +17,7 @@ import {
   postBetaEndSessions,
   type AdminNeedsActionRow,
 } from "@/lib/admin";
+import { SkeletonBlock } from "@/components/skeletons/AppSkeletons";
 import { ApiError } from "@/lib/api";
 import { RevenueChart } from "@/components/admin/RevenueChart";
 import { cn } from "@/lib/utils";
@@ -101,7 +102,7 @@ export default function AdminDashboard() {
               {series.data ? (
                 <RevenueChart points={series.data.points.map((pt) => ({ day: pt.day, value: pt.revenue_kes }))} />
               ) : (
-                <p className="py-10 text-center text-sm text-muted-foreground/70">Loading…</p>
+                <SkeletonBlock height={180} className="py-2" />
               )}
             </div>
           </section>

@@ -124,36 +124,69 @@
      product keeps its warm palette. */
   .theme-admin {
     color-scheme: dark;
-    /* The admin portal retints --primary to cyan, so its fill tokens have to
-       follow or every `bg-fill` in shared components would come out amber. */
-    --primary-fill: 188 100% 60%;
-    --primary-fill-alt: 300 95% 65%;
-    --on-fill: 222 47% 6%;
-    --background: 222 47% 5%;
-    --foreground: 210 40% 96%;
-    --card: 222 40% 9%;
-    --card-foreground: 210 40% 96%;
-    --popover: 222 44% 7%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 188 100% 60%;
-    --primary-foreground: 222 47% 6%;
-    --secondary: 222 30% 14%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 222 26% 16%;
-    --muted-foreground: 215 20% 68%;
-    --accent: 300 95% 65%;
-    --accent-foreground: 222 47% 6%;
-    --destructive: 350 85% 60%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 200 30% 20%;
-    --input: 222 24% 16%;
-    --ring: 188 100% 60%;
-    --cream: 210 40% 96%;
-    --amber: 300 95% 65%;
-    --neon: 188 100% 60%;
-    --magenta: 300 95% 65%;
+    /* Quiet slate console. Cyan/magenta neon read as a toy; a single blue
+       accent and solid surfaces read as an admin tool. Pages still use
+       text-cream and border-white, so --cream stays the ink colour and the
+       paper theme remaps those utilities below. */
+    --primary-fill: 217 91% 60%;
+    --primary-fill-alt: 217 91% 60%;
+    --on-fill: 0 0% 100%;
+    --background: 222 18% 9%;
+    --foreground: 210 20% 96%;
+    --card: 222 22% 12%;
+    --card-foreground: 210 20% 96%;
+    --popover: 222 24% 11%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 217 91% 64%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 222 14% 16%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 222 14% 16%;
+    --muted-foreground: 215 12% 64%;
+    --accent: 217 91% 64%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 12% 20%;
+    --input: 222 16% 15%;
+    --ring: 217 91% 64%;
+    --sidebar: 222 28% 6%;
+    --cream: 210 20% 96%;
+    --amber: 38 92% 60%;
+    --neon: 217 91% 66%;
+    --magenta: 217 91% 66%;
     --radius: 0.75rem;
     font-family: 'DM Sans', sans-serif;
+  }
+  .theme-admin[data-admin-theme="paper"] {
+    color-scheme: light;
+    --primary-fill: 221 83% 53%;
+    --primary-fill-alt: 221 83% 46%;
+    --on-fill: 0 0% 100%;
+    --background: 220 18% 96%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --sidebar: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 83% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 94%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 220 14% 94%;
+    --muted-foreground: 215 16% 40%;
+    --accent: 221 83% 48%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 88%;
+    --input: 220 14% 94%;
+    --ring: 221 83% 53%;
+    --cream: 222 47% 11%;
+    --amber: 32 90% 38%;
+    --neon: 221 83% 48%;
+    --magenta: 221 83% 48%;
   }
   /* A surface that stays dark in BOTH themes: a page whose background is a
      photograph, and every live/pre room — DateRoom is candlelit by design,
@@ -193,16 +226,266 @@
   }
 
   .theme-admin {
-    background-image:
-      radial-gradient(900px 520px at -10% -10%, hsl(var(--neon) / 0.14), transparent 60%),
-      radial-gradient(760px 480px at 110% 110%, hsl(var(--magenta) / 0.10), transparent 60%);
-    background-attachment: fixed;
+    background-image: none;
   }
-  .theme-admin .neon-glow { box-shadow: 0 0 22px hsl(var(--neon) / 0.55), 0 0 2px hsl(var(--neon) / 0.9); }
-  .theme-admin .neon-btn { box-shadow: 0 0 18px hsl(var(--neon) / 0.35); }
-  .theme-admin .neon-btn:hover { box-shadow: 0 0 26px hsl(var(--neon) / 0.55); }
-  .theme-admin .neon-nav { box-shadow: inset 2px 0 0 hsl(var(--neon)), 0 0 18px hsl(var(--neon) / 0.18); }
-  .theme-admin .neon-tile { border-color: hsl(var(--neon) / 0.18); box-shadow: inset 0 1px 0 hsl(var(--neon) / 0.18); }
+  .theme-admin .admin-sidebar {
+    background:
+      linear-gradient(165deg, hsl(var(--sidebar)) 0%, hsl(222 26% 5.5%) 48%, hsl(222 22% 7%) 100%);
+    border-right: 1px solid hsl(var(--border));
+    box-shadow:
+      inset -1px 0 0 hsl(var(--primary) / 0.08),
+      4px 0 32px -16px rgb(0 0 0 / 0.45);
+    z-index: 30;
+  }
+  .theme-admin .admin-sidebar::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    width: 1px;
+    height: 100%;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      hsl(var(--primary) / 0.45) 0%,
+      hsl(var(--border)) 22%,
+      hsl(var(--border)) 78%,
+      hsl(var(--primary) / 0.2) 100%
+    );
+  }
+  .theme-admin .admin-brand-card {
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card) / 0.55);
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.04),
+      0 1px 2px rgb(0 0 0 / 0.12);
+  }
+  .theme-admin .admin-brand-card:hover {
+    border-color: hsl(var(--primary) / 0.35);
+    background: hsl(var(--card) / 0.85);
+  }
+  .theme-admin .admin-brand-logo {
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--secondary));
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.06),
+      0 2px 8px -2px rgb(0 0 0 / 0.35);
+  }
+  .theme-admin[data-admin-theme="paper"] .admin-sidebar {
+    background: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(220 20% 97%) 100%);
+    box-shadow:
+      inset -1px 0 0 hsl(var(--border)),
+      4px 0 24px -18px rgb(15 23 42 / 0.08);
+  }
+  .theme-admin[data-admin-theme="paper"] .admin-sidebar::after {
+    background: linear-gradient(
+      180deg,
+      hsl(var(--primary) / 0.25) 0%,
+      hsl(var(--border)) 35%,
+      hsl(var(--border)) 100%
+    );
+  }
+  .theme-admin[data-admin-theme="paper"] .admin-brand-card {
+    background: hsl(var(--card));
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 1),
+      0 1px 3px rgb(15 23 42 / 0.06);
+  }
+  .theme-admin[data-admin-theme="paper"] .admin-brand-logo {
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.9), 0 1px 4px rgb(15 23 42 / 0.08);
+  }
+  .theme-admin .admin-sidebar-footer {
+    border-top-color: hsl(var(--border));
+    background: hsl(var(--sidebar));
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.03),
+      0 -8px 24px -12px rgb(0 0 0 / 0.35);
+  }
+  .theme-admin[data-admin-theme="paper"] .admin-sidebar-footer {
+    background: hsl(0 0% 100%);
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.9),
+      0 -6px 20px -10px rgb(15 23 42 / 0.08);
+  }
+
+  .theme-admin .admin-main-inner {
+    max-width: 1680px;
+  }
+
+  .theme-admin .admin-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0 0.25rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: hsl(var(--muted-foreground));
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      box-shadow 120ms ease;
+  }
+  .theme-admin .admin-nav-link:hover {
+    border-color: hsl(var(--border));
+    background: hsl(var(--secondary) / 0.85);
+    color: hsl(var(--foreground));
+  }
+  .theme-admin .admin-nav-link-active {
+    border-color: hsl(var(--primary) / 0.42);
+    background: hsl(var(--primary) / 0.14);
+    color: hsl(var(--foreground));
+    font-weight: 600;
+    box-shadow:
+      inset 3px 0 0 hsl(var(--primary)),
+      0 1px 2px rgb(0 0 0 / 0.06);
+  }
+  .theme-admin .admin-nav-link-active .admin-nav-icon {
+    color: hsl(var(--primary));
+  }
+  .theme-admin[data-admin-theme="paper"] .admin-nav-link-active {
+    background: hsl(var(--primary) / 0.1);
+    box-shadow:
+      inset 3px 0 0 hsl(var(--primary)),
+      0 1px 2px rgb(15 23 42 / 0.06);
+  }
+
+  .theme-admin .admin-tabs-list {
+    height: auto;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--secondary));
+    color: hsl(var(--muted-foreground));
+  }
+  .theme-admin .admin-tabs-trigger {
+    height: auto;
+    border: 1px solid transparent;
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+    box-shadow: none;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      box-shadow 120ms ease;
+  }
+  .theme-admin .admin-tabs-trigger:hover {
+    color: hsl(var(--foreground));
+    background: hsl(var(--card) / 0.5);
+  }
+  .theme-admin .admin-tabs-trigger[data-state="active"] {
+    border-color: hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  }
+  .theme-admin[data-admin-theme="paper"] .admin-tabs-trigger[data-state="active"] {
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.07);
+  }
+
+  .theme-admin .admin-filter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    padding: 0.25rem;
+    border-radius: calc(var(--radius) + 2px);
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--secondary));
+    width: fit-content;
+    max-width: 100%;
+  }
+  .theme-admin .admin-filter-tab {
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: capitalize;
+    color: hsl(var(--muted-foreground));
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease;
+  }
+  .theme-admin .admin-filter-tab:hover {
+    color: hsl(var(--foreground));
+    background: hsl(var(--card) / 0.55);
+  }
+  .theme-admin .admin-filter-tab-active {
+    border-color: hsl(var(--primary) / 0.45);
+    background: hsl(var(--primary) / 0.14);
+    color: hsl(var(--foreground));
+    font-weight: 600;
+  }
+  .theme-admin [data-state="active"].admin-tabs-trigger:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  .theme-admin .admin-nav-link:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  /* Pages were painted with hairline whites and translucent cards. Both themes
+     resolve those to the solid admin surfaces so Night and Paper share one chrome. */
+  .theme-admin [class*="border-white"] {
+    border-color: hsl(var(--border));
+  }
+  .theme-admin [class*="bg-white/"] {
+    background-color: hsl(var(--secondary));
+  }
+  .theme-admin [class*="bg-card/"] {
+    background-color: hsl(var(--card));
+  }
+  .theme-admin .bg-black\/20,
+  .theme-admin .bg-black\/30,
+  .theme-admin .bg-black\/35 {
+    background-color: hsl(var(--input));
+  }
+  .theme-admin .neon-glow,
+  .theme-admin .neon-btn,
+  .theme-admin .neon-btn:hover,
+  .theme-admin .neon-nav,
+  .theme-admin .neon-tile {
+    box-shadow: none;
+  }
+  .theme-admin .neon-btn,
+  .theme-admin .neon-btn:hover {
+    transform: none;
+  }
+  .theme-admin .neon-tile {
+    border-color: hsl(var(--border));
+    background-color: hsl(var(--card));
+  }
+  .theme-admin[data-admin-theme="paper"] .text-emerald-300,
+  .theme-admin[data-admin-theme="paper"] .text-emerald-200,
+  .theme-admin[data-admin-theme="paper"] .text-emerald-400 { color: hsl(160 72% 28%); }
+  .theme-admin[data-admin-theme="paper"] .text-rose-300,
+  .theme-admin[data-admin-theme="paper"] .text-rose-400 { color: hsl(350 70% 40%); }
+  .theme-admin[data-admin-theme="paper"] .text-fuchsia-300,
+  .theme-admin[data-admin-theme="paper"] .text-fuchsia-400 { color: hsl(var(--primary)); }
+  .theme-admin table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .theme-admin thead th {
+    background: hsl(var(--secondary));
+    color: hsl(var(--muted-foreground));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .theme-admin tbody tr:hover {
+    background: hsl(var(--secondary) / 0.55);
+  }
+  .theme-admin h2.text-2xl,
+  .theme-admin h1.text-2xl {
+    letter-spacing: -0.025em;
+  }
   .theme-admin h1, .theme-admin h2, .theme-admin h3, .theme-admin h4, .theme-admin h5, .theme-admin h6 {
     font-family: 'DM Sans', sans-serif;
     letter-spacing: -0.01em;
@@ -231,6 +514,40 @@
     --ring: 33 74% 50%;
     --amber: 37 88% 46%;
   }
+}
+
+/* Unlayered: these have to beat the Tailwind utilities every admin page
+   already paints (border-white, bg-card/40, bg-background on inputs). */
+.theme-admin [class*="border-white"] {
+  border-color: hsl(var(--border));
+}
+.theme-admin [class*="bg-white/"] {
+  background-color: hsl(var(--secondary));
+}
+.theme-admin [class*="bg-card/"] {
+  background-color: hsl(var(--card));
+}
+.theme-admin .bg-black\/20,
+.theme-admin .bg-black\/30,
+.theme-admin .bg-black\/35 {
+  background-color: hsl(var(--input));
+}
+.theme-admin .admin-input {
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  border-color: hsl(var(--border));
+  background-color: hsl(var(--input));
+  color: hsl(var(--foreground));
+  box-shadow: none;
+  --tw-ring-offset-width: 0px;
+}
+.theme-admin thead th {
+  background: hsl(var(--secondary));
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 @layer components {
@@ -329,38 +646,38 @@
 
   /* Admin portal — theme uses flat `amber` (#F5A623), not amber-400 scales. */
   .admin-btn-save {
-    @apply flex w-full items-center justify-center gap-2 rounded-xl border-2 border-amber
-           bg-amber px-6 py-3.5 text-base font-bold tracking-wide text-slate-950
-           shadow-[0_8px_32px_rgba(245,166,35,0.45)] transition
-           hover:brightness-110 hover:shadow-[0_10px_40px_rgba(245,166,35,0.55)]
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber
-           focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950
-           disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5
+           text-sm font-semibold text-primary-foreground transition
+           hover:brightness-110
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
+           disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .admin-copy-btn {
-    @apply inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-500
-           bg-slate-800 p-2.5 text-slate-200 transition
-           hover:border-amber hover:bg-slate-700 hover:text-amber
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70;
+    @apply inline-flex shrink-0 items-center justify-center rounded-md border border-border
+           bg-secondary p-2 text-muted-foreground transition
+           hover:bg-card hover:text-foreground
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .admin-preset-chip {
-    @apply rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300 transition
-           hover:border-amber/60 hover:bg-amber/10 hover:text-amber;
+    @apply inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5
+           text-xs font-medium text-foreground transition
+           hover:border-primary/40 hover:bg-secondary;
   }
 
   .admin-code-text {
-    @apply font-mono text-amber;
+    @apply font-mono text-sm text-foreground;
   }
 
   .admin-field-label {
-    @apply text-slate-300 text-sm font-medium;
+    @apply text-xs font-medium text-muted-foreground;
   }
 
   .admin-input {
-    @apply bg-slate-900 border-slate-600 text-slate-100 placeholder:text-slate-500
-           focus-visible:ring-amber/50 focus-visible:border-amber/50;
+    @apply h-10 rounded-lg border-border bg-input text-sm text-foreground shadow-none
+           placeholder:text-muted-foreground/70
+           focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-offset-0;
   }
 
   /* Primary-tinted "gradient" border for highlighted cards. */
@@ -393,12 +710,22 @@
            transition-colors duration-200;
   }
 
+  .auth-code-input {
+    @apply py-4 text-2xl font-semibold tabular-nums placeholder:text-ondark/25 sm:text-[1.65rem];
+    letter-spacing: 0.42em;
+    padding-left: calc(1.25rem + 0.21em);
+  }
+
+  .auth-code-input::placeholder {
+    letter-spacing: 0.22em;
+  }
+
   /* The auth card sits directly on the photo, so it is glass over an image
      rather than a panel on a page — darker and blurrier than `editorial-card`,
      which has a page behind it. */
   .auth-card {
-    @apply rounded-[1.75rem] border border-white/[0.18] bg-black/60
-           shadow-[0_30px_90px_-25px_rgba(0,0,0,0.8)] backdrop-blur-2xl;
+    @apply rounded-[1.75rem] border border-white/[0.18] bg-black/60 backdrop-blur-2xl
+           shadow-[0_30px_90px_-25px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.06)];
   }
 
   /* Keep autofill from flashing light backgrounds in dark auth cards (Chrome/Safari) */
@@ -575,6 +902,18 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* Together-room arrival: the call window eases in rather than appearing,
+   like noticing someone walk into the room. Reduced-motion collapses it
+   (rule below). */
+@keyframes arrival-pip-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.arrival-pip-in {
+  animation: arrival-pip-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: center;
+}
+
 /* Honour reduced-motion — skip animations, keep functionality. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -635,6 +974,10 @@
 
 /* Custom Utilities */
 .text-cream { color: #F8F7F3; }
+/* The literal above is the product's near-white ink. Admin themes retint
+   --cream, so the console has to follow the token or Paper titles vanish. */
+.theme-admin .text-cream { color: hsl(var(--cream)); }
+.theme-admin .text-amber { color: hsl(var(--amber)); }
 .text-rose { color: #D4826A; }
 .text-amber { color: #F5A623; }
 .bg-rosegold { background-color: #D4826A; }
@@ -995,6 +1338,23 @@
      looks identical; only the slow motion stops. */
   .live-room-ambient[data-low-power="true"] {
     animation: none;
+    /* No blend either. A full-viewport blend layer makes the GPU re-blend
+       the whole screen every time anything beneath or above it repaints,
+       and a live video tile repaints every frame. A plain alpha wash costs
+       a single composite. Soft-light at 0.88 only nudges contrast, so its
+       alpha stand-in sits much lower. */
+    mix-blend-mode: normal;
+    opacity: 0.4;
+  }
+
+  /* The photo-backdrop wash (screen) over a dimmed photo. The photo is at
+     0.4 opacity over a near-black page, so the backdrop is very dark, and
+     over a dark backdrop screen(B, C) ≈ B + C: almost exactly what a plain
+     alpha layer adds. The difference is that alpha also veils the photo
+     slightly where screen would only lift it, hence a touch under 0.78. */
+  .live-room-ambient[data-photo-backdrop="true"][data-low-power="true"] {
+    mix-blend-mode: normal;
+    opacity: 0.7;
   }
 
   @media (prefers-reduced-motion: reduce) {

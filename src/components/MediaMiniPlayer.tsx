@@ -129,8 +129,7 @@ export function MediaMiniPlayer({ currentActivityId, onOpenActivity, bottomOffse
       {/* Thumbnail (44pt) */}
       <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-secondary">
         {thumb ? (
-          // eslint-disable-next-line jsx-a11y/alt-text
-          <img src={thumb} className="h-full w-full object-cover" />
+          <img alt="" src={thumb} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-label text-muted-foreground">▶</div>
         )}

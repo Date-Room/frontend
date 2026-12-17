@@ -1,20 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
+  CalendarClock,
   Loader2,
   Pencil,
   Pin,
   Plus,
   StickyNote as StickyNoteIcon,
   Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/EmptyState";
 import { Textarea } from "@/components/ui/textarea";
 import { useRoomSession } from "@/context/RoomSessionContext";
 import { useActivitySession } from "@/hooks/useActivitySession";
+import { useFridgeNoteClock } from "@/hooks/useFridgeNoteClock";
 import { ApiError } from "@/lib/api";
 import {
+  dateInputFromExpiry,
+  describeFridgeNoteExpiry,
+  expiryFromDateInput,
+  liveFridgeNotes,
   markPartnerNotesSeen,
   parseFridgeNotes,
   type FridgeNote,
@@ -67,6 +75,99 @@ function timeAgo(iso: string): string {
   const d = Math.floor(h / 24);
   if (d < 7) return `${d}d ago`;
   return new Date(iso).toLocaleDateString();
+}
+
+/** "Gone after Friday" — null when the note has no end date. */
+function useExpiryLabel(): (expiresAt: string | undefined) => string | null {
+  const { t, i18n } = useTranslation();
+  return useCallback(
+    (expiresAt: string | undefined) => {
+      const d = describeFridgeNoteExpiry(expiresAt);
+      if (!d) return null;
+      if (d.when === "today") return t("room.fridgeExpiry.today");
+      if (d.when === "tomorrow") return t("room.fridgeExpiry.tomorrow");
+      const when = d.lastDay.toLocaleDateString(
+        i18n.language,
+        d.when === "this_week" ? { weekday: "long" } : { day: "numeric", month: "long" },
+      );
+      return t("room.fridgeExpiry.after", { when });
+    },
+    [t, i18n.language],
+  );
+}
+
+function localDateInput(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/**
+ * Composer chip: "No end date" until a day is picked, then "Gone after
+ * Friday" with a clear button. Opens the native date picker.
+ */
+export function FridgeExpiryChip({
+  value,
+  onChange,
+}: {
+  /** `<input type="date">` value; "" means no end date. */
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation();
+  const label = useExpiryLabel();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const expiresAt = value ? expiryFromDateInput(value) : undefined;
+  const text = (expiresAt && label(expiresAt)) || t("room.fridgeExpiry.none");
+
+  function openPicker() {
+    const input = inputRef.current;
+    if (!input) return;
+    try {
+      input.showPicker();
+    } catch {
+      input.focus();
+      input.click();
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={openPicker}
+        aria-label={`${text}. ${t("room.fridgeExpiry.choose")}`}
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-label transition",
+          expiresAt
+            ? "border-amber/40 bg-amber/10 text-amber"
+            : "border-white/10 text-muted-foreground hover:text-cream",
+        )}
+      >
+        <CalendarClock className="h-3.5 w-3.5" aria-hidden />
+        {text}
+      </button>
+      {expiresAt && (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          aria-label={t("room.fridgeExpiry.clear")}
+          className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:text-cream"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      )}
+      <input
+        ref={inputRef}
+        type="date"
+        tabIndex={-1}
+        aria-hidden
+        className="sr-only"
+        value={value}
+        min={localDateInput(new Date())}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
 }
 
 function StickyNote({
@@ -255,6 +356,7 @@ function NoteDetail({
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  const expiryLabel = useExpiryLabel()(note.expires_at);
   return (
     <div className="fridge-note-detail animate-fade-in">
       <div
@@ -272,6 +374,7 @@ function NoteDetail({
           {timeAgo(note.pinned_at)}
           {note.emergency ? " · greets on entry" : ""}
         </p>
+        {expiryLabel && <p className="fridge-detail-meta">{expiryLabel}</p>}
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         <button
@@ -319,10 +422,16 @@ export function FridgeNotes({ active = true }: Props) {
 
   const data = useMemo(() => parseFridgeNotes(durable), [durable]);
   const [localNotes, setLocalNotes] = useState<FridgeNote[] | null>(null);
+  /** Every note in the row, expired ones included — what gets persisted. */
   const notes = localNotes ?? data.notes;
+  const now = useFridgeNoteClock(notes);
+  /** What the fridge shows: expired notes are archived out of view. */
+  const visibleNotes = useMemo(() => liveFridgeNotes(notes, now), [notes, now]);
 
   const [text, setText] = useState("");
   const [emergency, setEmergency] = useState(true);
+  /** `<input type="date">` value for the note's last day; "" = no end date. */
+  const [expiryDate, setExpiryDate] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -334,19 +443,19 @@ export function FridgeNotes({ active = true }: Props) {
     [editingId, notes],
   );
   const selected = useMemo(
-    () => (selectedId ? notes.find((n) => n.id === selectedId) ?? null : null),
-    [selectedId, notes],
+    () => (selectedId ? visibleNotes.find((n) => n.id === selectedId) ?? null : null),
+    [selectedId, visibleNotes],
   );
 
   const filtered = useMemo(() => {
     if (filter === "them") {
-      return notes.filter((n) => n.pinned_by && n.pinned_by !== room.senderId);
+      return visibleNotes.filter((n) => n.pinned_by && n.pinned_by !== room.senderId);
     }
     if (filter === "yours") {
-      return notes.filter((n) => n.pinned_by === room.senderId);
+      return visibleNotes.filter((n) => n.pinned_by === room.senderId);
     }
-    return notes;
-  }, [filter, notes, room.senderId]);
+    return visibleNotes;
+  }, [filter, visibleNotes, room.senderId]);
 
   const persist = useCallback(
     async (next: FridgeNotesState) => {
@@ -400,7 +509,13 @@ export function FridgeNotes({ active = true }: Props) {
     if (editingNote) {
       const nextNotes = notes.map((n) =>
         n.id === editingNote.id
-          ? { ...n, text: body, emergency, pinned_at: new Date().toISOString() }
+          ? {
+              ...n,
+              text: body,
+              emergency,
+              pinned_at: new Date().toISOString(),
+              expires_at: expiryFromDateInput(expiryDate),
+            }
           : n,
       );
       const ok = await persist({ notes: nextNotes });
@@ -421,12 +536,15 @@ export function FridgeNotes({ active = true }: Props) {
       emergency,
       seen_by: [room.senderId],
     };
+    const expiresAt = expiryFromDateInput(expiryDate);
+    if (expiresAt) newNote.expires_at = expiresAt;
     const ok = await persist({ notes: [...notes, newNote] });
     if (ok) {
       // Ping the partner's activity button (persist alone doesn't broadcast).
       void session?.sendEvent("added", {});
       setText("");
       setEmergency(true);
+      setExpiryDate("");
       setAdding(false);
       toast.success("Stuck on the fridge");
     }
@@ -460,6 +578,7 @@ export function FridgeNotes({ active = true }: Props) {
     setAdding(true);
     setText(note.text);
     setEmergency(note.emergency ?? false);
+    setExpiryDate(dateInputFromExpiry(note.expires_at));
   }
 
   function cancelEdit() {
@@ -467,6 +586,7 @@ export function FridgeNotes({ active = true }: Props) {
     setAdding(false);
     setText("");
     setEmergency(true);
+    setExpiryDate("");
   }
 
   function focusAdd() {
@@ -474,6 +594,7 @@ export function FridgeNotes({ active = true }: Props) {
     setSelectedId(null);
     setText("");
     setEmergency(true);
+    setExpiryDate("");
     setAdding(true);
   }
 
@@ -493,9 +614,10 @@ export function FridgeNotes({ active = true }: Props) {
     );
   }
 
-  const empty = notes.length === 0;
+  const empty = visibleNotes.length === 0;
   const canStick = text.trim().length > 0;
-  const pinnedCount = notes.filter((n) => n.stage_pinned).length;
+  // Expired notes don't hold a stage slot — they can't be seen to unpin.
+  const pinnedCount = visibleNotes.filter((n) => n.stage_pinned).length;
 
   const showForm = adding || Boolean(editingNote);
 
@@ -518,7 +640,7 @@ export function FridgeNotes({ active = true }: Props) {
         ) : (
           <div className="flex items-center justify-between gap-2">
             <p className="text-label uppercase tracking-[0.2em] text-muted-foreground/70">
-              {notes.length} note{notes.length === 1 ? "" : "s"}
+              {visibleNotes.length} note{visibleNotes.length === 1 ? "" : "s"}
               {pinnedCount > 0 ? ` · ${pinnedCount}/${MAX_STAGE_PINS} pinned` : ""}
             </p>
             {room.canPersist && (
@@ -556,6 +678,7 @@ export function FridgeNotes({ active = true }: Props) {
               />
               Greet them with this on entry
             </label>
+            <FridgeExpiryChip value={expiryDate} onChange={setExpiryDate} />
             <button
               type="submit"
               disabled={!canStick || saving}
@@ -579,7 +702,7 @@ export function FridgeNotes({ active = true }: Props) {
             <>
               <FridgeAppliance>
                 <div className="fridge-notes-grid">
-                  {notes.map((note) => {
+                  {visibleNotes.map((note) => {
                     const mine = note.pinned_by === room.senderId;
                     const unread = !mine && !!note.pinned_by && !note.seen_by.includes(room.senderId);
                     return (

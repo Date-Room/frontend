@@ -10,6 +10,7 @@ import { resolveLobbyMood, ambianceMeta, PLAIN_MOOD, type LobbyMood } from "@/li
 import { PageShell } from "@/components/PageShell";
 import { AmbientSceneStack } from "@/components/AmbientSceneStack";
 import { useLowPowerMode } from "@/hooks/useLowPowerMode";
+import { useNow, useTimeReached } from "@/hooks/useClock";
 import { toast } from "sonner";
 import { SquadJoinWaiting, type JoinGateState } from "@/components/squad/SquadJoinWaiting";
 import { joinGate } from "@/lib/squad";
@@ -32,13 +33,19 @@ function formatRemaining(ms: number): string {
   return `${seconds}s`;
 }
 
+/** The "room opens in" figure. Owns its own 1 Hz tick so only this text
+ *  re-renders each second, not the lobby around it. */
+function RoomOpensIn({ openMs }: { openMs: number }) {
+  const now = useNow(1000);
+  return <>{formatRemaining(openMs - now)}</>;
+}
+
 export default function Lobby() {
   // Route is /i/<code> or /i/<code>/<pin> — `id` is the room CODE.
   const { id: code, pin: pinParam } = useParams<{ id: string; pin?: string }>();
   const navigate = useNavigate();
   const [invite, setInvite] = useState<InviteCard | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now());
   const [name, setName] = useState("");
   const [joining, setJoining] = useState(false);
   // A squad that lets people in by approval (or locked, or removed me):
@@ -53,11 +60,6 @@ export default function Lobby() {
   const [profileName, setProfileName] = useState("");
 
   const lowPower = useLowPowerMode();
-
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
 
   // iOS Smart App Banner — only while on the invite/lobby route, carrying
   // this invite URL so a tap deep-links straight into the app's lobby.
@@ -111,14 +113,16 @@ export default function Lobby() {
     [invite],
   );
 
-  const expired = useMemo(() => {
-    if (!invite?.expires_at) return false;
-    return now >= new Date(invite.expires_at).getTime();
-  }, [invite, now]);
+  // The page only needs to know when these two moments pass, so each is a
+  // single timer rather than a page-wide 1 Hz tick; the seconds of the
+  // "opens in" countdown tick inside <RoomOpensIn> alone.
+  const expiresMs = invite?.expires_at ? new Date(invite.expires_at).getTime() : null;
+  const expired = useTimeReached(expiresMs);
 
   const scheduledMs = invite?.scheduled_for ? new Date(invite.scheduled_for).getTime() : 0;
   const openMs = scheduledMs - OPEN_BUFFER_MS;
-  const openByTime = !invite?.scheduled_for || now >= openMs;
+  const openTimeReached = useTimeReached(invite?.scheduled_for ? openMs : null);
+  const openByTime = !invite?.scheduled_for || openTimeReached;
   const ended = invite ? ENDED_STATES.has(invite.state) : false;
   const open = invite ? !ended && openByTime : false;
 
@@ -330,7 +334,6 @@ export default function Lobby() {
     );
   }
 
-  const remaining = openMs - now;
   const scheduledFormatted = invite.scheduled_for
     ? new Intl.DateTimeFormat(undefined, {
         weekday: "short",
@@ -450,7 +453,7 @@ export default function Lobby() {
                     className="font-serif text-5xl tabular-nums leading-none text-cream sm:text-7xl"
                     style={{ textShadow: "0 4px 30px rgba(0,0,0,0.72), 0 0 48px rgba(232,166,83,0.1)" }}
                   >
-                    {formatRemaining(remaining)}
+                    <RoomOpensIn openMs={openMs} />
                   </p>
                   {scheduledFormatted && (
                     <p className="mt-4 text-sm italic text-cream/60">the date starts {scheduledFormatted}</p>

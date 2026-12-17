@@ -10,13 +10,21 @@ export type SquadBetaStatus = "none" | "pending" | "granted" | "declined";
 
 export type SquadPlan = "films" | "games" | "catch_up" | "trip" | "other";
 
+export type SquadLaunchMode = "beta" | "live";
+
 export type SquadBetaState = {
   status: SquadBetaStatus;
+  /** beta: invite-only, no checkout. live: anyone can open a room and buy nights. */
+  mode?: SquadLaunchMode;
   city: string | null;
   group_size: number | null;
   plans: SquadPlan[];
   requested_at: string | null;
 };
+
+export function squadIsLive(state: Pick<SquadBetaState, "mode"> | undefined): boolean {
+  return state?.mode === "live";
+}
 
 export type SquadBetaRequest = {
   city: string;
@@ -43,9 +51,18 @@ export function applySquadBeta(body: SquadBetaRequest) {
   return api.post<SquadBetaState>("/v1/squad/beta/apply", body);
 }
 
-/** The form can be sent once there is a city, a group size and one plan. */
+/** The form can be sent once there is a city, a group of 2–6, and one plan.
+ *  Six is the most one squad room holds. */
 export function canSendSquadRequest(form: SquadBetaRequest): boolean {
-  return form.city.trim().length > 0 && form.group_size >= 2 && form.group_size <= 5 && form.plans.length > 0;
+  return form.city.trim().length > 0 && form.group_size >= 2 && form.group_size <= 6 && form.plans.length > 0;
+}
+
+/** Seat count for opening a squad room after beta access — reuse the
+ *  size from the access request; admin-only grants may have no row. */
+export function squadSeatsFromBeta(beta: Pick<SquadBetaState, "group_size">): number {
+  const n = beta.group_size;
+  if (n != null && n >= 2 && n <= 6) return n;
+  return 4;
 }
 
 /** Toggle a plan chip, keeping the list in display order. */
@@ -88,6 +105,8 @@ export type SquadNights = {
   /** The latest nights bought or gifted into the room. */
   last_top_up?: { by: string; nights: number; source: "purchase" | "admin"; at: string } | null;
   free_night_expires_at: string | null;
+  /** Inclusive last calendar day to use the free credit (`YYYY-MM-DD`). */
+  free_night_use_by?: string | null;
   active_night: SquadNight | null;
   nights: SquadNight[];
 };
@@ -294,6 +313,25 @@ export function lastTopUpLabel(n: SquadNights): string | null {
 /** The share link for a room (same shape as every invite: /i/CODE/PIN). */
 export function squadInviteUrl(code: string, pin: string, origin = window.location.origin): string {
   return `${origin}/i/${code}/${pin}`;
+}
+
+/** Pure: format an API `YYYY-MM-DD` calendar day for "use by" copy. */
+export function formatSquadCalendarDay(isoDate: string): string {
+  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** Pure: banner when a free beta night is still unused. */
+export function freeNightNote(n: Pick<SquadNights, "free_night_use_by" | "free_night_expires_at">): string | null {
+  if (n.free_night_use_by) {
+    return `Your free night is waiting. Use it by ${formatSquadCalendarDay(n.free_night_use_by)}.`;
+  }
+  if (!n.free_night_expires_at) return null;
+  const lapse = new Date(n.free_night_expires_at);
+  if (lapse.getTime() <= Date.now()) return null;
+  const lastValid = new Date(lapse.getTime() - 1);
+  const label = lastValid.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return `Your free night is waiting. Use it by ${label}.`;
 }
 
 /** Tell the squad where I am (city optional, zone from the browser). */

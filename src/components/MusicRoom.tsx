@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PROGRESS_POLL_MS, useChangeOnlyState } from "@/hooks/useChangeOnlyState";
 import { ArrowLeft, GripVertical, ListMusic, Music, Pause, Play, Plus, Repeat, Repeat1, Search, SkipBack, SkipForward, Volume2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useReportBottomBarHeight } from "@/lib/bottomBar";
@@ -103,8 +104,9 @@ export function MusicRoomProvider({
       /* ignore */
     }
   }, [volume]);
-  const [position, setPosition] = useState(0);
-  const [duration, setDuration] = useState(0);
+  // Change-only: the progress poller sets these every tick, paused or not.
+  const [position, setPosition] = useChangeOnlyState(0);
+  const [duration, setDuration] = useChangeOnlyState(0);
 
   const playerRef = useRef<YoutubeIframeApiPlayer | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -303,7 +305,7 @@ export function MusicRoomProvider({
           onReady: () => {
             try {
               playerRef.current?.setVolume?.(volume);
-              if (dTsRef.current) playerRef.current?.seekTo(dTsRef.current, true);
+              if (dTsRef.current) playerRef.current?.seekTo?.(dTsRef.current, true);
               if (playingRef.current) {
                 playerRef.current?.unMute?.();
                 playerRef.current?.playVideo?.();
@@ -1008,7 +1010,7 @@ export function MusicRoomProvider({
       } catch {
         /* ignore */
       }
-    }, 500);
+    }, PROGRESS_POLL_MS);
     return () => clearInterval(id);
   }, [shouldMountPlayer, shouldMountSc, videoId, scUrl]);
 
@@ -1474,8 +1476,7 @@ function LibraryRow({
       <button type="button" onClick={onPlay} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-secondary">
           {thumb ? (
-            // eslint-disable-next-line jsx-a11y/alt-text
-            <img src={thumb} className="h-full w-full object-cover" />
+            <img alt="" src={thumb} className="h-full w-full object-cover" />
           ) : (
             <span className="flex h-full w-full items-center justify-center text-label text-muted-foreground">▶</span>
           )}
@@ -1566,8 +1567,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
           }}
         >
           {m.thumb ? (
-            // eslint-disable-next-line jsx-a11y/alt-text
-            <img
+            <img alt=""
               src={m.thumb}
               className="h-full w-full object-cover"
               onError={(e) => (e.currentTarget.style.display = "none")}

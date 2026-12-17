@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams, useNavigate } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar, ChevronRight, Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import { CardPage } from "@/components/CardPage";
+import { SkeletonStats, SkeletonCard } from "@/components/skeletons/AppSkeletons";
 import { PaymentCheckout } from "@/components/PaymentCheckout";
 import {
   Dialog,
@@ -317,8 +318,9 @@ export default function Recap() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="w-6 h-6 text-rosegold animate-spin" aria-hidden />
+        <div className="space-y-4">
+          <SkeletonStats count={3} />
+          <SkeletonCard lines={4} />
         </div>
       ) : night.cards.length === 0 && events.length === 0 ? (
         <div className="editorial-card p-8 text-center text-sm text-muted-foreground italic mb-8">

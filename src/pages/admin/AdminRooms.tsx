@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getAdminStatsDeltas, listAdminRooms, type AdminRoomRow } from "@/lib/admin";
 import { useCursorPages } from "@/hooks/useCursorPages";
 import { Pager } from "@/components/admin/Pager";
+import { SkeletonTableRows } from "@/components/skeletons/AppSkeletons";
 import { cn } from "@/lib/utils";
 
 const STATE_TONE: Record<string, string> = {
@@ -74,9 +75,7 @@ export default function AdminRooms() {
             </tr>
           </thead>
           <tbody>
-            {pages.isLoading && (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground/70">Loading…</td></tr>
-            )}
+            {pages.isLoading && <SkeletonTableRows rows={8} cols={6} />}
             {pages.items.map((r) => (
               <tr key={r.id} className="border-t border-white/[0.08]">
                 <td className="px-4 py-3 font-mono text-cream/90">{r.code}</td>

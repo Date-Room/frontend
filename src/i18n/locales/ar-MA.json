@@ -37,6 +37,9 @@
     "sendCode": "صيفط الكود",
     "checkEmail": "شوف الإيميل ديالك",
     "codeSubtitle": "صيفطنا كود من 6 أرقام لـ {{email}}. دخّلو تحت، ولا كليكي على اللينك فالإيميل.",
+    "codeHint": "صيفطنا كود من 6 أرقام للإيميل اللي تحت.",
+    "codeTapLink": "ولا حل الإيميل وكليكي على لينك الدخول.",
+    "useDifferentEmail": "استعمل إيميل آخر",
     "codePlaceholder": "كود من 6 أرقام",
     "verify": "أكد",
     "resend": "عاود صيفط الكود",
@@ -104,7 +107,32 @@
     "justNow": "دابا",
     "minutesAgo": "من {{count}} د",
     "hoursAgo": "من {{count}} س",
-    "daysAgo": "من {{count}} ي"
+    "daysAgo": "من {{count}} ي",
+    "fridgeExpiry": {
+      "none": "بلا تاريخ ديال النهاية",
+      "today": "كتبقى حتى لآخر النهار",
+      "tomorrow": "كتبقى حتى لآخر غدا",
+      "after": "كتبقى حتى {{when}}",
+      "choose": "ختار آخر نهار غادي تبقى فيه هاد الورقة",
+      "clear": "حيّد تاريخ النهاية"
+    },
+    "visionLightbox": {
+      "view": "شوف {{label}}",
+      "addedBy": "مزيود من عند {{name}}",
+      "addedByYou": "مزيود من عندك",
+      "edit": "بدّل",
+      "remove": "حيّد"
+    },
+    "privateRoom": "غرفة خاصة",
+    "privateRoomOnHint": "الفيديو كيبقى مطفي عندكم بجوج حتى تطفي هادي.",
+    "privateRoomOffHint": "شعلها باش تكون فالغرفة بلا ما يبدا الفيديو.",
+    "partnerHerePrivate": "{{name}} هنا، فغرفة خاصة",
+    "partnerHerePrivateDesc": "الفيديو غيبقى مطفي حتى يطفي/تطفي الغرفة الخاصة ديالو/ديالها.",
+    "youPrivatePartnerHere": "{{name}} هنا",
+    "youPrivatePartnerHereDesc": "نتا/نتي فغرفة خاصة، داكشي علاش الفيديو مطفي عندكم بجوج.",
+    "privateBlocksCall": "الفيديو مطفي ما دامت شي غرفة خاصة مشعلة.",
+    "sayHi": "سلّم",
+    "sayHiHint": "الميكرو مسكّت. ضغط باش تحلّو."
   },
   "settings": {
     "title": "البروفايل",
@@ -319,6 +347,49 @@
         "body": "حتى لخمسة. ليالي أفلام، الأوراق، الدي جي. گروپ الشات — ولكن كتقدرو تشوفو بعضياتكم.",
         "cta": "حل غرفة مع الأصحاب"
       }
+    }
+  },
+  "devices": {
+    "micLevel": "مستوى الميكرو",
+    "micLevelHint": "هضر وشوف البارات. إلا ما تحركوش، ختار ميكرو آخر.",
+    "flipCamera": "بدّل الكاميرا",
+    "flipCameraFailed": "ما قدرناش نبدّلو الكاميرا."
+  },
+  "bookshelf": {
+    "toReadTab": "باش نقراو ونشوفو ({{count}})",
+    "finishedTab": "تسالاو ({{count}})",
+    "add": "زيد للرف",
+    "addTitle": "زيد للرف",
+    "back": "رجع",
+    "inputPlaceholder": "لصق لينك ولا كتب عنوان…",
+    "inputHint": "اللينك كيعمّر راسو. والعنوان كيوريك الأغلفة باش تختار.",
+    "searching": "كنقلبو على الأغلفة…",
+    "noMatches": "ما لقينا حتى غلاف. تقدر تزيدو كيف كتبتيه.",
+    "addAsTyped": "زيد «{{title}}» كيف كتبتيه",
+    "added": "«{{title}}» راه فالرف",
+    "stillConnecting": "باقي كيتكونيكطا — عاود جرب.",
+    "saveFailed": "ما قدرناش نحدّثو الرف.",
+    "nothingFinished": "باقي ما ساليتو والو.",
+    "openLink": "حل اللينك",
+    "fromYou": "منك",
+    "fromThem": "من عند الشريك",
+    "fromPartnerDot": "من عند الشريك ديالك",
+    "close": "سد",
+    "you": "انت",
+    "partner": "الشريك ديالك",
+    "statusOf": "{{name}}: {{status}}",
+    "yourStatusTap": "انت: {{status}}. ضغط باش تبدل.",
+    "progress": {
+      "not_started": "ما تبداش",
+      "in_progress": "باقي فيه",
+      "done": "تسالا"
+    },
+    "kind": {
+      "book": "كتاب",
+      "film": "فيلم",
+      "tv": "مسلسل",
+      "music": "موسيقى",
+      "link": "لينك"
     }
   }
 }

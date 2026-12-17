@@ -111,9 +111,13 @@ import {
   starterStatus,
 } from "@/lib/activityInvite";
 import { useActivitySession } from "@/hooks/useActivitySession";
+import { useFridgeNoteClock } from "@/hooks/useFridgeNoteClock";
+import { PinnedVisionCard } from "@/components/PinnedVisionCard";
+import { VisionLightbox } from "@/components/VisionLightbox";
 import { backgroundMoodLabel } from "@/lib/roomAmbiance";
 import {
   parseFridgeNotes,
+  liveFridgeNotes,
   parseVisionBoard,
   pickVisionGradient,
   visionMediaType,
@@ -304,6 +308,7 @@ export function RoomStage({
   partnerInCall = false,
   partnerPresent = false,
   callActive,
+  arrival = false,
   onCallIn,
   onLeaveCall,
   squad = false,
@@ -319,6 +324,9 @@ export function RoomStage({
   partnerInCall?: boolean;
   partnerPresent?: boolean;
   callActive: boolean;
+  /** The call was started by the partner arriving (Together rooms): the
+   *  window eases in and the video offers "Say hi" (mic joins muted). */
+  arrival?: boolean;
   onCallIn: () => void;
   onLeaveCall: () => void;
   /** Squad night: group call; with nothing on stage the call IS the stage. */
@@ -1063,9 +1071,10 @@ export function RoomStage({
       const fsEl = document.fullscreenElement as HTMLElement | null;
       const inWatchFs = fsEl?.getAttribute("data-dr-watch-fs") === "1";
       setWatchFullscreen(Boolean(inWatchFs));
+      const hangout = squadHangout && !inWatchFs;
       const target = inWatchFs
         ? fsEl
-        : squadHangout
+        : hangout
           ? hangoutSlotRef.current
           : squadGameStaged
             ? gameFacesSlotRef.current
@@ -1074,6 +1083,22 @@ export function RoomStage({
             : splitCallLayout
             ? splitSlotRef.current
             : pipAnchorRef.current;
+      // `display: contents` lets a floating window sit in the page flow.
+      // Docked in the stage it collapses the face grid to nothing, so the
+      // activity picker (still in the tree) is all you see.
+      if (hangout || squadGameStaged || squadCouch || splitCallLayout) {
+        host.style.display = "flex";
+        host.style.flexDirection = "column";
+        host.style.height = "100%";
+        host.style.width = "100%";
+        host.style.minHeight = "0";
+      } else {
+        host.style.display = "contents";
+        host.style.flexDirection = "";
+        host.style.height = "";
+        host.style.width = "";
+        host.style.minHeight = "";
+      }
       if (!target || host.parentElement === target) return;
       target.appendChild(host);
       host.querySelectorAll("video").forEach((v) => {
@@ -1097,6 +1122,14 @@ export function RoomStage({
   useLayoutEffect(() => {
     const host = stageHostRef.current;
     if (!host) return;
+    // The call owns this card. The lobby host uses `display: contents`,
+    // so pulling it out of the document is what actually takes the
+    // activity picker off the stage — otherwise those cards stay painted
+    // over the faces.
+    if (squadHangout) {
+      if (host.isConnected) host.remove();
+      return;
+    }
     const target = table
       ? tableStageSlotRef.current
       : squadGameStaged
@@ -1192,10 +1225,17 @@ export function RoomStage({
     () => parseVisionBoard(visionState).items.filter((i) => i.pinned && !removedVisionIds.has(i.id)),
     [visionState, removedVisionIds],
   );
+  // A tap (not a drag) on a pinned card opens it full-screen.
+  const [viewingVisionId, setViewingVisionId] = useState<string | null>(null);
+  const viewingVision = viewingVisionId
+    ? pinnedVisions.find((i) => i.id === viewingVisionId) ?? null
+    : null;
   const { state: fridgeState } = useActivitySession("pinned_note");
+  const fridgeNotes = useMemo(() => parseFridgeNotes(fridgeState).notes, [fridgeState]);
+  const fridgeNow = useFridgeNoteClock(fridgeNotes);
   const pinnedNotes = useMemo(
-    () => parseFridgeNotes(fridgeState).notes.filter((n) => n.stage_pinned),
-    [fridgeState],
+    () => liveFridgeNotes(fridgeNotes, fridgeNow).filter((n) => n.stage_pinned),
+    [fridgeNotes, fridgeNow],
   );
 
 
@@ -1591,7 +1631,9 @@ export function RoomStage({
             )}
             {squadHangout ? (
               // The live call is re-homed into this slot (see hangoutSlotRef).
-              <div ref={hangoutSlotRef} className="relative h-full min-h-0 w-full overflow-hidden rounded-2xl" />
+              // Absolute so it covers the card even if a previous lobby
+              // node is still in the parent.
+              <div ref={hangoutSlotRef} className="absolute inset-0 z-20 min-h-0 overflow-hidden rounded-2xl bg-black" />
             ) : table ? (
               // The table: the call covers the stage and seats everyone down
               // both sides; the game sits in the middle column over it. At a
@@ -1976,11 +2018,25 @@ export function RoomStage({
       {/* Pinned vision cards & fridge notes — floated around the room, freely
           draggable, popped out of the stage. */}
       {pinnedVisions.map((item, i) => (
-        <PinnedVisionCard key={item.id} roomId={roomId} item={item} index={i} />
+        <PinnedVisionCard
+          key={item.id}
+          roomId={roomId}
+          item={item}
+          index={i}
+          insets={{ edge: EDGE, top: TOP_PAD, bottom: BOTTOM_PAD }}
+          onOpen={() => setViewingVisionId(item.id)}
+        />
       ))}
       {pinnedNotes.map((note, i) => (
         <PinnedNoteCard key={note.id} roomId={roomId} note={note} index={i} />
       ))}
+      {viewingVision && (
+        <VisionLightbox
+          item={viewingVision}
+          viewerId={room.senderId}
+          onClose={() => setViewingVisionId(null)}
+        />
+      )}
 
       {/* Call PiP — portrait by default, rotate to landscape, draggable,
           and edge-resizable (aspect-locked) between full and 2/3 size.
@@ -2083,7 +2139,7 @@ export function RoomStage({
           className={cn(
             floatingCall
               ? "group fixed z-40 select-none touch-none"
-              : "relative h-full w-full",
+              : "relative h-full min-h-0 w-full flex-1",
             // The pair bubble draws its own rings; everything else gets the glass card.
             floatingCall && !pairBubble && "rounded-2xl glass p-1 shadow-[0_20px_56px_rgba(0,0,0,0.55)]",
           )}
@@ -2098,8 +2154,10 @@ export function RoomStage({
           }
         >
           <div
+            data-arrival={arrival ? "true" : undefined}
             className={cn(
               "relative h-full w-full",
+              arrival && "arrival-pip-in",
               !pairBubble && "overflow-hidden",
               floatingCall && "cursor-grab active:cursor-grabbing",
               floatingCall && !pairBubble && (bubble ? "rounded-full" : "rounded-xl"),
@@ -2123,6 +2181,7 @@ export function RoomStage({
           >
             {!bubble && <ChaperonSeam className={floatingCall ? undefined : "rounded-none"} />}
             <RoomVideo
+              arrival={arrival && !squad}
               group={squad}
               groupLayout={squadGroupLayout}
               // In the pane, `side-pip` gives the phone-call shape — one feed
@@ -2366,102 +2425,6 @@ function MenuListRow({
       </span>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
     </button>
-  );
-}
-
-const PIN_W = 148;
-const PIN_H = 188;
-
-/** A vision item pinned to the room — a small polaroid-ish card that floats
- *  free of the stage and can be dragged anywhere. Position persists locally. */
-function PinnedVisionCard({
-  roomId,
-  item,
-  index,
-}: {
-  roomId: string;
-  item: VisionBoardItem;
-  index: number;
-}) {
-  const key = `dr:pincard:${roomId}:${item.id}`;
-  const [pos, setPos] = useState<{ x: number; y: number }>(() => {
-    try {
-      const saved = localStorage.getItem(key);
-      if (saved) return JSON.parse(saved) as { x: number; y: number };
-    } catch {
-      /* ignore */
-    }
-    return { x: EDGE + index * 18, y: TOP_PAD + 8 + index * (PIN_H + 14) };
-  });
-  const drag = useRef<{ dx: number; dy: number } | null>(null);
-  const clamp = (x: number, y: number) => ({
-    x: Math.min(Math.max(x, EDGE), Math.max(EDGE, window.innerWidth - PIN_W - EDGE)),
-    y: Math.min(Math.max(y, TOP_PAD), Math.max(TOP_PAD, window.innerHeight - PIN_H - BOTTOM_PAD)),
-  });
-  const onMove = useCallback((e: PointerEvent) => {
-    if (!drag.current) return;
-    setPos(clamp(e.clientX - drag.current.dx, e.clientY - drag.current.dy));
-  }, []);
-  const onUp = useCallback(() => {
-    drag.current = null;
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", onUp);
-  }, [onMove]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(pos));
-    } catch {
-      /* ignore */
-    }
-  }, [key, pos]);
-  useEffect(
-    () => () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    },
-    [onMove, onUp],
-  );
-  function startDrag(e: React.PointerEvent) {
-    drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  }
-
-  const media = visionMediaType(item);
-  const gradient = item.gradient ?? pickVisionGradient(item.caption || item.id);
-  const showImage = media === "image" && item.image_url.trim();
-  const label = item.caption || item.filename || (media === "pdf" ? "Document" : "Dream");
-
-  return (
-    <div
-      onPointerDown={startDrag}
-      style={{ left: pos.x, top: pos.y, width: PIN_W }}
-      className="fixed z-30 cursor-grab touch-none select-none rounded-2xl border border-white/15 bg-[#141019]/90 p-2 shadow-[0_18px_48px_rgba(0,0,0,0.5)] backdrop-blur-md transition active:cursor-grabbing"
-    >
-      <div className="relative overflow-hidden rounded-xl" style={{ height: PIN_H - 52 }}>
-        {showImage ? (
-          <img
-            src={item.image_url}
-            alt={label}
-            className="h-full w-full object-cover"
-            draggable={false}
-            loading="lazy"
-          />
-        ) : (
-          <div className={cn("flex h-full w-full items-center justify-center bg-gradient-to-br", gradient)}>
-            {media === "pdf" && (
-              <span className="rounded-full bg-black/45 px-2 py-0.5 text-label font-semibold uppercase tracking-wider text-amber">
-                PDF
-              </span>
-            )}
-          </div>
-        )}
-        <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-fill text-fill-foreground shadow">
-          <Pin className="h-3 w-3 fill-current" />
-        </span>
-      </div>
-      <p className="truncate px-0.5 pt-1.5 text-center text-label font-medium text-cream/90">{label}</p>
-    </div>
   );
 }
 

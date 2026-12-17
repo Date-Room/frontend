@@ -37,6 +37,9 @@
     "sendCode": "إرسال الرمز",
     "checkEmail": "تحقق من بريدك",
     "codeSubtitle": "أرسلنا رمزًا من 6 أرقام إلى {{email}}. أدخله أدناه، أو اضغط على الرابط في البريد.",
+    "codeHint": "أرسلنا رمزًا من 6 أرقام إلى العنوان أدناه.",
+    "codeTapLink": "أو افتح البريد واضغط على رابط تسجيل الدخول.",
+    "useDifferentEmail": "استخدام بريد إلكتروني آخر",
     "codePlaceholder": "رمز من 6 أرقام",
     "verify": "تحقق",
     "resend": "إعادة إرسال الرمز",
@@ -104,7 +107,32 @@
     "justNow": "الآن",
     "minutesAgo": "منذ {{count}} د",
     "hoursAgo": "منذ {{count}} س",
-    "daysAgo": "منذ {{count}} ي"
+    "daysAgo": "منذ {{count}} ي",
+    "fridgeExpiry": {
+      "none": "بلا تاريخ انتهاء",
+      "today": "تبقى حتى نهاية اليوم",
+      "tomorrow": "تبقى حتى نهاية الغد",
+      "after": "تبقى حتى {{when}}",
+      "choose": "اختر آخر يوم تبقى فيه هذه الملاحظة",
+      "clear": "إزالة تاريخ الانتهاء"
+    },
+    "visionLightbox": {
+      "view": "عرض {{label}}",
+      "addedBy": "من إضافة {{name}}",
+      "addedByYou": "من إضافتك",
+      "edit": "تعديل",
+      "remove": "إزالة"
+    },
+    "privateRoom": "غرفة خاصة",
+    "privateRoomOnHint": "يبقى الفيديو متوقفًا لكليكما حتى توقف هذا الخيار.",
+    "privateRoomOffHint": "فعّلها لتكون في الغرفة دون أن يبدأ الفيديو.",
+    "partnerHerePrivate": "{{name}} هنا، في غرفة خاصة",
+    "partnerHerePrivateDesc": "يبقى الفيديو متوقفًا حتى يوقف/توقف غرفته/غرفتها الخاصة.",
+    "youPrivatePartnerHere": "{{name}} هنا",
+    "youPrivatePartnerHereDesc": "أنت في غرفة خاصة، لذا يبقى الفيديو متوقفًا لكليكما.",
+    "privateBlocksCall": "الفيديو متوقف ما دامت هناك غرفة خاصة مفعّلة.",
+    "sayHi": "قل مرحبًا",
+    "sayHiHint": "الميكروفون مكتوم. اضغط لإلغاء الكتم."
   },
   "settings": {
     "title": "الملف الشخصي",
@@ -319,6 +347,49 @@
         "body": "حتى خمسة منكم. ليالي أفلام، مجموعة البطاقات، الدي جي. محادثة المجموعة — لكن يمكنكم رؤية بعضكم.",
         "cta": "افتح غرفة مع الأصدقاء"
       }
+    }
+  },
+  "devices": {
+    "micLevel": "مستوى الميكروفون",
+    "micLevelHint": "تحدّث وراقب الأشرطة. إن لم تتحرك، اختر ميكروفونًا آخر.",
+    "flipCamera": "تبديل الكاميرا",
+    "flipCameraFailed": "تعذّر تبديل الكاميرا."
+  },
+  "bookshelf": {
+    "toReadTab": "للقراءة والمشاهدة ({{count}})",
+    "finishedTab": "مكتمل ({{count}})",
+    "add": "أضف إلى الرف",
+    "addTitle": "أضف إلى الرف",
+    "back": "رجوع",
+    "inputPlaceholder": "الصق رابطًا أو اكتب عنوانًا…",
+    "inputHint": "الرابط يكمل نفسه. والعنوان يعرض أغلفة لتختار منها.",
+    "searching": "نبحث عن الأغلفة…",
+    "noMatches": "لم نجد أغلفة. يمكنك إضافته كما كتبته.",
+    "addAsTyped": "أضف «{{title}}» كما كتبته",
+    "added": "«{{title}}» على الرف الآن",
+    "stillConnecting": "ما زال الاتصال جاريًا — حاول مرة أخرى.",
+    "saveFailed": "تعذّر تحديث الرف.",
+    "nothingFinished": "لا شيء مكتمل بعد.",
+    "openLink": "افتح الرابط",
+    "fromYou": "منك",
+    "fromThem": "من الطرف الآخر",
+    "fromPartnerDot": "من شريكك",
+    "close": "إغلاق",
+    "you": "أنت",
+    "partner": "شريكك",
+    "statusOf": "{{name}}: {{status}}",
+    "yourStatusTap": "أنت: {{status}}. اضغط للتغيير.",
+    "progress": {
+      "not_started": "لم يبدأ",
+      "in_progress": "قيد التقدّم",
+      "done": "مكتمل"
+    },
+    "kind": {
+      "book": "كتاب",
+      "film": "فيلم",
+      "tv": "مسلسل",
+      "music": "موسيقى",
+      "link": "رابط"
     }
   }
 }

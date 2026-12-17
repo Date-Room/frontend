@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getAdminFeatures, ROOM_KIND_LABELS, type FeatureRow, type RoomKindFilter } from "@/lib/admin";
 import { ApiError } from "@/lib/api";
 import { loadProblem } from "@/pages/admin/AdminGrowth";
+import { AdminPageSkeleton } from "@/components/skeletons/AppSkeletons";
 import { cn } from "@/lib/utils";
 
 const FEATURE_LABELS: Record<string, string> = {
@@ -130,7 +131,7 @@ export default function AdminFeatures() {
           </div>
         );
       })()}
-      {!r && !q.isError && <p className="py-10 text-center text-sm text-muted-foreground/70">Loading…</p>}
+      {!r && !q.isError && <AdminPageSkeleton stats={4} rows={6} />}
 
       {r && (
         <>

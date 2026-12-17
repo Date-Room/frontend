@@ -1,5 +1,7 @@
 # Date Room — Web
 
+> **Before your first branch, read [CONTRIBUTING.md](CONTRIBUTING.md)** — Gitflow, naming, pull requests and releases. Then turn on the pre-push hook: `git config core.hooksPath .githooks`
+
 Couples' virtual date room (web client): video (LiveKit), shared activities, and
 realtime state. This is a **Vite + React SPA** that talks directly to the
 deployed **FastAPI backend** (`/v1/…`) and to **Supabase** (auth + realtime) —

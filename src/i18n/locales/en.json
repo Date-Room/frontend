@@ -37,6 +37,9 @@
     "sendCode": "Send code",
     "checkEmail": "Check your email",
     "codeSubtitle": "We sent a 6-digit code to {{email}}. Enter it below, or tap the link in the email.",
+    "codeHint": "We sent a 6-digit code to the address below.",
+    "codeTapLink": "Or open the email and tap the sign-in link.",
+    "useDifferentEmail": "Use a different email",
     "codePlaceholder": "6-digit code",
     "verify": "Verify",
     "resend": "Resend code",
@@ -104,7 +107,32 @@
     "justNow": "just now",
     "minutesAgo": "{{count}}m ago",
     "hoursAgo": "{{count}}h ago",
-    "daysAgo": "{{count}}d ago"
+    "daysAgo": "{{count}}d ago",
+    "fridgeExpiry": {
+      "none": "No end date",
+      "today": "Gone after today",
+      "tomorrow": "Gone after tomorrow",
+      "after": "Gone after {{when}}",
+      "choose": "Choose the last day this note stays up",
+      "clear": "Remove the end date"
+    },
+    "visionLightbox": {
+      "view": "View {{label}}",
+      "addedBy": "Added by {{name}}",
+      "addedByYou": "Added by you",
+      "edit": "Edit",
+      "remove": "Remove"
+    },
+    "privateRoom": "Private room",
+    "privateRoomOnHint": "Video stays off for both of you until you turn this off.",
+    "privateRoomOffHint": "Turn on to be in the room without video starting.",
+    "partnerHerePrivate": "{{name}} is here, in a private room",
+    "partnerHerePrivateDesc": "Video stays off until they turn their private room off.",
+    "youPrivatePartnerHere": "{{name}} is here",
+    "youPrivatePartnerHereDesc": "You're in a private room, so video stays off for both of you.",
+    "privateBlocksCall": "Video is off while a private room is on.",
+    "sayHi": "Say hi",
+    "sayHiHint": "Your mic is muted. Tap to unmute."
   },
   "settings": {
     "title": "Profile",
@@ -552,6 +580,49 @@
       "terms": "Terms",
       "contact": "Contact us",
       "copyright": "© DateRoom, {{year}}."
+    }
+  },
+  "devices": {
+    "micLevel": "Microphone level",
+    "micLevelHint": "Talk and watch the bars. If they don't move, pick another microphone.",
+    "flipCamera": "Switch camera",
+    "flipCameraFailed": "Couldn't switch camera."
+  },
+  "bookshelf": {
+    "toReadTab": "To read & watch ({{count}})",
+    "finishedTab": "Finished ({{count}})",
+    "add": "Add to shelf",
+    "addTitle": "Add to Shelf",
+    "back": "Back",
+    "inputPlaceholder": "Paste a link or type a title…",
+    "inputHint": "A link fills itself in. A title shows covers to pick from.",
+    "searching": "Looking for covers…",
+    "noMatches": "No covers found. You can still add it as you typed it.",
+    "addAsTyped": "Add “{{title}}” as typed",
+    "added": "“{{title}}” is on the shelf",
+    "stillConnecting": "Still connecting — try again.",
+    "saveFailed": "Couldn't update the shelf.",
+    "nothingFinished": "Nothing finished yet.",
+    "openLink": "Open link",
+    "fromYou": "From you",
+    "fromThem": "From them",
+    "fromPartnerDot": "From your partner",
+    "close": "Close",
+    "you": "You",
+    "partner": "Your partner",
+    "statusOf": "{{name}}: {{status}}",
+    "yourStatusTap": "You: {{status}}. Tap to change.",
+    "progress": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "done": "Finished"
+    },
+    "kind": {
+      "book": "Book",
+      "film": "Film",
+      "tv": "TV",
+      "music": "Music",
+      "link": "Link"
     }
   }
 }

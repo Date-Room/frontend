@@ -87,8 +87,8 @@ describe("the lobby gives every member the way in", () => {
     expect(src).not.toContain('{ id: "league", label: "League" }');
   });
 
-  it("the page reads in bands, tonight first and housekeeping last", () => {
-    const order = ["Tonight", "The story so far", "Between nights", "Keeping it going"].map((l) =>
+  it("the page reads in bands, tonight first, then nights, then the story", () => {
+    const order = ["Tonight", "Nights", "The story so far"].map((l) =>
       src.indexOf(`<Band label="${l}">`),
     );
     expect(order.every((i) => i > 0)).toBe(true);

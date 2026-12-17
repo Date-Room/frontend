@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Refuses pushes that CONTRIBUTING.md forbids, before they leave your machine.
+# Turn on once per clone:   git config core.hooksPath .githooks
+# Real emergency only:      git push --no-verify   (and say why in the PR)
+
+types='feat|fix|perf|refactor|test|docs|ci|chore'
+work_re="^($types)/[a-z0-9]+(-[a-z0-9]+)*$"
+release_re='^release/[0-9]+\.[0-9]+\.[0-9]+$'
+hotfix_re='^hotfix/[a-z0-9]+([.-][a-z0-9]+)*$'
+zero=0000000000000000000000000000000000000000
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [[ "$remote_ref" == refs/tags/* ]] && continue
+  branch=${remote_ref#refs/heads/}
+  # Deleting a remote branch is fine (GitHub does it after merging anyway).
+  [[ "$local_sha" == "$zero" ]] && continue
+
+  case "$branch" in
+    main|develop)
+      echo "✋ Don't push to '$branch' directly. Push a work branch and open a pull request (CONTRIBUTING.md §1)." >&2
+      exit 1 ;;
+  esac
+
+  if [[ "$branch" =~ $work_re && ${#branch} -le 60 ]] || [[ "$branch" =~ $release_re ]] || [[ "$branch" =~ $hotfix_re ]]; then
+    continue
+  fi
+  echo "✋ Branch '$branch' doesn't follow the naming rules: <type>/<what-it-does>, e.g. fix/android-video-to-web (CONTRIBUTING.md §2)." >&2
+  echo "   Rename it:  git branch -m <new-name>" >&2
+  exit 1
+done
+exit 0

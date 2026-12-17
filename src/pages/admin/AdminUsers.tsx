@@ -14,6 +14,7 @@ import {
   getAdminUser,
   grantCoachBeta,
   grantProtect,
+  grantSquadBeta,
   grantUserProduct,
   listAdminUsers,
   PROTECT_MAX_GRANT,
@@ -23,6 +24,7 @@ import {
   type AdminUserRow,
 } from "@/lib/admin";
 import { countryName, flag } from "@/components/admin/CountryBars";
+import { SkeletonTableRows } from "@/components/skeletons/AppSkeletons";
 import { cn } from "@/lib/utils";
 
 const GRANTS = [
@@ -96,6 +98,30 @@ export default function AdminUsers() {
     }
   }
 
+  async function grantSquad(withGift: boolean) {
+    if (!selected) return;
+    try {
+      const res = await grantSquadBeta({
+        user_id: selected.id,
+        gift_nights: withGift ? 4 : 0,
+      });
+      const nights = res.gift_nights
+        ? `${res.gift_nights} night${res.gift_nights === 1 ? "" : "s"}`
+        : null;
+      if (nights && res.gift_room_id) {
+        toast.success(`Squad beta for ${selected.email} — ${nights} added to their squad room`);
+      } else if (nights) {
+        toast.success(`Squad beta for ${selected.email} — ${nights} land in their first squad room`);
+      } else {
+        toast.success(`${selected.email} can open Squad rooms now`);
+      }
+      refreshUser();
+      void qc.invalidateQueries({ queryKey: ["admin-squad-beta"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Grant failed");
+    }
+  }
+
   async function revoke() {
     if (!selected) return;
     try {
@@ -160,13 +186,7 @@ export default function AdminUsers() {
               </tr>
             </thead>
             <tbody>
-              {isLoading && (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground/70">
-                    Loading…
-                  </td>
-                </tr>
-              )}
+              {isLoading && <SkeletonTableRows rows={8} cols={4} />}
               {users.map((u) => (
                 <tr
                   key={u.id}
@@ -315,6 +335,32 @@ export default function AdminUsers() {
                     Grant Coach beta
                   </Button>
                 </div>
+              </div>
+              <div className="space-y-2">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground/70">
+                  Squad beta (friend nights)
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-white/[0.14] text-cream/80"
+                    onClick={() => void grantSquad(false)}
+                  >
+                    Let into Squad
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-white/[0.14] text-cream/80"
+                    onClick={() => void grantSquad(true)}
+                  >
+                    Let in + 4 nights
+                  </Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground/80">
+                  Lets them open a squad room on Home — does not add them to someone else&apos;s room.
+                </p>
               </div>
               <div className="space-y-2">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground/70">

@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import { AdminPageSkeleton, SkeletonList } from "@/components/skeletons/AppSkeletons";
 import { toast } from "sonner";
 import {
   getAdminActivity,
@@ -329,7 +330,7 @@ function ActivityFeed({ includeTeam }: { includeTeam: boolean }) {
             : "Couldn't load activity just now."}
         </p>
       ) : items.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-muted-foreground/70">{q.isLoading ? "Loading…" : "Nothing here yet."}</p>
+        q.isLoading ? <SkeletonList rows={4} className="border-0" /> : <p className="px-4 py-6 text-sm text-muted-foreground/70">Nothing here yet.</p>
       ) : (
         <ul>
           {items.map((e, i) => (
@@ -490,7 +491,7 @@ export default function AdminGrowth() {
           </div>
         );
       })()}
-      {!r && !q.isError && <p className="py-10 text-center text-sm text-muted-foreground/70">Loading…</p>}
+      {!r && !q.isError && <AdminPageSkeleton stats={4} rows={4} />}
 
       {r && (
         <>

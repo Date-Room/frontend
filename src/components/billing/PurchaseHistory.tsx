@@ -17,6 +17,7 @@ import {
   type PurchaseHistory as History,
   type PurchaseItem,
 } from "@/lib/purchases";
+import { SkeletonLines } from "@/components/skeletons/AppSkeletons";
 import { cn } from "@/lib/utils";
 
 const TONE: Record<PurchaseItem["status"], string> = {
@@ -118,7 +119,7 @@ export function PurchaseHistory({
         )}
       </div>
       <div className="px-5 sm:px-6">
-        {history.isLoading && <p className="py-5 text-body text-muted-foreground">Loading…</p>}
+        {history.isLoading && <div className="py-5"><SkeletonLines lines={3} /></div>}
         {history.isError && <p className="py-5 text-body text-muted-foreground">Couldn't load your purchases. Refresh to try again.</p>}
         {data && items.length === 0 && (
           <p className="py-5 text-body text-muted-foreground">Nothing here yet. What you buy or get as a gift will show up here.</p>

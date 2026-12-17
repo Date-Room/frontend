@@ -147,6 +147,27 @@ class AuthClient {
     return next;
   }
 
+  /** After PATCH /users/me, keep the cached session in sync even if
+   *  /session hasn't been fetched yet. */
+  applyProfileFromMe(profile: {
+    display_name: string;
+    photo_url: string | null;
+    age_verified: boolean;
+  }): void {
+    const current = this.session;
+    if (!current) return;
+    const display = profile.display_name?.trim();
+    this.set({
+      ...current,
+      user: {
+        ...current.user,
+        display_name: display || current.user.display_name,
+        photo_url: profile.photo_url,
+        profile_complete: Boolean(display && profile.age_verified),
+      },
+    });
+  }
+
   async requestOtp(email: string, referralCode?: string | null): Promise<void> {
     const response = await fetch(`${API_BASE}/v1/auth/request-otp`, {
       method: "POST",

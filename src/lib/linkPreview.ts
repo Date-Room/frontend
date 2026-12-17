@@ -1,10 +1,25 @@
 import { api } from "@/lib/api";
 
+/** What the backend thinks a link or title is. The shelf folds film/tv into "watch". */
+export type PreviewKind = "book" | "film" | "tv" | "music" | "link";
+
 export type LinkPreview = {
   title: string;
   author?: string | null;
   is_book: boolean;
   site_name?: string | null;
+  /** https cover / artwork URL. */
+  image?: string | null;
+  kind?: PreviewKind;
+};
+
+/** One match for a typed title, from `/v1/link-preview/search`. */
+export type TitleCandidate = {
+  title: string;
+  author?: string | null;
+  image?: string | null;
+  kind: PreviewKind;
+  year?: number | null;
 };
 
 export function isHttpUrl(raw: string): boolean {
@@ -36,6 +51,18 @@ export async function fetchLinkPreview(url: string): Promise<LinkPreview | null>
     );
   } catch {
     return null;
+  }
+}
+
+/** Covers for a typed title. Empty on any failure — the user can still add it as typed. */
+export async function searchTitles(q: string): Promise<TitleCandidate[]> {
+  try {
+    const res = await api.get<{ results: TitleCandidate[] }>(
+      `/v1/link-preview/search?q=${encodeURIComponent(q.trim())}`,
+    );
+    return Array.isArray(res?.results) ? res.results : [];
+  } catch {
+    return [];
   }
 }
 

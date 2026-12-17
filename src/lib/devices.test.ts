@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   cameraErrorMessage,
+  cameraFlipPreferred,
+  loadFacingMode,
+  nextFacingMode,
+  reconcileSelection,
+  saveFacingMode,
   stopReplacedStream,
   deviceLabel,
   groupDevices,
@@ -109,5 +114,50 @@ describe("camera preview", () => {
     expect(cameraErrorMessage({ name: "NotAllowedError" })).toMatch(/blocked/);
     expect(cameraErrorMessage({ name: "NotReadableError" })).toMatch(/busy/);
     expect(cameraErrorMessage(new Error("x"))).toBeNull();
+  });
+});
+
+describe("reconcileSelection", () => {
+  const mics = [dev("mic-a", "audioinput", "Built-in"), dev("mic-b", "audioinput", "Headset")];
+
+  it("keeps a remembered device that is still plugged in", () => {
+    expect(reconcileSelection("mic-b", mics)).toBe("mic-b");
+  });
+
+  it("falls back to system default when the remembered device is gone", () => {
+    expect(reconcileSelection("unplugged-webcam", mics)).toBe("");
+  });
+
+  it("can't judge before the permission grant, when ids are blank", () => {
+    const hidden = [dev("", "audioinput"), dev("", "audioinput")];
+    expect(reconcileSelection("mic-b", hidden)).toBe("mic-b");
+    expect(reconcileSelection("mic-b", [])).toBe("mic-b");
+  });
+
+  it("leaves system default alone", () => {
+    expect(reconcileSelection("", mics)).toBe("");
+  });
+});
+
+describe("camera flip", () => {
+  it("is for phones; desktops keep the camera list", () => {
+    expect(cameraFlipPreferred("ios")).toBe(true);
+    expect(cameraFlipPreferred("android")).toBe(true);
+    expect(cameraFlipPreferred(null)).toBe(false);
+  });
+
+  it("toggles front and back, starting with the back camera from unknown", () => {
+    expect(nextFacingMode("user")).toBe("environment");
+    expect(nextFacingMode("environment")).toBe("user");
+    expect(nextFacingMode(undefined)).toBe("environment");
+    expect(nextFacingMode("left")).toBe("environment");
+  });
+
+  it("remembers the facing and ignores junk in storage", () => {
+    expect(loadFacingMode()).toBeUndefined();
+    saveFacingMode("environment");
+    expect(loadFacingMode()).toBe("environment");
+    localStorage.setItem("dr_camera_facing", "sideways");
+    expect(loadFacingMode()).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PROGRESS_POLL_MS, useChangeOnlyState } from "@/hooks/useChangeOnlyState";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -220,8 +221,9 @@ export function WatchTogether() {
     // Run once on mount; setHistory updates are self-limiting (only refetch new gaps).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [position, setPosition] = useState(0);
-  const [duration, setDuration] = useState(0);
+  // Change-only: the progress poller sets these every tick, paused or not.
+  const [position, setPosition] = useChangeOnlyState(0);
+  const [duration, setDuration] = useChangeOnlyState(0);
   const playerRef = useRef<YoutubeIframeApiPlayer | null>(null);
   const playerShellRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -336,7 +338,7 @@ export function WatchTogether() {
     if (Math.abs(ts - localTime) <= tolerance) return;
     suppress(2000);
     try {
-      p.seekTo(ts, false);
+      p.seekTo?.(ts, false);
     } catch {
       void 0;
     }
@@ -373,7 +375,7 @@ export function WatchTogether() {
   const [playing, setPlaying] = useState<boolean>(dPlaying);
   // Actual player state (drives the bar icon) — can differ from the synced
   // `playing` intent when autoplay is blocked or we're mid-catch-up.
-  const [livePlaying, setLivePlaying] = useState<boolean>(false);
+  const [livePlaying, setLivePlaying] = useChangeOnlyState<boolean>(false);
 
   // Direct-link engine — a plain <video> for MP4/WebM/MOV (and native HLS)
   // URLs; its currentTime/play/pause are the sync API, so the same shared
@@ -686,7 +688,7 @@ export function WatchTogether() {
               suppress(3000);
               p.mute?.();
               const seekTo = takeSeekTarget();
-              if (seekTo) p.seekTo(seekTo, true);
+              if (seekTo) p.seekTo?.(seekTo, true);
               if (playingRef.current) p.playVideo?.();
               else p.pauseVideo?.();
               captureTitle();
@@ -1263,7 +1265,7 @@ export function WatchTogether() {
       } catch {
         void 0;
       }
-    }, 500);
+    }, PROGRESS_POLL_MS);
     return () => clearInterval(id);
   }, [videoId, directUrl]);
 
@@ -1292,8 +1294,7 @@ export function WatchTogether() {
       <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-1.5 pr-12">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black text-body">
           {videoId ? (
-            /* eslint-disable-next-line jsx-a11y/alt-text */
-            <img
+            <img alt=""
               src={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`}
               className="h-full w-full object-cover"
               onError={(e) => (e.currentTarget.style.display = "none")}
@@ -1431,8 +1432,7 @@ export function WatchTogether() {
                   onSelect={() => playFromHistory(entry)}
                 >
                   <span className="relative flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/40 text-muted-foreground">
-                    {/* eslint-disable-next-line jsx-a11y/alt-text */}
-                    <img
+                    <img alt=""
                       src={youtubeThumbnail(entry.videoId)}
                       className="h-full w-full object-cover"
                       loading="lazy"

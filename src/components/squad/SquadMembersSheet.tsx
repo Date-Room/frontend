@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy, DoorOpen, Link2, Lock, Mail, MapPin, MoreHorizontal, Users, UsersRound } from "lucide-react";
+import { DoorOpen, Link2, Lock, Mail, MapPin, MoreHorizontal, Users, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -77,7 +77,6 @@ export function SquadMembersSheet({
   const me = list.find((m) => m.user_id === selfUserId) ?? null;
   const myRole = members?.my_role ?? "member";
   const canManage = myRole === "owner" || myRole === "cohost";
-  const invite = room ? squadInviteUrl(room.code, room.pin) : null;
   const locked = Boolean(members?.locked_until);
 
   const [city, setCity] = useState<string | null>(null);
@@ -181,7 +180,7 @@ export function SquadMembersSheet({
         <SheetHeader>
           <SheetTitle className="font-serif text-2xl text-cream">Your squad</SheetTitle>
           <SheetDescription>
-            Anyone with the link can join. Seats only cap who's on camera on a night.
+            Copy or share the invite from the room header. Seats only cap who&apos;s on camera on a night.
           </SheetDescription>
         </SheetHeader>
 
@@ -292,18 +291,6 @@ export function SquadMembersSheet({
 
           <section className="space-y-3">
             <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">The door</p>
-            {invite && (
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(invite);
-                  toast.success("Link copied. Anyone with it can join the squad.");
-                }}
-                className="focus-ring flex w-full items-center gap-2 rounded-xl border border-white/[0.1] px-3 py-3 text-sm text-cream hover:bg-white/[0.04]"
-              >
-                <Copy className="h-4 w-4 text-primary" aria-hidden /> Copy the invite link
-              </button>
-            )}
             {canManage && (
               <button
                 type="button"
