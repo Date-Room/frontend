@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCursorPages } from "@/hooks/useCursorPages";
 import { Pager } from "@/components/admin/Pager";
-import { Copy, Loader2, Sparkles } from "lucide-react";
+import { Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { SkeletonTableRows } from "@/components/skeletons/AppSkeletons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -389,38 +390,33 @@ export default function AdminPromoCodes() {
   const generatedCodesText = generatedCodes.map((row) => row.code).join("\n");
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-cream">Promo codes</h2>
-        <p className="text-muted-foreground text-sm mt-1">
-          Generate single-use codes in batches, or create a custom code by hand.
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Promo codes</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Mint a batch from a preset, or write one code by hand.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {PRESETS.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => applyPreset(p)}
-            className="admin-preset-chip"
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+      <div className="space-y-4">
       <form
         onSubmit={(e) => void submitGenerate(e)}
-        className="rounded-xl border border-white/[0.14] bg-card/60 p-6 space-y-4 max-w-2xl"
+        className="space-y-4 rounded-xl border border-border bg-card p-5"
       >
-        <div className="flex items-center gap-2 text-white">
-          <Sparkles className="h-4 w-4 text-fuchsia-300" aria-hidden />
-          <h3 className="font-medium">Generate codes</h3>
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">Generate codes</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Each code is unique and single-use unless you raise the redemption cap.
+          </p>
         </div>
-        <p className="text-sm text-muted-foreground">
-          The system mints unique codes automatically. Each code is single-use by default.
-        </p>
+        <div className="flex flex-wrap gap-2">
+          {PRESETS.map((p) => (
+            <button key={p.label} type="button" onClick={() => applyPreset(p)} className="admin-preset-chip">
+              {p.label}
+            </button>
+          ))}
+        </div>
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
@@ -496,7 +492,7 @@ export default function AdminPromoCodes() {
       </form>
 
       {generatedCodes.length > 0 && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5 max-w-2xl space-y-3">
+        <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-sm font-medium text-emerald-200">
               Latest batch · {generatedCodes.length} code{generatedCodes.length === 1 ? "" : "s"}
@@ -524,9 +520,9 @@ export default function AdminPromoCodes() {
         </div>
       )}
 
-      <details className="rounded-xl border border-white/[0.08] bg-card/40 p-5 max-w-2xl">
-        <summary className="cursor-pointer text-sm font-medium text-cream/80">
-          Custom code (manual)
+      <details className="rounded-xl border border-border bg-card p-5">
+        <summary className="cursor-pointer text-sm font-medium text-foreground">
+          Custom code
         </summary>
         <form onSubmit={(e) => void submitCustom(e)} className="mt-4 grid sm:grid-cols-2 gap-4">
           <div>
@@ -566,13 +562,16 @@ export default function AdminPromoCodes() {
         </form>
       </details>
 
-      <input
-        value={labelFilter}
-        onChange={(e) => setLabelFilter(e.target.value)}
-        placeholder="Filter by campaign label…"
-        className="w-full max-w-sm rounded-lg border border-white/[0.14] bg-card px-3 py-2 text-sm text-cream placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none"
-      />
-      <div className="rounded-xl border border-white/[0.08] overflow-hidden">
+      </div>
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="border-b border-border px-4 py-3">
+          <input
+            value={labelFilter}
+            onChange={(e) => setLabelFilter(e.target.value)}
+            placeholder="Filter by campaign label"
+            className="h-9 w-full rounded-lg border border-border bg-input px-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary/50 focus:outline-none"
+          />
+        </div>
         <table className="w-full text-sm">
           <thead className="bg-card/80 text-muted-foreground/70 text-left">
             <tr>
@@ -583,17 +582,11 @@ export default function AdminPromoCodes() {
             </tr>
           </thead>
           <tbody>
-            {isLoading && (
-              <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground/70">
-                  Loading…
-                </td>
-              </tr>
-            )}
+            {isLoading && <SkeletonTableRows rows={6} cols={4} />}
             {!isLoading && data?.items.length === 0 && (
               <tr>
                 <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground/70">
-                  No promo codes yet — generate a batch above.
+                  No promo codes yet.
                 </td>
               </tr>
             )}
@@ -634,6 +627,7 @@ export default function AdminPromoCodes() {
           </tbody>
         </table>
         <Pager from={pages.from} to={pages.to} total={pages.total} perPage={pages.perPage} onPerPage={pages.setPerPage} hasPrev={pages.hasPrev} hasNext={pages.hasNext} onPrev={pages.prev} onNext={pages.next} noun="codes" busy={pages.isFetching} />
+      </div>
       </div>
     </div>
   );

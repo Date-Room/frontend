@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Check, Sparkles, Heart } from "lucide-react";
 import { CardPage } from "@/components/CardPage";
+import { FormSkeleton } from "@/components/skeletons/AppSkeletons";
 import { PaymentCheckout } from "@/components/PaymentCheckout";
 import {
   getBillingConfig,
@@ -53,9 +54,7 @@ export default function Paywall() {
   if (statusLoading || configLoading || !status || !config) {
     return (
       <CardPage maxWidth="sm:max-w-md">
-        <div className="flex justify-center py-16">
-          <Loader2 className="w-6 h-6 text-rosegold animate-spin" aria-hidden />
-        </div>
+        <FormSkeleton lines={3} />
       </CardPage>
     );
   }

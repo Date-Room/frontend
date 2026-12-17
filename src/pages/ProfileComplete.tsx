@@ -44,12 +44,20 @@ export default function ProfileComplete() {
         const profile = await getMe();
         if (cancelled) return;
         setMe(profile);
-        setDisplayName(
+        const name =
           profile.display_name?.trim() ||
-            profile.email?.split("@")[0] ||
-            "",
-        );
+          profile.email?.split("@")[0] ||
+          "";
+        setDisplayName(name);
         setPhotoUrl(profile.photo_url);
+        if (profile.age_verified) {
+          setConfirmAdult(true);
+        }
+        if (!cancelled && profile.age_verified && name.length > 0) {
+          authClient.applyProfileFromMe(profile);
+          navigate(next, { replace: true });
+          return;
+        }
       } catch {
         /* surface generic state */
       } finally {
@@ -59,7 +67,7 @@ export default function ProfileComplete() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [navigate, next]);
 
   const faceName = displayName || me?.email || null;
 
@@ -74,15 +82,14 @@ export default function ProfileComplete() {
   async function handleSave() {
     setBusy(true);
     try {
-      await updateMe({
+      const updated = await updateMe({
         display_name: displayName.trim(),
         photo_url: photoUrl ?? null,
         confirm_adult: true,
       });
-      // Sync the cached session.user so AuthGuard's profile_complete
-      // check stops routing us back here AND so the freshly-saved
-      // display name shows up on Home/Settings without waiting for
-      // a window reload.
+      // Update the cached session immediately so AuthGuard does not
+      // loop us back here if /session is slow or fails.
+      authClient.applyProfileFromMe(updated);
       await authClient.refreshUser();
       // Invalidate the react-query 'me' cache so any consumer that
       // reads from getMe() (Home avatar, Settings, profile menu)

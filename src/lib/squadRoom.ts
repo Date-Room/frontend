@@ -21,17 +21,18 @@ export const START_MIN_PRESENT = 2;
  *
  * The order matters: an empty room is still empty when you are alone in
  * it, and topping up is the thing to do about it either way, so the
- * balance is reported before the headcount.
+ * balance is reported before anything else.
+ *
+ * One person can open the call. The invite link is how the rest arrive;
+ * waiting until a second person is already in the lobby left the host
+ * with a dead button and the link hidden in the squad sheet.
  */
-export function startBlockedReason(nights: SquadNights, presentCount: number): string | null {
+export function startBlockedReason(nights: SquadNights, _presentCount: number): string | null {
   // A night is at least two seats, so one spare seat still cannot start one.
   if (nights.seat_nights < 2) {
     return nights.seat_nights === 1
       ? "One spare seat in the room — a night needs two. Add nights below."
       : "This room is out of nights. Add nights below to start one.";
-  }
-  if (presentCount < START_MIN_PRESENT) {
-    return "Waiting for one more. Send the link or say hi in the chat.";
   }
   return null;
 }

@@ -53,11 +53,11 @@ export function CommandSearch() {
       <button
         type="button"
         onClick={() => { setOpen(true); setTimeout(() => input.current?.focus(), 0); }}
-        className="flex h-9 w-full items-center gap-2 rounded-lg border border-white/[0.14] bg-card px-3 text-left text-label text-muted-foreground/70 hover:bg-white/[0.05]"
+        className="flex h-9 w-full items-center gap-2 overflow-hidden rounded-lg border border-border bg-secondary/60 px-2.5 text-left text-xs text-muted-foreground hover:bg-secondary"
       >
-        <Search className="h-3.5 w-3.5" />
-        Search users, rooms, codes
-        <kbd className="ml-auto rounded border border-white/[0.14] px-1.5 text-label">⌘K</kbd>
+        <Search className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">Search</span>
+        <kbd className="ml-auto shrink-0 rounded border border-border bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground">⌘K</kbd>
       </button>
       {open && (
         <div className="fixed inset-0 z-[90] flex items-start justify-center bg-black/50 pt-[12vh]" onClick={() => setOpen(false)}>

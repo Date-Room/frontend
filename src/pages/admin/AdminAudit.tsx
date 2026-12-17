@@ -2,6 +2,8 @@ import { useState } from "react";
 import { listAdminAudit, type AdminAuditRow } from "@/lib/admin";
 import { useCursorPages } from "@/hooks/useCursorPages";
 import { Pager } from "@/components/admin/Pager";
+import { AdminFilterTabs } from "@/components/admin/AdminTabs";
+import { SkeletonTableRows } from "@/components/skeletons/AppSkeletons";
 import { cn } from "@/lib/utils";
 
 /** Pure: how serious an admin action is, for the severity chip and filter. */
@@ -25,9 +27,6 @@ export default function AdminAudit() {
     perPage: 50,
   });
   const rows = severity === "all" ? pages.items : pages.items.filter((r) => auditSeverity(r.action) === severity);
-  const seg = (on: boolean) =>
-    cn("rounded-full border px-2.5 py-0.5 text-xs transition", on ? "border-primary/60 bg-primary/[0.12] text-primary" : "border-white/[0.14] bg-card text-cream/80 hover:bg-white/[0.08]");
-
   return (
     <div className="space-y-6">
       <div>
@@ -35,13 +34,17 @@ export default function AdminAudit() {
         <p className="mt-1 text-sm text-muted-foreground/70">Who changed what: grants, promos, admin flags, verdicts.</p>
       </div>
 
-      <div className="flex items-center gap-1.5">
-        {(["all", "info", "warn", "danger"] as const).map((s) => (
-          <button key={s} type="button" onClick={() => setSeverity(s)} className={seg(severity === s)}>
-            {s === "all" ? "All on this page" : s}
-          </button>
-        ))}
-      </div>
+      <AdminFilterTabs
+        aria-label="Filter by severity"
+        value={severity}
+        onChange={setSeverity}
+        options={[
+          { value: "all", label: "All on this page" },
+          { value: "info", label: "info" },
+          { value: "warn", label: "warn" },
+          { value: "danger", label: "danger" },
+        ]}
+      />
 
       <div className="overflow-hidden rounded-xl border border-white/[0.08]">
         <table className="w-full text-sm">
@@ -54,9 +57,7 @@ export default function AdminAudit() {
             </tr>
           </thead>
           <tbody>
-            {pages.isLoading && (
-              <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground/70">Loading…</td></tr>
-            )}
+            {pages.isLoading && <SkeletonTableRows rows={8} cols={4} />}
             {rows.map((row) => (
               <tr key={row.id} className="border-t border-white/[0.08]">
                 <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-muted-foreground/70">{new Date(row.created_at).toLocaleString()}</td>

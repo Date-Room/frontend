@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
+import { SkeletonCard, SkeletonList } from "@/components/skeletons/AppSkeletons";
 import { UserAvatarImg } from "@/components/UserAvatarImg";
 import { getConnection, lastMetLabel, type Connection } from "@/lib/connections";
 import { createRoom, listMyRooms } from "@/lib/rooms";
@@ -70,8 +71,11 @@ export default function OurRoom() {
 
   if (isLoading || (error && (fallbackLoading || fallbackRoom))) {
     return (
-      <PageShell className="flex items-center justify-center">
-        <Loader2 className="w-6 h-6 text-rosegold animate-spin" aria-hidden />
+      <PageShell className="px-6 py-16">
+        <div className="mx-auto w-full max-w-xl space-y-4">
+          <SkeletonCard lines={2} />
+          <SkeletonList rows={3} />
+        </div>
       </PageShell>
     );
   }
@@ -248,8 +252,8 @@ function JournalPanel({ connectionId }: { connectionId: string }) {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="w-6 h-6 text-rosegold animate-spin" />
+      <div className="py-4">
+        <SkeletonList rows={3} />
       </div>
     );
   }

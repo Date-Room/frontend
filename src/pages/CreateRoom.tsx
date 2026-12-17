@@ -1,6 +1,6 @@
 import type { FocusEvent, RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSquadBeta } from "@/lib/squad";
 import { toast } from "sonner";
@@ -49,6 +49,13 @@ import {
 } from "@/lib/roomExperience";
 import { saveRoomPlanFromServer } from "@/lib/roomExperience";
 import { cn } from "@/lib/utils";
+import { PlanTierCard } from "@/components/billing/PlanTierCard";
+import {
+  billingProductForTier,
+  formatTierPrice,
+  tierPricingMeta,
+  type TierId,
+} from "@/lib/tierPricing";
 
 type Plan = "try" | "date_pack" | "long_pack" | "together" | "crew";
 
@@ -166,7 +173,8 @@ export default function CreateRoom() {
   // "Who's it for?" only exists for people let into the Squad beta; for
   // everyone else create is exactly what it was.
   const squadBeta = useQuery({ queryKey: ["squad-beta"], queryFn: getSquadBeta, staleTime: 60_000 });
-  const squadMember = squadBeta.data?.status === "granted";
+  const squadLive = squadBeta.data?.mode === "live";
+  const squadMember = squadLive || squadBeta.data?.status === "granted";
   const [who, setWho] = useState<"ask" | "special">("ask");
   const showWho = squadMember && who === "ask";
   const [selectedPlan, setSelectedPlan] = useState<Plan>("try");
@@ -666,7 +674,9 @@ export default function CreateRoom() {
               >
                 <span className="text-lg font-semibold text-cream">My squad</span>
                 <span className="text-sm text-muted-foreground">
-                  2 to 5 friends, wherever they are. Films, music, games and a group wall. 2 hours a night.
+                  {squadLive
+                    ? "A room for your friends. You buy nights when you want to start one."
+                    : "2 to 6 friends, wherever they are. Your first night is on us."}
                 </span>
               </button>
             </div>
@@ -674,68 +684,74 @@ export default function CreateRoom() {
         )}
 
         {step === "plan" && !showWho && (
-          <div>
-            <h1 className="font-serif text-3xl md:text-4xl font-semibold leading-tight text-cream mb-6 tracking-tight">
+          <div className="mx-auto max-w-4xl">
+            <h1 className="mb-6 text-center font-serif text-3xl font-semibold leading-tight tracking-tight text-cream md:text-4xl">
               Choose a plan
             </h1>
-            {entitlement ? (
-              <div className="editorial-card divide-y divide-white/[0.05] overflow-hidden">
-                {usablePlans.map(({ meta, status }) => {
-                  const isSelected = selectedPlan === meta.id;
-                  return (
-                    <button
-                      key={meta.id}
-                      type="button"
-                      onClick={() => handlePlanSelect(meta.id)}
-                      className={cn(
-                        "focus-ring group flex w-full items-center gap-3.5 px-4 py-4 text-left transition-colors hover:bg-white/[0.025]",
-                        isSelected && "bg-primary/[0.06]",
-                      )}
-                    >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-xl ring-1 ring-primary/20">
-                        {meta.icon}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[15px] font-medium text-cream">{meta.title}</p>
-                        <p className="text-xs text-muted-foreground">{status}</p>
-                      </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-cream" />
-                    </button>
-                  );
-                })}
+            <div className="editorial-card overflow-hidden">
+              <ul className="flex flex-wrap justify-center gap-3 p-4 sm:gap-4 sm:p-5">
+                {entitlement ? (
+                  usablePlans.map(({ meta, status }) => {
+                    const tier = meta.id as TierId;
+                    const unit = tierPricingMeta(tier).unit;
+                    const price =
+                      tier === "try"
+                        ? "Free"
+                        : formatTierPrice(tier, billingProductForTier(tier, billingConfig?.products));
+                    return (
+                      <li key={meta.id} className="min-h-[11.5rem] w-full max-w-[16.75rem] sm:w-[16.75rem]">
+                        <PlanTierCard
+                          emoji={meta.icon}
+                          title={meta.title}
+                          price={price}
+                          description={
+                            tier === "try"
+                              ? [meta.desc, status].filter(Boolean).join(" · ")
+                              : [meta.desc, unit, status].filter(Boolean).join(" · ")
+                          }
+                          actionLabel="Continue"
+                          badge={meta.highlight ? "suggested" : null}
+                          selected={selectedPlan === meta.id}
+                          onClick={() => handlePlanSelect(meta.id)}
+                        />
+                      </li>
+                    );
+                  })
+                ) : (
+                  [0, 1].map((i) => (
+                    <li key={i} className="w-full max-w-[16.75rem] sm:w-[16.75rem]">
+                      <div className="h-[11.5rem] animate-pulse rounded-2xl border border-white/[0.06] bg-white/[0.04]" />
+                    </li>
+                  ))
+                )}
+                {!squadMember && (
+                  <li className="min-h-[11.5rem] w-full max-w-[16.75rem] sm:w-[16.75rem]">
+                    <PlanTierCard
+                      emoji="🛋️"
+                      title="Squad"
+                      price={squadLive ? "Live" : "Beta"}
+                      description={
+                        squadLive
+                          ? "A room for your friends. Buy nights when you want to start one."
+                          : "A room for 2 to 6 friends. Request access, then enter when you are in."
+                      }
+                      actionLabel={squadLive ? "Open" : "Request"}
+                      to={squadLive ? "/squad/new" : "/squad"}
+                    />
+                  </li>
+                )}
+              </ul>
+              <div className="border-t border-white/[0.06] px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+                <button
+                  type="button"
+                  onClick={goManagePlans}
+                  className="focus-ring flex w-full items-center justify-center gap-2 rounded-full border-2 border-primary/45 bg-transparent py-3.5 text-sm font-semibold text-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_0_22px_-8px_hsl(var(--primary)/0.35)] transition-all duration-200 hover:border-primary/65 hover:bg-primary/10 hover:shadow-[0_0_32px_-6px_hsl(var(--primary)/0.4)]"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
+                  Buy a Different Plan
+                </button>
               </div>
-            ) : (
-              <div className="editorial-card space-y-3 p-4">
-                {[0, 1].map((i) => (
-                  <div key={i} className="h-11 animate-pulse rounded-xl bg-white/[0.05]" />
-                ))}
-              </div>
-            )}
-            {!squadMember && (
-            <Link
-              to="/squad"
-              className="focus-ring editorial-card group mt-3 flex w-full items-center gap-3.5 px-4 py-4 text-left transition-colors hover:bg-white/[0.025]"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-xl ring-1 ring-primary/20">
-                🛋️
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-medium text-cream">
-                  Squad <span className="ml-1 rounded-full border border-primary/30 px-1.5 py-px text-[10px] uppercase tracking-[0.14em] text-primary">Beta</span>
-                </p>
-                <p className="text-xs text-muted-foreground">A room for 2 to 5 friends · request access</p>
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-cream" />
-            </Link>
-            )}
-            <button
-              type="button"
-              onClick={goManagePlans}
-              className="focus-ring mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl py-3 text-sm text-muted-foreground transition-colors hover:text-cream"
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden />
-              Buy a plan
-            </button>
+            </div>
           </div>
         )}
 

@@ -17,7 +17,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Compass, Loader2, Minus, Plus, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { AdminTabsList, AdminTabsTrigger } from "@/components/admin/AdminTabs";
+import { SkeletonCard, SkeletonList, SkeletonStats } from "@/components/skeletons/AppSkeletons";
 import { Pager } from "@/components/admin/Pager";
 import { useCursorPages } from "@/hooks/useCursorPages";
 import {
@@ -111,23 +113,23 @@ export default function AdminBeta() {
       </header>
 
       <Tabs value={tab} onValueChange={(v) => setParams(v === "live" ? {} : { tab: v }, { replace: true })} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5 bg-card/60">
-          <TabsTrigger value="live">
+        <AdminTabsList columns={5}>
+          <AdminTabsTrigger value="live">
             Live <Count n={overview.data?.on_air.sessions} />
-          </TabsTrigger>
-          <TabsTrigger value="review">
+          </AdminTabsTrigger>
+          <AdminTabsTrigger value="review">
             Review <Count n={queue.data?.unreviewed} tone="warn" />
-          </TabsTrigger>
-          <TabsTrigger value="grants">
+          </AdminTabsTrigger>
+          <AdminTabsTrigger value="grants">
             Grants <Count n={apps.data?.pending_count} tone="warn" />
-          </TabsTrigger>
-          <TabsTrigger value="feedback">
+          </AdminTabsTrigger>
+          <AdminTabsTrigger value="feedback">
             Feedback <Count n={feedback.data?.counts?.new} tone="warn" />
-          </TabsTrigger>
-          <TabsTrigger value="status">
+          </AdminTabsTrigger>
+          <AdminTabsTrigger value="status">
             Status {needsYou > 0 && <span className="ml-1.5 rounded-full bg-rose-500/20 px-1.5 text-[10px] font-bold text-rose-300">!</span>}
-          </TabsTrigger>
-        </TabsList>
+          </AdminTabsTrigger>
+        </AdminTabsList>
 
         <TabsContent value="live" className="space-y-6">
           <LiveTab />
@@ -282,7 +284,7 @@ function LiveTab() {
 }
 
 function SignalTable({ rows, loading }: { rows: BetaSignalRow[]; loading: boolean }) {
-  if (loading) return <p className="px-2 py-4 text-sm text-muted-foreground/70"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Loading…</p>;
+  if (loading) return <SkeletonList rows={5} />;
   if (rows.length === 0) return <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-4 text-center text-sm text-muted-foreground/70">Nothing here yet.</p>;
   return (
     <div className="overflow-x-auto rounded-lg border border-white/[0.08]">
@@ -354,7 +356,7 @@ function ReviewTab() {
     onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not save the verdict"),
   });
 
-  if (queue.isLoading) return <p className="text-sm text-muted-foreground/70">Loading…</p>;
+  if (queue.isLoading) return <SkeletonCard lines={5} />;
   if (!current) return <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">Nothing to review. Flagged cues and low-confidence shown signals come here first.</p>;
 
   return (
@@ -562,7 +564,7 @@ function StatusTab() {
     onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not close sessions"),
   });
   const h = health.data;
-  if (health.isLoading || !h) return <p className="text-sm text-muted-foreground/70">Loading\u2026</p>;
+  if (health.isLoading || !h) return <SkeletonStats count={4} />;
   const builds = buildsLabel(h.builds);
   const sup = h.suppression;
   const heldPct = sup.signals ? Math.round((100 * (sup.agent + sup.gate)) / sup.signals) : 0;
@@ -704,7 +706,7 @@ function FeedbackTab() {
       </div>
       <div className="rounded-lg border border-white/[0.08] bg-card/40">
         {pages.isLoading ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground/70">Loading\u2026</p>
+          <SkeletonList rows={4} className="border-0" />
         ) : pages.items.length === 0 ? (
           <p className="px-4 py-6 text-center text-sm text-muted-foreground/70">Nothing here. Feedback arrives from the room header, the recap and the pre-room.</p>
         ) : (

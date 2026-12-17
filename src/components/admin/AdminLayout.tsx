@@ -1,9 +1,9 @@
 /**
- * The admin is a different room from the product on purpose: night blue,
- * cool white, an electric primary and neon state colours (the `theme-admin`
- * token set in index.css), dense, sans everywhere. Nav is grouped
- * (Overview / Operations) with live counts.
+ * Admin console shell. Tokens live on `.theme-admin` in index.css.
+ * Night is the default; Paper is a light theme. The choice is stored
+ * on this browser. Nav is grouped (Overview / Operations) with live counts.
  */
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -14,6 +14,8 @@ import {
   ScrollText,
   ShieldCheck,
   ArrowLeft,
+  Moon,
+  Sun,
   Radio,
   TrendingUp,
   Sparkles,
@@ -22,14 +24,30 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BRAND_NAME } from "@/lib/constants";
 import { authClient } from "@/lib/authClient";
 import { getAdminStats, listCoachBetaApplicationsBy, listSquadBetaApplications, listStuckPayments } from "@/lib/admin";
 import { CommandSearch } from "@/components/admin/CommandSearch";
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; count?: number | string };
 
+type AdminTheme = "night" | "paper";
+
+const THEME_KEY = "dr-admin-theme";
+
+function useAdminTheme(): [AdminTheme, (next: AdminTheme) => void] {
+  const [theme, setTheme] = useState<AdminTheme>(() =>
+    window.localStorage.getItem(THEME_KEY) === "paper" ? "paper" : "night",
+  );
+  useEffect(() => {
+    window.localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
+  return [theme, setTheme];
+}
+
 export function AdminLayout() {
   const user = authClient.getSession()?.user;
+  const [theme, setTheme] = useAdminTheme();
   const stats = useQuery({ queryKey: ["admin-stats"], queryFn: getAdminStats, staleTime: 60_000 });
   const pending = useQuery({
     queryKey: ["admin-coach-beta-applications"],
@@ -73,42 +91,63 @@ export function AdminLayout() {
   ];
 
   return (
-    <div className="theme-admin flex min-h-screen bg-background text-cream">
-      <aside className="flex w-[232px] shrink-0 flex-col border-r border-white/[0.06] bg-black/20">
-        <div className="flex items-center gap-2.5 px-5 pb-4 pt-6">
-          <span className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-primary text-body font-bold text-primary-foreground neon-glow">
-            DR
-          </span>
-          <div>
-            <p className="text-body font-semibold leading-none tracking-tight">DateRoom</p>
-            <p className="mt-1 text-label uppercase tracking-[0.16em] text-muted-foreground/70">Admin</p>
-          </div>
+    <div data-admin-theme={theme} className="theme-admin flex min-h-screen bg-background text-foreground">
+      <aside className="admin-sidebar sticky top-0 flex h-svh max-h-svh w-[252px] shrink-0 flex-col">
+        <div className="shrink-0 px-3 pb-2 pt-4">
+          <Link
+            to="/admin"
+            className="admin-brand-card focus-ring flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors"
+          >
+            <span className="admin-brand-logo flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[11px]">
+              <img
+                src="/dateroom-logo.png"
+                alt=""
+                className="h-full w-full object-cover"
+                width={40}
+                height={40}
+              />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-serif text-[1.125rem] font-semibold italic leading-none tracking-tight text-foreground">
+                {BRAND_NAME}
+              </span>
+              <span className="mt-1.5 block text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">
+                Console
+              </span>
+            </span>
+          </Link>
         </div>
-        <div className="px-3 pb-1">
+        <div className="shrink-0 px-3 pb-2">
           <CommandSearch />
         </div>
-        <nav className="flex-1 space-y-1 px-2">
+        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2 pb-2">
           {groups.map((g) => (
             <div key={g.label}>
-              <p className="px-3 pb-1 pt-4 text-label uppercase tracking-[0.14em] text-muted-foreground/60">{g.label}</p>
+              <p className="px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{g.label}</p>
               {g.items.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    cn(
-                      "flex items-center gap-2.5 rounded-lg px-3 py-2 text-body transition",
-                      isActive ? "bg-primary/[0.14] text-cream neon-nav" : "text-muted-foreground hover:bg-white/[0.05] hover:text-cream",
-                    )
+                    cn("admin-nav-link focus-ring", isActive && "admin-nav-link-active")
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <item.icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
+                      <item.icon className="admin-nav-icon h-4 w-4 shrink-0" aria-hidden />
+                      <span className="min-w-0 truncate">{item.label}</span>
                       {item.count !== undefined && (
-                        <span className={cn("ml-auto text-label tabular-nums", isActive ? "text-primary" : "text-muted-foreground/70")}>{item.count}</span>
+                        <span
+                          className={cn(
+                            "ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[11px] tabular-nums",
+                            isActive
+                              ? "bg-primary/15 font-medium text-primary"
+                              : "bg-secondary text-muted-foreground",
+                          )}
+                        >
+                          {item.count}
+                        </span>
                       )}
                     </>
                   )}
@@ -117,16 +156,43 @@ export function AdminLayout() {
             </div>
           ))}
         </nav>
-        <div className="space-y-1.5 border-t border-white/[0.06] px-5 py-4">
-          <p className="truncate text-label text-muted-foreground">{user?.email}</p>
-          <Link to="/home" className="flex items-center gap-1.5 text-label text-muted-foreground/70 hover:text-primary">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Exit to app
-          </Link>
+        <div className="admin-sidebar-footer shrink-0 space-y-3 border-t border-border px-3 py-3">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1" role="group" aria-label="Appearance">
+            {([
+              ["night", Moon, "Night"],
+              ["paper", Sun, "Paper"],
+            ] as const).map(([id, Icon, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTheme(id)}
+                aria-pressed={theme === id}
+                className={cn(
+                  "inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs",
+                  theme === id ? "bg-card font-medium text-foreground shadow-sm" : "text-muted-foreground",
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2.5 px-1">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-foreground">
+              {(user?.email?.[0] ?? "?").toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-foreground">{user?.email}</p>
+              <Link to="/home" className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+                <ArrowLeft className="h-3 w-3" />
+                Exit to app
+              </Link>
+            </div>
+          </div>
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-auto">
-        <div className="mx-auto max-w-[1180px] p-6 lg:p-8">
+        <div className="admin-main-inner w-full px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
           <Outlet />
         </div>
       </main>

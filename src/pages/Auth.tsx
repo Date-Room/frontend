@@ -165,20 +165,36 @@ export default function Auth() {
           </div>
 
           {step === "code" ? (
-            <div className="space-y-5">
-              <div className="text-center space-y-1.5">
-                <MailCheck className="mx-auto h-10 w-10 text-rosegold" aria-hidden />
-                <h1 className="font-serif text-3xl italic leading-tight tracking-tight text-cream">
-                  {t("auth.checkEmail")}
-                </h1>
-                <p className="mx-auto max-w-md text-sm font-light leading-relaxed text-muted-foreground">
-                  {t("auth.codeSubtitle", { email: email.trim() })}
+            <div className="space-y-6 animate-float-up">
+              <div className="space-y-4 text-center">
+                <div
+                  className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 ring-1 ring-primary/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                  aria-hidden
+                >
+                  <MailCheck className="h-7 w-7 text-primary" />
+                </div>
+                <div className="space-y-2">
+                  <h1 className="font-serif text-3xl italic leading-tight tracking-tight text-cream sm:text-[2rem]">
+                    {t("auth.checkEmail")}
+                  </h1>
+                  <p className="mx-auto max-w-sm text-sm font-light leading-relaxed text-muted-foreground">
+                    {t("auth.codeHint")}
+                  </p>
+                </div>
+                <p
+                  className="mx-auto inline-block max-w-full truncate rounded-full border border-white/[0.12] bg-white/[0.06] px-4 py-1.5 text-sm font-medium text-cream shadow-inner shadow-black/20"
+                  title={email.trim()}
+                >
+                  {email.trim()}
                 </p>
               </div>
 
               <form onSubmit={handleVerifyCode} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="auth-code" className="block text-sm text-muted-foreground/90">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="auth-code"
+                    className="block text-center text-[11px] font-medium uppercase tracking-[0.28em] text-muted-foreground"
+                  >
                     {t("auth.codePlaceholder")}
                   </label>
                   <input
@@ -188,11 +204,16 @@ export default function Auth() {
                     autoComplete="one-time-code"
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="123456"
-                    className="auth-input tracking-[0.5em] text-center text-lg"
+                    placeholder="······"
+                    className="auth-input auth-code-input text-center"
                     required
                     autoFocus
+                    maxLength={6}
+                    aria-describedby="auth-code-hint"
                   />
+                  <p id="auth-code-hint" className="text-center text-xs text-muted-foreground/80">
+                    {t("auth.codeTapLink")}
+                  </p>
                 </div>
                 <button
                   type="submit"
@@ -201,7 +222,7 @@ export default function Auth() {
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       Verifying…
                     </>
                   ) : (
@@ -213,16 +234,18 @@ export default function Auth() {
                 </button>
               </form>
 
-              <button
-                type="button"
-                className="auth-mode-switch"
-                onClick={() => {
-                  setStep("email");
-                  setCode("");
-                }}
-              >
-                Use a different email
-              </button>
+              <div className="flex justify-center border-t border-white/[0.08] pt-5">
+                <button
+                  type="button"
+                  className="auth-mode-switch"
+                  onClick={() => {
+                    setStep("email");
+                    setCode("");
+                  }}
+                >
+                  {t("auth.useDifferentEmail")}
+                </button>
+              </div>
             </div>
           ) : (
             <>

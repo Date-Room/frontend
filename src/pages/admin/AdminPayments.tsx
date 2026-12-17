@@ -16,6 +16,7 @@ import {
   recheckPayment,
   type StuckPayment,
 } from "@/lib/admin";
+import { SkeletonList, SkeletonTableRows } from "@/components/skeletons/AppSkeletons";
 import { cn } from "@/lib/utils";
 
 /** Pure: a person-facing label for a payment's status. */
@@ -174,9 +175,7 @@ export default function AdminPayments() {
               </tr>
             </thead>
             <tbody>
-              {recent.isLoading && (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground/70">Loading…</td></tr>
-              )}
+              {recent.isLoading && <SkeletonTableRows rows={6} cols={6} />}
               {recent.data && recent.data.rows.length === 0 && (
                 <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground/70">No M-Pesa payments in this window.</td></tr>
               )}
@@ -223,9 +222,7 @@ export default function AdminPayments() {
               </tr>
             </thead>
             <tbody>
-              {stuck.isLoading && (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground/70">Loading…</td></tr>
-              )}
+              {stuck.isLoading && <SkeletonTableRows rows={5} cols={6} />}
               {!stuck.isLoading && rows.length === 0 && (
                 <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground/70">Nothing stuck. Every M-Pesa order has an answer.</td></tr>
               )}
@@ -287,7 +284,7 @@ export default function AdminPayments() {
             Couldn't read the PokeaPay statement: {unmatched.error instanceof Error ? unmatched.error.message : "unknown error"}
           </p>
         )}
-        {unmatched.isLoading && <p className="text-xs text-muted-foreground/70">Reading the statement…</p>}
+        {unmatched.isLoading && <SkeletonList rows={3} />}
         {unmatched.isSuccess && credits.length === 0 && (
           <p className="rounded-xl border border-white/[0.08] px-4 py-6 text-center text-sm text-muted-foreground/70">
             Every payment on the statement belongs to a completed order.

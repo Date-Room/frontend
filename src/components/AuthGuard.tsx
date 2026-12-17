@@ -27,11 +27,7 @@ export const AuthGuard = ({
   const [, setSession] = useState<Session | null>(authClient.getSession());
 
   useEffect(() => {
-    redirectForSession(authClient.getSession());
-    const unsubscribe = authClient.onAuthStateChange((next) => {
-      setSession(next);
-      redirectForSession(next);
-    });
+    let cancelled = false;
 
     function redirectForSession(current: Session | null) {
       const path = window.location.pathname;
@@ -77,7 +73,28 @@ export const AuthGuard = ({
       }
     }
 
-    return unsubscribe;
+    const unsubscribe = authClient.onAuthStateChange((next) => {
+      setSession(next);
+      redirectForSession(next);
+    });
+
+    void (async () => {
+      let current = authClient.getSession();
+      setSession(current);
+      // Stale localStorage may say profile_complete=false even after the
+      // user finished this once; re-fetch before sending them back.
+      if (current && !current.user.profile_complete) {
+        await authClient.refreshUser();
+        current = authClient.getSession();
+        if (!cancelled) setSession(current);
+      }
+      if (!cancelled) redirectForSession(current);
+    })();
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [navigate, requireAuth, guestParam]);
 
   return <>{children}</>;

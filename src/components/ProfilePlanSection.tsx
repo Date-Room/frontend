@@ -26,6 +26,7 @@ import {
   tierPricingMeta,
 } from "@/lib/tierPricing";
 import { cn } from "@/lib/utils";
+import { PlanTierCard } from "@/components/billing/PlanTierCard";
 
 type TierOption = {
   id: AccountTier;
@@ -174,43 +175,38 @@ export function ProfilePlanSection({
 
   return (
     <>
-      <section className="space-y-4">
-        {/* Current tier — hero */}
+      <section>
         <div className="editorial-card overflow-hidden">
-          <div className="relative border-b border-white/[0.06] bg-gradient-to-br from-primary/[0.12] via-transparent to-transparent px-5 py-5 sm:px-6 sm:py-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="relative border-b border-white/[0.06] bg-gradient-to-br from-primary/[0.12] via-transparent to-transparent px-5 py-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-label font-bold uppercase tracking-[0.22em] text-primary/85">
-                  Your plan
-                </p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-primary/85">Your plan</p>
                 {loading && !entitlement ? (
-                  <div className="mt-3 space-y-2">
-                    <ShimmerSkeleton width={180} height={32} />
-                    <ShimmerSkeleton width={260} height={16} />
+                  <div className="mt-2 space-y-2">
+                    <ShimmerSkeleton width={160} height={28} />
+                    <ShimmerSkeleton width={220} height={14} />
                   </div>
                 ) : (
-                  <>
-                    <div className="mt-2 flex flex-wrap items-center gap-3">
-                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-black/30 text-display ring-1 ring-primary/30">
-                        {currentMeta.emoji}
-                      </span>
-                      <div className="min-w-0">
-                        <h2 className="font-serif text-display italic text-cream">
-                          {entitlement?.account_tier_label ?? currentMeta.title}
-                        </h2>
-                        <p className="mt-1 max-w-xl text-body text-muted-foreground">
-                          {entitlement ? currentTierDetail(entitlement) : currentMeta.desc}
-                        </p>
-                      </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/30 text-lg ring-1 ring-primary/30">
+                      {currentMeta.emoji}
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-serif text-xl italic text-cream sm:text-2xl">
+                        {entitlement?.account_tier_label ?? currentMeta.title}
+                      </h2>
+                      <p className="mt-0.5 line-clamp-2 max-w-xl text-sm text-muted-foreground">
+                        {entitlement ? currentTierDetail(entitlement) : currentMeta.desc}
+                      </p>
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
               {suggestProduct && !loading && (
                 <button
                   type="button"
                   onClick={() => setUpgradeProduct(suggestProduct)}
-                  className="btn-primary inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-body font-semibold shadow-[0_12px_32px_rgba(232,166,83,0.22)]"
+                  className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold shadow-[0_12px_32px_rgba(232,166,83,0.22)]"
                 >
                   Upgrade
                   <ArrowUpRight className="h-4 w-4" aria-hidden />
@@ -218,40 +214,36 @@ export function ProfilePlanSection({
               )}
             </div>
             {earlyAccess && (
-              <p className="mt-4 rounded-xl border border-primary/20 bg-primary/[0.06] px-3 py-2 text-label leading-relaxed text-cream/80">
-                Early access — everything is unlocked while we&apos;re in beta. You can still
-                buy packs or subscribe below to be ready when billing goes live.
+              <p className="mt-3 rounded-lg border border-primary/20 bg-primary/[0.06] px-3 py-1.5 text-xs leading-snug text-cream/80">
+                Early access — everything is unlocked while we&apos;re in beta.
               </p>
             )}
           </div>
 
           {billingConfig && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-label text-muted-foreground sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-5 py-2 text-xs text-muted-foreground sm:px-6">
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
+                <Sparkles className="h-3 w-3 text-primary" aria-hidden />
                 {isStoreCheckout(billingConfig)
                   ? "Purchases happen in the DateRoom app"
                   : `Pay with ${paymentRailLabel(billingConfig.payment_provider)}`}
               </span>
               {billingConfig.dev_checkout_enabled && (
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-label font-semibold uppercase tracking-[0.12em] text-emerald-300">
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-300">
                   Dev checkout on
                 </span>
               )}
             </div>
           )}
-        </div>
 
-        {/* Upgrade grid — always visible */}
-        <div className="editorial-card overflow-hidden">
-          <div className="border-b border-white/[0.06] px-5 py-3.5 sm:px-6">
-            <p className="text-body font-medium text-cream">Upgrade your plan</p>
-            <p className="mt-0.5 text-label text-muted-foreground">
+          <div className="border-b border-white/[0.06] px-5 py-2.5 text-center sm:px-6">
+            <p className="text-sm font-medium text-cream">Upgrade your plan</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Pick a pack or subscription — your current plan is marked below.
             </p>
           </div>
 
-          <ul className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+          <ul className="flex flex-wrap justify-center gap-3 p-3 sm:gap-3.5 sm:p-4">
             {paidTiers.map((option) => {
               const meta = billingProductForTier(option.id, billingConfig?.products);
               const price = formatTierPrice(option.id, meta);
@@ -260,58 +252,27 @@ export function ProfilePlanSection({
               const isSuggested = option.product === suggestProduct;
 
               return (
-                <li
-                  key={option.id}
-                  className={cn(
-                    "flex flex-col rounded-2xl border p-4 transition",
-                    isCurrent
-                      ? "border-primary/45 bg-primary/[0.08] shadow-[0_0_0_1px_hsl(var(--primary)/0.25)]"
-                      : "border-white/[0.08] bg-white/[0.02] hover:border-primary/25 hover:bg-white/[0.04]",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-title ring-1 ring-primary/20">
-                      {option.emoji}
-                    </span>
-                    {isCurrent && (
-                      <span className="rounded-full border border-primary/35 bg-primary/15 px-2 py-0.5 text-label font-bold uppercase tracking-[0.14em] text-primary">
-                        Current
-                      </span>
-                    )}
-                    {!isCurrent && isSuggested && (
-                      <span className="rounded-full border border-white/15 bg-white/[0.04] px-2 py-0.5 text-label font-bold uppercase tracking-[0.14em] text-cream/70">
-                        Suggested
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-3 text-title text-cream">{option.title}</p>
-                  <p className="mt-1 text-title font-semibold tabular-nums text-primary">{price}</p>
-                  <p className="mt-1 flex-1 text-label leading-relaxed text-muted-foreground">
-                    {option.desc}
-                    {unit ? ` · ${unit}` : ""}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => option.product && setUpgradeProduct(option.product)}
+                <li key={option.id} className="w-full max-w-[16.75rem] sm:w-[16.75rem]">
+                  <PlanTierCard
+                    emoji={option.emoji}
+                    title={option.title}
+                    price={price}
+                    description={unit ? `${option.desc} · ${unit}` : option.desc}
+                    actionLabel={isCurrent ? "Your plan" : "Upgrade"}
+                    badge={isCurrent ? "current" : isSuggested ? "suggested" : null}
+                    selected={isCurrent}
                     disabled={loading || isCurrent || !option.product}
-                    className={cn(
-                      "mt-4 w-full rounded-full py-2.5 text-label font-bold uppercase tracking-[0.14em] transition disabled:cursor-default",
-                      isCurrent
-                        ? "border border-primary/25 bg-primary/10 text-primary/70"
-                        : "border border-primary/35 bg-primary/12 text-primary hover:bg-primary/20 disabled:opacity-40",
-                    )}
-                  >
-                    {isCurrent ? "Your plan" : "Upgrade"}
-                  </button>
+                    onClick={() => option.product && setUpgradeProduct(option.product)}
+                  />
                 </li>
               );
             })}
           </ul>
 
           {/* Squad (beta) — friend nights, by request */}
-          <div className="border-t border-white/[0.06] px-5 py-3 sm:px-6">
-            <div className="flex flex-wrap items-center gap-3 text-body">
-              <span className="text-title" aria-hidden>
+          <div className="border-t border-white/[0.06] px-5 py-2 sm:px-6">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-lg" aria-hidden>
                 🛋️
               </span>
               <div className="min-w-0 flex-1">
@@ -328,9 +289,9 @@ export function ProfilePlanSection({
           </div>
 
           {/* Free Try tier — reference row */}
-          <div className="border-t border-white/[0.06] px-5 py-3 sm:px-6">
-            <div className="flex flex-wrap items-center gap-3 text-body">
-              <span className="text-title" aria-hidden>
+          <div className="border-t border-white/[0.06] px-5 py-2 sm:px-6">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-lg" aria-hidden>
                 {TIER_OPTIONS[0].emoji}
               </span>
               <div className="min-w-0 flex-1">
