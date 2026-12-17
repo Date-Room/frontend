@@ -25,7 +25,7 @@ import {
   type CoachBetaApplication,
   type SttTestResult,
 } from "@/lib/admin";
-import { AdminPageSkeleton, SkeletonList, SkeletonStats } from "@/components/skeletons/AppSkeletons";
+import { AdminPageSkeleton, SkeletonCard, SkeletonList, SkeletonStats } from "@/components/skeletons/AppSkeletons";
 import { cn } from "@/lib/utils";
 
 const PROVIDER_LABELS: Record<string, string> = {
