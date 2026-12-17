@@ -317,6 +317,7 @@ function RoomShell({
   // milliseconds earlier — which is the difference between a layout and
   // a correction.
   const squadRoom = isSquad || roomPackage === "squad";
+  const leaveTo = squadRoom ? `/squad/room/${roomId}` : "/home";
   const squadNames = useMemo(
     () =>
       squadRoom
@@ -838,7 +839,7 @@ function RoomShell({
             toast.message(t("errors.removedFromRoom"));
             void queryClient.invalidateQueries({ queryKey: ["recap", roomId] });
             void queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
-            navigate("/home");
+            navigate(leaveTo);
           }}
         />
 
@@ -932,7 +933,13 @@ function RoomShell({
             }
             enterLiveMode("vision_board");
           }}
-          onLeaveCall={exitLiveMode}
+          onLeaveCall={() => {
+            if (squadRoom) {
+              navigate(leaveTo);
+              return;
+            }
+            exitLiveMode();
+          }}
         />
         </ChatProvider>
 
@@ -945,7 +952,7 @@ function RoomShell({
                 <button
                   type="button"
                   className="btn-primary w-full py-3 rounded-full"
-                  onClick={() => navigate("/home")}
+                  onClick={() => navigate(leaveTo)}
                 >
                   {t("common.leave")}
                 </button>
@@ -1022,7 +1029,7 @@ function RoomShell({
                 <button
                   type="button"
                   className="text-xs uppercase tracking-[0.22em] text-muted-foreground hover:text-cream transition py-2"
-                  onClick={() => navigate("/home")}
+                  onClick={() => navigate(leaveTo)}
                 >
                   Back to rooms
                 </button>

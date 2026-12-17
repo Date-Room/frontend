@@ -23,6 +23,7 @@ import {
 } from "@/lib/referralShare";
 import { applyThemePreference } from "@/lib/theme";
 import { CardPage } from "@/components/CardPage";
+import { FormSkeleton } from "@/components/skeletons/AppSkeletons";
 import { PageShell } from "@/components/PageShell";
 import { UserAvatarImg } from "@/components/UserAvatarImg";
 import {
@@ -181,8 +182,10 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <PageShell className="flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-rosegold" aria-hidden />
+      <PageShell className="px-6 py-16">
+        <div className="mx-auto w-full max-w-xl">
+          <FormSkeleton lines={5} />
+        </div>
       </PageShell>
     );
   }

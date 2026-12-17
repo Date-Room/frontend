@@ -149,10 +149,11 @@ describe("why Start a night is dead", () => {
     );
   });
 
-  it("asks for one more person once the room can afford it", () => {
-    expect(startBlockedReason(nights({ seat_nights: 6, nights_left: 2 }), 1)).toBe(
-      "Waiting for one more. Send the link or say hi in the chat.",
-    );
+  it("lets one person open the call once the room can afford it", () => {
+    // The host starts the call, then shares the link. Waiting for a
+    // second person already in the lobby left Start dead with nowhere
+    // obvious to copy the invite.
+    expect(startBlockedReason(nights({ seat_nights: 6, nights_left: 2 }), 1)).toBeNull();
   });
 
   it("reports the balance first, since topping up is the way out of both", () => {

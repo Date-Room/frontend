@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, CheckCircle2, Loader2, Minus, Plus, ShieldCheck, Sparkles, XCircle, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { AdminTabsList, AdminTabsTrigger } from "@/components/admin/AdminTabs";
 import {
   COACH_BETA_MAX_GRANT,
   getChaperonConfig,
@@ -24,6 +25,7 @@ import {
   type CoachBetaApplication,
   type SttTestResult,
 } from "@/lib/admin";
+import { AdminPageSkeleton, SkeletonList, SkeletonStats } from "@/components/skeletons/AppSkeletons";
 import { cn } from "@/lib/utils";
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -128,15 +130,11 @@ export default function AdminChaperon() {
   }
 
   if (isLoading || !data) {
-    return (
-      <div className="flex h-64 items-center justify-center text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin" />
-      </div>
-    );
+    return <AdminPageSkeleton stats={3} rows={4} />;
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="space-y-8">
       <header className="flex items-center gap-3">
         <ShieldCheck className="h-6 w-6 text-emerald-400" />
         <div>
@@ -150,19 +148,19 @@ export default function AdminChaperon() {
 
       <StatsStrip data={data} />
 
-      <Tabs defaultValue="providers" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3 bg-card/60">
-          <TabsTrigger value="providers">Providers</TabsTrigger>
-          <TabsTrigger value="access">Access</TabsTrigger>
-          <TabsTrigger value="activity">Activity &amp; cost</TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="providers" className="space-y-5">
+        <AdminTabsList columns={3}>
+          <AdminTabsTrigger value="providers">Providers</AdminTabsTrigger>
+          <AdminTabsTrigger value="access">Access</AdminTabsTrigger>
+          <AdminTabsTrigger value="activity">Activity &amp; cost</AdminTabsTrigger>
+        </AdminTabsList>
 
         <TabsContent value="providers" className="space-y-8">
       <section className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Provider
         </h2>
-        <ul className="space-y-2">
+        <ul className="grid gap-2 lg:grid-cols-2">
           {providers.map((p) => (
             <li key={p.id}>
               <button
@@ -391,9 +389,7 @@ function StreamCostSection() {
       </header>
 
       {isLoading || !data ? (
-        <div className="flex h-24 items-center justify-center text-muted-foreground/70">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
+        <SkeletonStats count={3} />
       ) : data.vendors.length === 0 ? (
         <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
           No monitored dates yet. Costs appear here once the agent runs.
@@ -459,7 +455,7 @@ function ProtectMeteringSection() {
   });
   const [saving, setSaving] = useState(false);
 
-  if (isLoading || !data) return null;
+  if (isLoading || !data) return <SkeletonCard lines={2} />;
 
   async function toggle(enabled: boolean) {
     setSaving(true);
@@ -521,7 +517,7 @@ function SttSection() {
     if (data) setProvider(data.provider);
   }, [data]);
 
-  if (isLoading || !data) return null;
+  if (isLoading || !data) return <SkeletonCard lines={4} />;
 
   const providers = data.providers;
   const selected = providers.find((p) => p.id === provider);
@@ -695,9 +691,7 @@ function CoachBetaSection() {
       </header>
 
       {isLoading || !data ? (
-        <div className="flex h-24 items-center justify-center text-muted-foreground/70">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
+        <SkeletonList rows={3} />
       ) : data.items.length === 0 ? (
         <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
           No pending applications.
@@ -824,11 +818,11 @@ function StatsStrip({ data }: { data: ChaperonConfig }) {
     },
   ];
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid gap-3 sm:grid-cols-3">
       {tiles.map((t) => (
         <div
           key={t.label}
-          className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-3"
+          className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-3 lg:px-5 lg:py-4"
         >
           <p className="text-xs text-muted-foreground/70">{t.label}</p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-cream">{t.value}</p>

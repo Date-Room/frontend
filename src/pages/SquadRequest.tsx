@@ -7,10 +7,11 @@
  * says so; the room itself ships later behind the same gate.
  */
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Loader2, MapPin, Users } from "lucide-react";
-import { PageShell } from "@/components/PageShell";
+import { Loader2, MapPin, Users } from "lucide-react";
+import { FormSkeleton } from "@/components/skeletons/AppSkeletons";
+import { SquadBetaShell } from "@/components/squad/SquadBetaShell";
 import { ApiError } from "@/lib/api";
 import {
   SQUAD_GROUP_SIZES,
@@ -32,71 +33,41 @@ export default function SquadRequest() {
   const [editing, setEditing] = useState(false);
 
   const status = state.data?.status;
+  const live = state.data?.mode === "live";
   const showForm = status === "none" || editing;
 
+  // One enter step. Granted people used to land on a "You're in" card
+  // whose only job was to send them to /squad/new, which asks again.
+  if (live || status === "granted") return <Navigate to="/squad/new" replace />;
+
   return (
-    <PageShell className="px-5 pb-16 pt-8 sm:px-6">
-      <div className="mx-auto max-w-lg">
-        <Link
-          to="/home"
-          className="focus-ring inline-flex items-center gap-1.5 rounded-lg text-sm text-muted-foreground hover:text-cream"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Home
-        </Link>
-
-        <p className="mt-8 text-[11px] uppercase tracking-[0.28em] text-primary/85">Squad · Beta</p>
-        <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight tracking-tight text-cream">
-          A room for your people
-        </h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-          Film nights, game nights and long catch-ups for 2 to 5 friends, wherever each of you is.
-          We&apos;re opening it to a few groups first.
+    <SquadBetaShell
+      title="A room for your people"
+      description="Film nights, game nights and long catch-ups for 2 to 6 of you, wherever each of you is. We're opening it to a few groups first."
+    >
+      {state.isLoading && (
+        <FormSkeleton />
+      )}
+      {state.isError && (
+        <p className="editorial-card p-6 text-center text-sm text-muted-foreground sm:text-left">
+          We couldn&apos;t load your request just now. Refresh to try again.
         </p>
-
-        <div className="mt-10">
-          {state.isLoading && (
-            <div className="editorial-card flex items-center justify-center p-10">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />
-            </div>
-          )}
-          {state.isError && (
-            <p className="editorial-card p-6 text-sm text-muted-foreground">
-              We couldn&apos;t load your request just now. Refresh to try again.
-            </p>
-          )}
-          {state.data && showForm && (
-            <RequestForm
-              initial={state.data}
-              onSent={(next) => {
-                qc.setQueryData(["squad-beta"], next);
-                setEditing(false);
-              }}
-            />
-          )}
-          {state.data && !showForm && <StatusCard state={state.data} onEdit={() => setEditing(true)} />}
-        </div>
-      </div>
-    </PageShell>
+      )}
+      {state.data && showForm && (
+        <RequestForm
+          initial={state.data}
+          onSent={(next) => {
+            qc.setQueryData(["squad-beta"], next);
+            setEditing(false);
+          }}
+        />
+      )}
+      {state.data && !showForm && <StatusCard state={state.data} onEdit={() => setEditing(true)} />}
+    </SquadBetaShell>
   );
 }
 
 function StatusCard({ state, onEdit }: { state: SquadBetaState; onEdit: () => void }) {
-  if (state.status === "granted") {
-    return (
-      <div className="editorial-card space-y-3 p-6">
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/15 ring-1 ring-primary/30">
-          <Check className="h-5 w-5 text-primary" aria-hidden />
-        </span>
-        <h2 className="font-serif text-2xl text-cream">You&apos;re in</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Your squad is part of the beta. Open your room and your first night is on us.
-        </p>
-        <Link to="/squad/new" className="btn-primary focus-ring inline-block rounded-full px-5 py-2.5 text-sm font-semibold">
-          Open your squad room
-        </Link>
-      </div>
-    );
-  }
   if (state.status === "declined") {
     return (
       <div className="editorial-card space-y-3 p-6">
@@ -162,16 +133,22 @@ function RequestForm({ initial, onSent }: { initial: SquadBetaState; onSent: (s:
     mutationFn: () => applySquadBeta({ ...form, city: form.city.trim(), note: form.note.trim() }),
     onSuccess: onSent,
   });
-  const error =
-    send.error instanceof ApiError && send.error.status === 422
-      ? "Something in the form didn't look right. Check your answers and try again."
-      : send.error
-        ? "We couldn't send that. Check your connection and try again."
-        : null;
+  const error = (() => {
+    if (!(send.error instanceof ApiError)) {
+      return send.error ? "We couldn't send that. Check your connection and try again." : null;
+    }
+    if (send.error.status === 422) {
+      return "Something in the form didn't look right. Check your answers and try again.";
+    }
+    if (send.error.status === 401) {
+      return "Your session doesn't match this environment. Sign in again and retry.";
+    }
+    return "We couldn't send that. Check your connection and try again.";
+  })();
 
   return (
     <form
-      className="space-y-8"
+      className="editorial-card w-full space-y-4 p-7 sm:space-y-[1.125rem] sm:p-8"
       onSubmit={(e) => {
         e.preventDefault();
         if (canSendSquadRequest(form)) send.mutate();
@@ -199,9 +176,9 @@ function RequestForm({ initial, onSent }: { initial: SquadBetaState; onSent: (s:
 
       <fieldset className="space-y-2.5">
         <legend className="flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
-          <Users className="h-3 w-3" aria-hidden /> How many of you, you included
+          <Users className="h-3 w-3" aria-hidden /> How many share this room
         </legend>
-        <div className="grid grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-5 gap-2">
           {SQUAD_GROUP_SIZES.map((n) => (
             <button
               key={n}
@@ -209,7 +186,7 @@ function RequestForm({ initial, onSent }: { initial: SquadBetaState; onSent: (s:
               aria-pressed={form.group_size === n}
               onClick={() => setForm({ ...form, group_size: n })}
               className={cn(
-                "focus-ring h-14 rounded-2xl border text-lg font-semibold transition-colors",
+                "focus-ring h-11 rounded-xl border text-base font-semibold transition-colors",
                 form.group_size === n
                   ? "border-primary/60 bg-primary/15 text-cream"
                   : "border-white/[0.08] bg-card/30 text-cream/80 hover:border-primary/25",
@@ -219,13 +196,16 @@ function RequestForm({ initial, onSent }: { initial: SquadBetaState; onSent: (s:
             </button>
           ))}
         </div>
+        <p className="text-[11px] leading-snug text-muted-foreground/80">
+          A bigger circle opens another squad for the rest.
+        </p>
       </fieldset>
 
       <fieldset className="space-y-2.5">
         <legend className="text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
           What would you do together?
         </legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {SQUAD_PLAN_OPTIONS.map((o) => {
             const on = form.plans.includes(o.id);
             return (
@@ -235,7 +215,8 @@ function RequestForm({ initial, onSent }: { initial: SquadBetaState; onSent: (s:
                 aria-pressed={on}
                 onClick={() => setForm({ ...form, plans: toggleSquadPlan(form.plans, o.id) })}
                 className={cn(
-                  "focus-ring min-h-[44px] rounded-full border px-4 text-sm transition-colors",
+                  "focus-ring min-h-10 rounded-xl border px-2.5 text-sm transition-colors",
+                  o.id === "other" && "col-span-2",
                   on
                     ? "border-primary/60 bg-primary/15 text-cream"
                     : "border-white/[0.08] bg-card/30 text-cream/80 hover:border-primary/25",
@@ -258,7 +239,7 @@ function RequestForm({ initial, onSent }: { initial: SquadBetaState; onSent: (s:
           onChange={(e) => setForm({ ...form, note: e.target.value })}
           placeholder="Where are the others? How often do you get together?"
           maxLength={500}
-          rows={3}
+          rows={2}
           className="auth-input focus-ring resize-none"
         />
       </section>
@@ -272,7 +253,7 @@ function RequestForm({ initial, onSent }: { initial: SquadBetaState; onSent: (s:
       <button
         type="submit"
         disabled={!canSendSquadRequest(form) || send.isPending}
-        className="btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-[1.15rem] py-4 font-semibold disabled:opacity-40"
+        className="btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-[1.15rem] py-3.5 font-semibold shadow-[0_12px_32px_rgba(232,166,83,0.18)] disabled:opacity-40"
       >
         {send.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         {initial.status === "pending" ? "Update my request" : "Request access"}

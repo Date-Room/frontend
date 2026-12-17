@@ -564,6 +564,16 @@ export function giftSquadNights(roomId: string, body: { nights: number; note?: s
   return api.post<AdminSquadRoom>(`/v1/admin/squad/rooms/${roomId}/nights`, body);
 }
 
+export type SquadLaunchMode = "beta" | "live";
+
+export function getSquadLaunchMode() {
+  return api.get<{ mode: SquadLaunchMode }>("/v1/admin/squad/mode");
+}
+
+export function setSquadLaunchMode(mode: SquadLaunchMode) {
+  return api.post<{ mode: SquadLaunchMode }>("/v1/admin/squad/mode", { mode });
+}
+
 export function declineSquadBeta(body: { user_id: string; reason: SquadBetaDeclineReason }) {
   return api.post<{ status: string }>("/v1/admin/squad/beta/decline", body);
 }

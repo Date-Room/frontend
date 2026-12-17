@@ -1071,9 +1071,10 @@ export function RoomStage({
       const fsEl = document.fullscreenElement as HTMLElement | null;
       const inWatchFs = fsEl?.getAttribute("data-dr-watch-fs") === "1";
       setWatchFullscreen(Boolean(inWatchFs));
+      const hangout = squadHangout && !inWatchFs;
       const target = inWatchFs
         ? fsEl
-        : squadHangout
+        : hangout
           ? hangoutSlotRef.current
           : squadGameStaged
             ? gameFacesSlotRef.current
@@ -1082,6 +1083,22 @@ export function RoomStage({
             : splitCallLayout
             ? splitSlotRef.current
             : pipAnchorRef.current;
+      // `display: contents` lets a floating window sit in the page flow.
+      // Docked in the stage it collapses the face grid to nothing, so the
+      // activity picker (still in the tree) is all you see.
+      if (hangout || squadGameStaged || squadCouch || splitCallLayout) {
+        host.style.display = "flex";
+        host.style.flexDirection = "column";
+        host.style.height = "100%";
+        host.style.width = "100%";
+        host.style.minHeight = "0";
+      } else {
+        host.style.display = "contents";
+        host.style.flexDirection = "";
+        host.style.height = "";
+        host.style.width = "";
+        host.style.minHeight = "";
+      }
       if (!target || host.parentElement === target) return;
       target.appendChild(host);
       host.querySelectorAll("video").forEach((v) => {
@@ -1105,6 +1122,14 @@ export function RoomStage({
   useLayoutEffect(() => {
     const host = stageHostRef.current;
     if (!host) return;
+    // The call owns this card. The lobby host uses `display: contents`,
+    // so pulling it out of the document is what actually takes the
+    // activity picker off the stage — otherwise those cards stay painted
+    // over the faces.
+    if (squadHangout) {
+      if (host.isConnected) host.remove();
+      return;
+    }
     const target = table
       ? tableStageSlotRef.current
       : squadGameStaged
@@ -1606,7 +1631,9 @@ export function RoomStage({
             )}
             {squadHangout ? (
               // The live call is re-homed into this slot (see hangoutSlotRef).
-              <div ref={hangoutSlotRef} className="relative h-full min-h-0 w-full overflow-hidden rounded-2xl" />
+              // Absolute so it covers the card even if a previous lobby
+              // node is still in the parent.
+              <div ref={hangoutSlotRef} className="absolute inset-0 z-20 min-h-0 overflow-hidden rounded-2xl bg-black" />
             ) : table ? (
               // The table: the call covers the stage and seats everyone down
               // both sides; the game sits in the middle column over it. At a
@@ -2112,7 +2139,7 @@ export function RoomStage({
           className={cn(
             floatingCall
               ? "group fixed z-40 select-none touch-none"
-              : "relative h-full w-full",
+              : "relative h-full min-h-0 w-full flex-1",
             // The pair bubble draws its own rings; everything else gets the glass card.
             floatingCall && !pairBubble && "rounded-2xl glass p-1 shadow-[0_20px_56px_rgba(0,0,0,0.55)]",
           )}

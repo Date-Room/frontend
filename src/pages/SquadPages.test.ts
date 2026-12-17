@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import { createErrorMessage } from "./SquadNew";
-import { freeNightNote } from "./SquadRoom";
+import { freeNightNote } from "@/lib/squad";
 import { filterSummary } from "./admin/AdminGrowth";
 import type { SquadNights } from "@/lib/squad";
 
@@ -16,7 +16,12 @@ describe("squad pages", () => {
 
   it("mentions the free night only while it's there", () => {
     expect(freeNightNote({ free_night_expires_at: null } as SquadNights)).toBeNull();
-    expect(freeNightNote({ free_night_expires_at: "2026-10-28T12:00:00Z" } as SquadNights)).toMatch(/^Your free night is waiting/);
+    expect(
+      freeNightNote({ free_night_use_by: "2026-10-29", free_night_expires_at: null } as SquadNights),
+    ).toContain("29");
+    expect(
+      freeNightNote({ free_night_expires_at: "2030-10-29T00:00:00Z" } as SquadNights),
+    ).toMatch(/^Your free night is waiting/);
   });
 
   it("puts the room kind first in the Growth subtitle", () => {

@@ -12,19 +12,29 @@ import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
 import {
   declineSquadBeta,
+  getSquadLaunchMode,
   giftSquadNights,
   grantSquadBeta,
   listAdminSquadCards,
   listAdminSquadRooms,
   listSquadBetaApplications,
+  setSquadLaunchMode,
   type AdminSquadCard,
   type AdminSquadRoom,
   type SquadBetaApplication,
   type SquadBetaDeclineReason,
   type SquadBetaGrantResult,
+  type SquadLaunchMode,
 } from "@/lib/admin";
 import { SQUAD_GAMES } from "@/lib/squadGames";
+import { AdminFilterTabs } from "@/components/admin/AdminTabs";
+import { SkeletonList } from "@/components/skeletons/AppSkeletons";
 import { cn } from "@/lib/utils";
+
+const LAUNCH_MODES: { id: SquadLaunchMode; label: string }[] = [
+  { id: "beta", label: "Beta" },
+  { id: "live", label: "Live" },
+];
 
 const PLAN_LABELS: Record<string, string> = {
   films: "Films",
@@ -63,6 +73,65 @@ export function countryLine(byCountry: Record<string, number>): string {
     .join(" · ");
 }
 
+function LaunchModeSwitch() {
+  const qc = useQueryClient();
+  const mode = useQuery({ queryKey: ["admin-squad-mode"], queryFn: getSquadLaunchMode });
+  const setMode = useMutation({
+    mutationFn: (next: SquadLaunchMode) => setSquadLaunchMode(next),
+    onSuccess: (data) => {
+      qc.setQueryData(["admin-squad-mode"], data);
+      void qc.invalidateQueries({ queryKey: ["squad-beta"] });
+      toast.success(data.mode === "live" ? "Squad is live. Anyone can open a room and buy nights." : "Squad is in beta. Checkout is off.");
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? "Couldn't change Squad mode." : "Couldn't change Squad mode."),
+  });
+  const current = mode.data?.mode ?? "beta";
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-white/[0.08] bg-card/40 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="text-sm font-medium text-cream">Squad mode</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {current === "live"
+            ? "Live. Anyone signed in can open a room and buy nights."
+            : "Beta. Invite-only, no checkout. You add nights."}
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <div
+          className="inline-flex rounded-full border border-border bg-muted/40 p-1"
+          role="group"
+          aria-label="Squad mode"
+        >
+          {LAUNCH_MODES.map(({ id, label }) => {
+            const on = current === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                disabled={mode.isLoading || setMode.isPending}
+                aria-pressed={on}
+                onClick={() => {
+                  if (!on) setMode.mutate(id);
+                }}
+                className={cn(
+                  "min-w-[5rem] rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50",
+                  on
+                    ? "bg-fill text-fill-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        {setMode.isPending && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminSquad() {
   const [filter, setFilter] = useState<Filter>("pending");
   const q = useQuery({
@@ -76,9 +145,11 @@ export default function AdminSquad() {
       <div>
         <h1 className="text-2xl font-semibold">Squad beta</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Requests for Squad (friend nights, 2 to 5 people). Oldest first.
+          Requests for Squad (friend nights, 2 to 6 people). Oldest first.
         </p>
       </div>
+
+      <LaunchModeSwitch />
 
       <div className="grid gap-3 sm:grid-cols-4">
         <Stat label="Waiting" value={counts?.pending} />
@@ -90,25 +161,17 @@ export default function AdminSquad() {
         </div>
       </div>
 
-      <div className="flex gap-1.5" role="tablist" aria-label="Filter requests">
-        {(["pending", "granted", "declined", "all"] as Filter[]).map((f) => (
-          <button
-            key={f}
-            type="button"
-            role="tab"
-            aria-selected={filter === f}
-            onClick={() => setFilter(f)}
-            className={cn(
-              "rounded-full border px-3 py-1 text-xs capitalize",
-              filter === f ? "border-primary/60 bg-primary/15 text-cream" : "border-white/[0.14] text-cream/70 hover:bg-white/[0.06]",
-            )}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
+      <AdminFilterTabs
+        aria-label="Filter requests"
+        value={filter}
+        onChange={setFilter}
+        options={(["pending", "granted", "declined", "all"] as const).map((f) => ({
+          value: f,
+          label: f,
+        }))}
+      />
 
-      {q.isLoading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />}
+      {q.isLoading && <SkeletonList rows={3} />}
       {q.data && q.data.items.length === 0 && (
         <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
           Nothing here.
@@ -163,7 +226,7 @@ function SquadRooms() {
           </button>
         </form>
       </div>
-      {rooms.isLoading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />}
+      {rooms.isLoading && <SkeletonList rows={3} />}
       {rooms.data && rooms.data.items.length === 0 && (
         <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
           {query ? "No squad rooms match." : "No squad rooms yet."}
@@ -420,7 +483,7 @@ function SkippedCards() {
           {items.length > 0 && ` ${items.length} cards dealt so far, ${skipped.length} skipped at least once.`}
         </p>
       </div>
-      {cards.isLoading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />}
+      {cards.isLoading && <SkeletonList rows={4} />}
       {cards.data && skipped.length === 0 && (
         <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
           No skips yet.

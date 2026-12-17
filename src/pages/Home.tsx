@@ -50,6 +50,7 @@ import { cn } from "@/lib/utils";
 import { lifecycleView } from "@/lib/roomLifecycle";
 import { FaceMark } from "@/components/FaceMark";
 import { initialOf } from "@/lib/people";
+import { getSquadBeta } from "@/lib/squad";
 
 const ALIVE_STATES = new Set<RoomStateName>(["created", "waiting", "live", "active"]);
 const ENDED_STATES = new Set<RoomStateName>(["ended", "grace"]);
@@ -195,6 +196,13 @@ export default function Home() {
     queryKey: ["my-rooms"],
     queryFn: listMyRooms,
     staleTime: 10_000,
+  });
+  const hasSquadRoom = rooms.some((r) => r.room_kind === "squad");
+  const { data: squadBeta } = useQuery({
+    queryKey: ["squad-beta"],
+    queryFn: getSquadBeta,
+    staleTime: 60_000,
+    enabled: !roomsLoading && !hasSquadRoom,
   });
 
   // Per-room invite-card fetches — gives us the partner info the
@@ -451,7 +459,13 @@ export default function Home() {
         </div>
       </header>
 
-      <main ref={mainRef} className="relative z-10 mx-auto min-h-screen max-w-6xl px-4 pt-20 pb-28 lg:px-6 lg:pb-16">
+      <main
+        ref={mainRef}
+        className={cn(
+          "relative z-10 mx-auto min-h-screen max-w-6xl px-4 pt-20 pb-28 lg:px-6 lg:pb-16",
+          tab === "profile" && "pt-[4.25rem] pb-20 lg:pb-10",
+        )}
+      >
         {tab === "rooms" && (
           <div className="animate-fade-in space-y-4">
             {/* Title, and the two ways to start something. "New room" is a
@@ -545,7 +559,20 @@ export default function Home() {
                 <RoomsSkeletonList />
               ) : listRooms.length === 0 ? (
                 continueRoom ? null : (
-                  <RoomsEmptyState query={q} />
+                  <RoomsEmptyState
+                    query={q}
+                    squadEmpty={
+                      hasSquadRoom
+                        ? undefined
+                        : squadBeta?.mode === "live"
+                          ? "live"
+                          : squadBeta?.status === "granted"
+                            ? "beta"
+                            : squadBeta
+                              ? "request"
+                              : undefined
+                    }
+                  />
                 )
               ) : (
                 <>
@@ -1189,11 +1216,51 @@ function RoomsSkeletonList() {
   );
 }
 
-function RoomsEmptyState({ query }: { query: string }) {
+function RoomsEmptyState({
+  query,
+  squadEmpty,
+}: {
+  query: string;
+  /** request: beta, not in yet. beta: granted, no room yet. live: anyone can open one. */
+  squadEmpty?: "request" | "beta" | "live";
+}) {
   if (query) {
     return (
       <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center">
         <p className="text-sm text-muted-foreground">No matches.</p>
+      </div>
+    );
+  }
+  if (squadEmpty) {
+    const live = squadEmpty === "live";
+    const request = squadEmpty === "request";
+    return (
+      <div className="flex flex-col items-center justify-center space-y-5 rounded-[2rem] border border-dashed border-border px-8 py-16 text-center">
+        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary/25 via-primary/10 to-transparent ring-1 ring-primary/25">
+          <UserPlus className="h-9 w-9 text-primary/75" strokeWidth={1.25} />
+        </div>
+        <div className="max-w-sm space-y-2">
+          <p className="font-serif text-xl italic text-cream">
+            {live ? "Open a squad room" : request ? "Request a squad room" : "Enter your squad room"}
+          </p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {live
+              ? "Pick seats, name it if you like, then buy nights when you want to start."
+              : request
+                ? "Squad is in beta. Tell us about your group and we'll let you in."
+                : "You're in the Squad beta. Tap below to enter — we use the group size from your request."}
+          </p>
+        </div>
+        <Link
+          to={request ? "/squad" : "/squad/new"}
+          className="btn-primary focus-ring inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+        >
+          {live ? "Open a room" : request ? "Request access" : "Enter room"}
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+        <p className="max-w-xs text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+          Joining a friend&apos;s squad? Use the key beside New room
+        </p>
       </div>
     );
   }
@@ -1231,23 +1298,23 @@ function ProfilePane({
 }) {
   return (
     <div className="animate-float-up">
-      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+      <div className="grid gap-3 lg:grid-cols-12">
         {/* Identity strip — full width */}
-        <div className="editorial-card p-5 lg:col-span-12 lg:flex lg:items-center lg:gap-6 lg:p-6">
-          <div className="flex min-w-0 flex-1 items-center gap-4">
+        <div className="editorial-card p-4 lg:col-span-12 lg:flex lg:items-center lg:gap-5">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <UserAvatarImg
               src={me?.photo_url}
               alt=""
-              className="h-16 w-16 shrink-0 rounded-full border-2 border-rosegold/20 object-cover"
+              className="h-12 w-12 shrink-0 rounded-full border-2 border-rosegold/20 object-cover sm:h-14 sm:w-14"
               fallback={
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-rosegold/20 bg-gradient-to-br from-rosegold/30 to-romantic/30 font-serif text-2xl text-cream">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-rosegold/20 bg-gradient-to-br from-rosegold/30 to-romantic/30 font-serif text-xl text-cream sm:h-14 sm:w-14 sm:text-2xl">
                   {initial}
                 </div>
               }
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate text-lg font-medium text-cream lg:text-xl">
+                <p className="truncate text-base font-medium text-cream sm:text-lg">
                   {me?.display_name || me?.email?.split("@")[0]}
                 </p>
                 {entitlement && (
@@ -1259,11 +1326,11 @@ function ProfilePane({
               <p className="truncate text-xs text-muted-foreground lg:text-sm">{me?.email}</p>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2 lg:mt-0 lg:shrink-0">
+          <div className="mt-3 flex flex-wrap gap-2 lg:mt-0 lg:shrink-0">
             <button
               type="button"
               onClick={onSettings}
-              className="focus-ring inline-flex items-center gap-2 rounded-full border border-hairline bg-secondary/60 px-4 py-2.5 text-sm text-cream transition hover:bg-white/[0.06]"
+              className="focus-ring inline-flex items-center gap-2 rounded-full border border-hairline bg-secondary/60 px-3.5 py-2 text-sm text-cream transition hover:bg-white/[0.06]"
             >
               <User className="h-4 w-4 text-muted-foreground" />
               Manage profile
@@ -1271,7 +1338,7 @@ function ProfilePane({
             <button
               type="button"
               onClick={onSignOut}
-              className="focus-ring inline-flex items-center gap-2 rounded-full border border-hairline bg-secondary/60 px-4 py-2.5 text-sm text-cream transition hover:bg-white/[0.06]"
+              className="focus-ring inline-flex items-center gap-2 rounded-full border border-hairline bg-secondary/60 px-3.5 py-2 text-sm text-cream transition hover:bg-white/[0.06]"
             >
               <LogOut className="h-4 w-4 text-muted-foreground" />
               Sign out
@@ -1287,9 +1354,16 @@ function ProfilePane({
             loading={billingLoading}
           />
         </div>
-        <div className="lg:col-span-12">
-          <PurchaseHistory />
-        </div>
+        <details className="lg:col-span-12 group">
+          <summary className="focus-ring cursor-pointer list-none rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-2.5 text-center text-sm text-muted-foreground transition hover:bg-white/[0.04] [&::-webkit-details-marker]:hidden">
+            Purchase history
+            <span className="ml-1 text-primary group-open:hidden">· show</span>
+            <span className="ml-1 text-primary hidden group-open:inline">· hide</span>
+          </summary>
+          <div className="mt-3">
+            <PurchaseHistory />
+          </div>
+        </details>
       </div>
     </div>
   );
