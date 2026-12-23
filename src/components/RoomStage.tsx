@@ -1,3 +1,4 @@
+import { tx, txMark, useLang } from "@/i18n/tx";
 import {
   useCallback,
   useEffect,
@@ -124,6 +125,7 @@ import {
   type FridgeNote,
   type VisionBoardItem,
 } from "@/lib/roomWalls";
+import { partnerLine } from "@/lib/partnerLine";
 import { cn } from "@/lib/utils";
 
 /** Two-level launcher categories — mirrors the mobile activity menu.
@@ -132,18 +134,18 @@ import { cn } from "@/lib/utils";
 const CATEGORIES: { id: string; label: string; icon: LucideIcon; itemIds: string[] }[] = [
   {
     id: "room",
-    label: "Room",
+    label: txMark("Room"),
     icon: DoorOpen,
     itemIds: ["vision_board", "fridge_notes", "bookshelf", "room_details"],
   },
   {
     id: "games",
-    label: "Games",
+    label: txMark("Games"),
     icon: Gamepad2,
     itemIds: ["questions", "this_or_that", "the_36", "2_truths", "truth_or_dare", "one_has_to_go", "pick_a_door", "rank_it", "guacamole", ...SQUAD_GAME_IDS],
   },
-  { id: "watch", label: "Watch", icon: PlayCircle, itemIds: ["watch"] },
-  { id: "music", label: "Music", icon: Headphones, itemIds: ["dj"] },
+  { id: "watch", label: txMark("Watch"), icon: PlayCircle, itemIds: ["watch"] },
+  { id: "music", label: txMark("Music"), icon: Headphones, itemIds: ["dj"] },
 ];
 
 /** Games made for two. A squad room doesn't offer them: "5 picks left
@@ -153,22 +155,22 @@ const DATE_GAME_IDS = new Set(["questions", "this_or_that", "the_36", "2_truths"
 /** Partner-action → notifier copy + which stage item to open. Maps the raw
  *  activity_id (as broadcast) to a friendly line and the stage target. */
 const NOTIF: Record<string, { verb: string; target: string }> = {
-  dj: { verb: "played a song", target: "dj" },
-  watch: { verb: "started a video", target: "watch" },
-  vision_board: { verb: "added a dream", target: "vision_board" },
-  pinned_note: { verb: "left a note", target: "fridge_notes" },
-  bookshelf: { verb: "added to the shelf", target: "bookshelf" },
+  dj: { verb: txMark("played a song"), target: "dj" },
+  watch: { verb: txMark("started a video"), target: "watch" },
+  vision_board: { verb: txMark("added a dream"), target: "vision_board" },
+  pinned_note: { verb: txMark("left a note"), target: "fridge_notes" },
+  bookshelf: { verb: txMark("added to the shelf"), target: "bookshelf" },
   // Bookshelf persists under the legacy activity_id "fridge".
-  fridge: { verb: "added to the shelf", target: "bookshelf" },
-  questions: { verb: "is playing Questions", target: "questions" },
-  this_or_that: { verb: "is playing This or That", target: "this_or_that" },
-  guacamole: { verb: "fired up Guacamole Panic", target: "guacamole" },
-  the_36: { verb: "is playing The 36", target: "the_36" },
-  "2_truths": { verb: "is playing Two Truths", target: "2_truths" },
-  truth_or_dare: { verb: "is playing Truth or Dare", target: "truth_or_dare" },
-  one_has_to_go: { verb: "is playing One Has To Go", target: "one_has_to_go" },
-  pick_a_door: { verb: "is playing Pick a Door", target: "pick_a_door" },
-  rank_it: { verb: "is playing Rank It", target: "rank_it" },
+  fridge: { verb: txMark("added to the shelf"), target: "bookshelf" },
+  questions: { verb: txMark("is playing Questions"), target: "questions" },
+  this_or_that: { verb: txMark("is playing This or That"), target: "this_or_that" },
+  guacamole: { verb: txMark("fired up Guacamole Panic"), target: "guacamole" },
+  the_36: { verb: txMark("is playing The 36"), target: "the_36" },
+  "2_truths": { verb: txMark("is playing Two Truths"), target: "2_truths" },
+  truth_or_dare: { verb: txMark("is playing Truth or Dare"), target: "truth_or_dare" },
+  one_has_to_go: { verb: txMark("is playing One Has To Go"), target: "one_has_to_go" },
+  pick_a_door: { verb: txMark("is playing Pick a Door"), target: "pick_a_door" },
+  rank_it: { verb: txMark("is playing Rank It"), target: "rank_it" },
 };
 /** Chatty sync events that shouldn't pop a notification. */
 const NOTIF_NOISY = new Set(["tick", "seek", "cursor", "typing", "presence", "pause", "sync", "sync_request"]);
@@ -204,26 +206,29 @@ const ITEM_ICONS: Record<string, LucideIcon> = {
 
 /** One-line taglines for the drilled-in list rows — mirror the mobile menu. */
 const ITEM_TAGLINES: Record<string, string> = {
-  vision_board: "The life you're building.",
-  fridge_notes: "Sticky notes for you two.",
-  bookshelf: "Books, links, things to watch.",
-  questions: "Draft topics. The night escalates.",
-  this_or_that: "Pick fast. Call theirs.",
-  the_36: "The 36 questions, without the homework.",
-  "2_truths": "Press one. Stake your call.",
-  truth_or_dare: "They deal. You deliver. Warm to Bare.",
-  one_has_to_go: "Cut one. Guess theirs. Defend it.",
-  pick_a_door: "Choose blind. Answer what's behind it.",
-  rank_it: "Order five things. Compare priorities.",
-  guacamole: "Fast fingers, hidden bowls, loud sabotage.",
-  ...Object.fromEntries(
-    SQUAD_GAME_IDS.map((g) => [g, `${SQUAD_GAMES[g].mood}. ${SQUAD_GAMES[g].line} ${SQUAD_GAMES[g].min}+ players.`]),
-  ),
-  watch: "Sync up something to watch.",
-  dj: "Take turns picking the soundtrack.",
-  chat: "Side chat while you play.",
-  room_details: "Invite, theme & background.",
+  vision_board: txMark("The life you're building."),
+  fridge_notes: txMark("Sticky notes for you two."),
+  bookshelf: txMark("Books, links, things to watch."),
+  questions: txMark("Draft topics. The night escalates."),
+  this_or_that: txMark("Pick fast. Call theirs."),
+  the_36: txMark("The 36 questions, without the homework."),
+  "2_truths": txMark("Press one. Stake your call."),
+  truth_or_dare: txMark("They deal. You deliver. Warm to Bare."),
+  one_has_to_go: txMark("Cut one. Guess theirs. Defend it."),
+  pick_a_door: txMark("Choose blind. Answer what's behind it."),
+  rank_it: txMark("Order five things. Compare priorities."),
+  guacamole: txMark("Fast fingers, hidden bowls, loud sabotage."),
+  watch: txMark("Sync up something to watch."),
+  dj: txMark("Take turns picking the soundtrack."),
+  chat: txMark("Side chat while you play."),
+  room_details: txMark("Invite, theme & background."),
 };
+
+function itemTagline(id: string): string | undefined {
+  const squad = SQUAD_GAMES[id as keyof typeof SQUAD_GAMES];
+  if (!squad) return tx(ITEM_TAGLINES[id]);
+  return tx("{{mood}}. {{line}} {{min}}+ players.", { mood: tx(squad.mood), line: tx(squad.line), min: squad.min });
+}
 
 export type StageItem = {
   id: string;
@@ -270,6 +275,8 @@ const FS_BOTTOM_PAD = 88;
 // bubble) lives in lib/callLayout so the top-bar switcher shares it.
 /** Default size is the biggest; drag-resize shrinks down to 2/3 of it. */
 const MIN_SCALE = 2 / 3;
+/** A call that couldn't start: one line and a button, clear of the cards. */
+const TROUBLE = { w: 188, h: 92 };
 type Corner = "nw" | "ne" | "sw" | "se";
 
 /** True on phone-width / touch viewports — drives the compact call layout. */
@@ -302,7 +309,7 @@ export function RoomStage({
   items,
   renderContent,
   partnerStatus,
-  partnerName = "Your partner",
+  partnerName = tx("Your partner"),
   partnerPhotoUrl = null,
   partnerInRoom = false,
   partnerInCall = false,
@@ -334,6 +341,7 @@ export function RoomStage({
   /** Squad: names of the others here right now (for the top bar). */
   squadNames?: string[];
 }) {
+  useLang();
   // The lobby is the neutral default: nothing preloaded, nothing presumed.
   const fallback =
     items.find((i) => i.id === "lobby")?.id ?? items.find((i) => i.isWall)?.id ?? items[0]?.id ?? "";
@@ -467,7 +475,7 @@ export function RoomStage({
       items.find((i) => i.id === fresh.activityId)?.title ?? fresh.activityId;
     setNotif({
       id: Date.now(),
-      text: `${who} is in ${what} — join in`,
+      text: tx("{{who}} is in {{what}} — join in", { who, what }),
       target: fresh.activityId,
     });
     window.clearTimeout(notifTimer.current);
@@ -639,7 +647,7 @@ export function RoomStage({
         if (d.from === room.senderId) return; // don't notify my own change
         const label = backgroundMoodLabel(d.background_id ?? null);
         const who = d.by?.trim() || partnerName;
-        setNotif({ id: Date.now(), text: `${who} set the room to ${label}`, target: "room_details" });
+        setNotif({ id: Date.now(), text: tx("{{who}} set the room to {{label}}", { who, label }), target: "room_details" });
         window.clearTimeout(notifTimer.current);
         notifTimer.current = window.setTimeout(() => setNotif(null), 3400);
         return;
@@ -666,7 +674,7 @@ export function RoomStage({
       }
       // Already viewing that activity — no need to nudge me to open it.
       if (meta.target === stagedRef.current) return;
-      setNotif({ id: Date.now(), text: `${partnerName} ${meta.verb}`, target: meta.target });
+      setNotif({ id: Date.now(), text: `${partnerName} ${tx(meta.verb)}`, target: meta.target });
       window.clearTimeout(notifTimer.current);
       notifTimer.current = window.setTimeout(() => setNotif(null), 3400);
     });
@@ -779,7 +787,11 @@ export function RoomStage({
       chooseOrientation(fn(portrait) ? "portrait" : "landscape"),
     [chooseOrientation, portrait],
   );
-  const [scale, setScale] = useState(1);
+  // A tablet has the freeform window but not the room for it at full size: it
+  // covered half the lobby. It opens at its smallest there.
+  const [scale, setScale] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia?.("(max-width: 1023px)").matches ? MIN_SCALE : 1,
+  );
   // Phones start as a small bubble; expand toggles a large (near-fullscreen)
   // call. Desktop keeps the large window and freeform corner-resize. Lazy
   // init off the viewport so desktop paints large immediately (no flicker).
@@ -827,12 +839,15 @@ export function RoomStage({
         : COMPACT_LANDSCAPE;
   const effScale = compact ? 1 : scale;
   const size = base;
-  const curW = Math.round(size.w * effScale);
-  const curH = Math.round(size.h * effScale);
+  // A small screen has no room to spare for a picture that isn't there.
+  const [callFailed, setCallFailed] = useState(false);
+  const troubleOnly = callFailed && !wide && !bubble && !fsOverlay;
+  const curW = troubleOnly ? TROUBLE.w : Math.round(size.w * effScale);
+  const curH = troubleOnly ? TROUBLE.h : Math.round(size.h * effScale);
   // The squad strip is a column of face bubbles, sized by its contents
   // rather than by `base` — so there is no w×h to keep it on screen with
   // until it has been measured. Measure it and the ordinary drag applies:
-  // the strip used to be pinned `right-3 top-3` while still advertising
+  // the strip used to be pinned `end-3 top-3` while still advertising
   // `cursor-grab` and firing `startDrag`, so a drag moved `pos` and the
   // style block then threw it away. A corner that holds the call has to be
   // movable, because the whole reason to put the call in a corner is to see
@@ -922,6 +937,8 @@ export function RoomStage({
   }, [staged, lastCatId, availCats]);
 
 
+  const stageBarRef = useRef<HTMLDivElement>(null);
+
   // ── Call PiP drag ──
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
@@ -946,12 +963,19 @@ export function RoomStage({
   );
   const dockTopRight = useCallback(
     (w: number) => ({
-      x: Math.max(EDGE, window.innerWidth - w - EDGE),
+      // An open activity keeps its help button in this corner; on a small
+      // screen the call sits beside it, not on it.
+      x: Math.max(EDGE, window.innerWidth - w - EDGE - (!wide && activityStaged && !overFullscreenVideo ? 48 : 0)),
       // The extra 8 clears the app header's shadow; over fullscreen
       // video there is no header to clear.
-      y: padTop + (overFullscreenVideo ? 0 : 8),
+      //
+      // Below `lg` the bar under the header holds the message button, right
+      // where this window used to land, so it starts under the bar.
+      y: overFullscreenVideo
+        ? padTop
+        : Math.max(padTop, wide ? 0 : (stageBarRef.current?.getBoundingClientRect().bottom ?? 0)) + 8,
     }),
-    [padTop, overFullscreenVideo],
+    [padTop, overFullscreenVideo, wide, activityStaged],
   );
   useEffect(() => {
     if (pos !== null || !callActive) return;
@@ -962,14 +986,17 @@ export function RoomStage({
 
   // Re-dock when the call changes mode (bubble ↔ open), so it can't be left
   // sitting over the controls it just grew past.
-  const prevBubble = useRef(bubble);
+  // Opening an activity moves the corner it docks to (the help button is
+  // there), so that counts as a change of shape on small screens.
+  const callShape = `${bubble ? "bubble" : troubleOnly ? "trouble" : "open"}${!wide && activityStaged ? "-staged" : ""}`;
+  const prevShape = useRef(callShape);
   useEffect(() => {
-    if (prevBubble.current === bubble) return;
-    prevBubble.current = bubble;
+    if (prevShape.current === callShape) return;
+    prevShape.current = callShape;
     if (!callActive) return;
     setPos(dockTopRight(boxW));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bubble, callActive]);
+  }, [callShape, callActive]);
 
   // Fullscreen is an exception, not a continuation: on the way in, park the
   // room position and start as a pair bubble top-right (clear of the film's
@@ -994,6 +1021,12 @@ export function RoomStage({
     setPos((p) => (p ? clamp(p.x, p.y, boxW, boxH) : p));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boxW, boxH]);
+  // And when the screen's does: turning a tablet left it half off the edge.
+  useEffect(() => {
+    const fit = () => setPos((p) => (p ? clamp(p.x, p.y, boxW, boxH) : p));
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [clamp, boxW, boxH]);
 
   // ── Call PiP ↔ Watch-fullscreen bridge ──
   // When Watch enters native fullscreen, the browser only paints the fullscreen
@@ -1286,7 +1319,6 @@ export function RoomStage({
 
   // The card is a fixed height — everything under the detached bar. The lobby
   // fills it by growing its own cards rather than by the card shrinking.
-  const stageBarRef = useRef<HTMLDivElement>(null);
   const [stageBarH, setStageBarH] = useState(0);
   useLayoutEffect(() => {
     const el = stageBarRef.current;
@@ -1333,36 +1365,25 @@ export function RoomStage({
         >
         {/* Call initiator — full-width on mobile; on desktop it sits in the
             stage header so the lobby card can use the full canvas. */}
-        {callActive && !splitCallLayout ? (
-          // Ringing is a status worth a strip; a connected call is not (the
-          // video says it). The strip leaves once they are in.
-          !partnerInCall && !squad ? (
-            <div className="perm-status-bar lg:hidden">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.7)]" />
-                <p className="truncate text-body text-cream/80">{`Ringing ${partnerName}…`}</p>
-              </div>
-            </div>
-          ) : null
-        ) : (
+        {callActive && !splitCallLayout ? null : (
           (() => {
             const title = partnerInCall
-              ? "Join the call"
+              ? tx("Join the call")
               : partnerInRoom
-                ? "Invite them to the call"
-                : "Start the call";
+                ? tx("Invite them to the call")
+                : tx("Start the call");
             const sub = squad && squadNames.length
               ? squadHereLine(squadNames)
               : partnerInCall
-              ? `${partnerName} is in the call`
+              ? tx("{{partnerName}} is in the call", { partnerName })
               : partnerInRoom
-                ? `${partnerName} is in the room`
-                : `${partnerName} isn't in yet`;
+                ? tx("{{partnerName}} is in the room", { partnerName })
+                : tx("{{partnerName}} isn't in yet", { partnerName });
             return (
               <button
                 type="button"
                 onClick={onCallIn}
-                className="group flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left text-cream backdrop-blur-md transition hover:border-primary/30 hover:bg-white/[0.07] active:scale-[0.99] lg:hidden"
+                className="group flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-start text-cream backdrop-blur-md transition hover:border-primary/30 hover:bg-white/[0.07] active:scale-[0.99] lg:hidden"
               >
                 {/* A phone, in green, always.
                     George: "we can use the phone call emoji instead of
@@ -1422,34 +1443,41 @@ export function RoomStage({
               {!squad && (() => {
                 // Starter's side: did my date follow me in?
                 const st = starterStatus(invite, staged, partnerPresent, nowTick, 45_000, openedAtRef.current);
-                if (!st) return null;
+                // Opening something they aren't in yet is the news; otherwise
+                // it is simply where they are.
+                const inviting = st === "inviting";
+                const near = partnerInRoom || partnerInCall;
                 return (
                   <span
                     data-testid="stage-partner-status"
                     className={cn(
-                      "hidden min-w-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-label sm:inline-flex",
-                      st === "together"
-                        ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200"
-                        : "border-white/[0.1] bg-white/[0.04] text-cream/60",
+                      "inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-label",
+                      near && !inviting
+                        ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-100"
+                        : "border-white/[0.1] bg-white/[0.04] text-cream/75",
                     )}
                   >
                     <span
                       className={cn(
                         "h-1.5 w-1.5 shrink-0 rounded-full",
-                        st === "together" ? "bg-emerald-400" : "bg-fill animate-pulse",
+                        inviting ? "bg-fill motion-safe:animate-pulse" : near ? "bg-emerald-400" : "bg-cream/40",
                       )}
                     />
                     <span className="truncate">
-                      {squad
-                        ? squadHereLine(squadNames)
-                        : st === "together"
-                          ? `${partnerName} is here`
-                          : `Inviting ${partnerName}…`}
+                      {inviting
+                        ? tx("Inviting {{partnerName}}…", { partnerName })
+                        : partnerLine({
+                            name: partnerName,
+                            inRoom: partnerInRoom,
+                            inCall: partnerInCall,
+                            // Side by side, the call's own header says it.
+                            calling: callActive && !splitCallLayout,
+                          })}
                     </span>
                   </span>
                 );
               })()}
-              <div className="ml-auto flex min-w-0 items-center gap-2">
+              <div className="ms-auto flex min-w-0 items-center gap-2">
                 {/* Chat sits with the call, not with the games: it is how you
                     reach someone while everything else carries on. Same pill
                     as the call so the two read as a pair — inverted, so you
@@ -1458,21 +1486,21 @@ export function RoomStage({
                   const unread = chatUnread > 0;
                   const title = unread
                     ? chatUnread === 1
-                      ? "1 new message"
-                      : `${chatUnread} new messages`
-                    : "Send a message";
+                      ? tx("1 new message")
+                      : tx("{{count}} new messages", { count: chatUnread })
+                    : tx("Send a message");
                   const sub = unread
-                    ? `From ${partnerName}`
+                    ? tx("From {{partnerName}}", { partnerName })
                     : partnerInRoom
-                      ? `${partnerName} is here`
-                      : "They'll see it when they arrive";
+                      ? tx("{{partnerName}} sees it right away", { partnerName })
+                      : tx("They'll see it when they arrive");
                   return (
                     <>
                       <button
                         type="button"
                         onClick={() => setChatOpen(true)}
                         className={cn(
-                          "group hidden max-w-md items-center gap-2.5 rounded-full border py-1.5 pl-1.5 pr-3 text-left text-cream transition lg:flex",
+                          "group hidden max-w-md items-center gap-2.5 rounded-full border py-1.5 ps-1.5 pe-3 text-start text-cream transition lg:flex",
                           unread
                             ? "border-primary/40 bg-primary/[0.10] hover:bg-primary/[0.16]"
                             : "border-white/10 bg-white/[0.04] hover:border-primary/30 hover:bg-white/[0.07]",
@@ -1499,15 +1527,15 @@ export function RoomStage({
                       <button
                         type="button"
                         onClick={() => setChatOpen(true)}
-                        aria-label={unread ? `Chat, ${chatUnread} unread` : "Chat"}
-                        title="Chat"
+                        aria-label={unread ? tx("Chat, {{chatUnread}} unread", { chatUnread }) : tx("Chat")}
+                        title={tx("Chat")}
                         className="focus-ring relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-primary/15 text-primary transition hover:bg-primary/25 lg:hidden"
                       >
                         <MessageCircle className="h-4 w-4" />
                         {unread && (
                           <span
                             data-testid="unread-badge"
-                            className="absolute -right-0.5 -top-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border border-[#141019] bg-rose-500 px-1 text-[9px] font-bold text-white shadow-[0_0_12px_rgba(244,63,94,0.55)]"
+                            className="absolute -end-0.5 -top-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border border-card bg-rose-500 px-1 text-[9px] font-bold text-white shadow-[0_0_12px_rgba(244,63,94,0.55)]"
                           >
                             {chatUnread > 99 ? "99+" : chatUnread}
                           </span>
@@ -1516,38 +1544,25 @@ export function RoomStage({
                     </>
                   );
                 })()}
-                {callActive && !splitCallLayout && squad ? null : callActive && !splitCallLayout ? (
-                  // Squads: the chip on the left already says who's here.
-                  <div className="hidden min-w-0 items-center gap-2 lg:flex">
-                    <span
-                      className={cn(
-                        "h-2 w-2 shrink-0 rounded-full",
-                        partnerInCall
-                          ? "bg-fill shadow-[0_0_10px_hsl(var(--primary)/0.65)]"
-                          : "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.7)] animate-pulse",
-                      )}
-                    />
-                    <p className="truncate text-label text-cream/80">
-                      {squad ? squadHereLine(squadNames) : partnerInCall ? `With ${partnerName}` : `Ringing ${partnerName}…`}
-                    </p>
-                  </div>
-                ) : !callActive ? (
+                {!callActive ? (
                   (() => {
                     const title = partnerInCall
-                      ? "Join the call"
+                      ? tx("Join the call")
                       : partnerInRoom
-                        ? "Invite them to the call"
-                        : "Start the call";
-                    const sub = partnerInCall
-                      ? `${partnerName} is in the call`
+                        ? tx("Invite them to the call")
+                        : tx("Start the call");
+                    const sub = squad && squadNames.length
+                      ? squadHereLine(squadNames)
+                      : partnerInCall
+                      ? tx("{{partnerName}} is in the call", { partnerName })
                       : partnerInRoom
-                        ? `${partnerName} is in the room`
-                        : `${partnerName} isn't in yet`;
+                        ? tx("{{partnerName}} is in the room", { partnerName })
+                        : tx("{{partnerName}} isn't in yet", { partnerName });
                     return (
                       <button
                         type="button"
                         onClick={onCallIn}
-                        className="group hidden max-w-md items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pl-1.5 pr-3 text-left text-cream transition hover:border-primary/30 hover:bg-white/[0.07] lg:flex"
+                        className="group hidden max-w-md items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1.5 ps-1.5 pe-3 text-start text-cream transition hover:border-primary/30 hover:bg-white/[0.07] lg:flex"
                       >
                         {/* Green, and a phone — see the note on the
                             narrow-screen CTA above. */}
@@ -1588,19 +1603,19 @@ export function RoomStage({
                 everything: back and the name on the left, help on the right. */}
             {staged !== "lobby" && !introOpen && (
               <>
-                <div className="absolute left-3 top-3 z-30 flex animate-in items-center gap-2 fade-in slide-in-from-left-3 duration-300">
+                <div className="absolute start-3 top-3 z-30 flex animate-in items-center gap-2 fade-in slide-in-from-left-3 duration-300">
                   <button
                     type="button"
                     onClick={() => commitStage("lobby")}
-                    aria-label="Back to the lobby"
-                    title="Back"
+                    aria-label={tx("Back to the lobby")}
+                    title={tx("Back")}
                     className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.14] bg-black/35 text-ondark/80 backdrop-blur-md transition hover:bg-black/55 hover:text-ondark"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
                   {stagedItem && (
                     <span className="truncate text-label font-medium text-cream/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
-                      {stagedItem.title}
+                      {tx(stagedItem.title)}
                     </span>
                   )}
                   {table && (
@@ -1617,10 +1632,10 @@ export function RoomStage({
                   <button
                     type="button"
                     onClick={() => setHelpOpen(true)}
-                    aria-label="How this works"
-                    title="How this works"
+                    aria-label={tx("How this works")}
+                    title={tx("How this works")}
                     className={cn(
-                      "focus-ring absolute right-3 top-3 z-30 flex h-8 w-8 animate-in items-center justify-center rounded-full border border-white/[0.14] bg-black/35 text-ondark/80 backdrop-blur-md transition fade-in slide-in-from-right-3 duration-300 hover:bg-black/55 hover:text-ondark",
+                      "focus-ring absolute end-3 top-3 z-30 flex h-8 w-8 animate-in items-center justify-center rounded-full border border-white/[0.14] bg-black/35 text-ondark/80 backdrop-blur-md transition fade-in slide-in-from-right-3 duration-300 hover:bg-black/55 hover:text-ondark",
                       helpPulse && "dr-help-pulse",
                     )}
                   >
@@ -1754,10 +1769,10 @@ export function RoomStage({
             <section className="perm-wall-frame flex min-h-0 flex-1 flex-col overflow-hidden !p-0">
               <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.06] px-3 py-2 sm:px-4">
                 <Video className="h-3.5 w-3.5 text-primary" aria-hidden />
-                <span className="text-label font-medium uppercase tracking-[0.16em] text-cream/80">
-                  Call
+                <span className="text-label font-medium text-cream/80">
+                  {tx("Call")}
                 </span>
-                <div className="ml-auto flex min-w-0 items-center gap-2">
+                <div className="ms-auto flex min-w-0 items-center gap-2">
                   <span
                     className={cn(
                       "h-2 w-2 shrink-0 rounded-full",
@@ -1767,7 +1782,9 @@ export function RoomStage({
                     )}
                   />
                   <p className="truncate text-label text-cream/80">
-                    {squad ? squadHereLine(squadNames) : partnerInCall ? `With ${partnerName}` : `Ringing ${partnerName}…`}
+                    {squad
+                      ? squadHereLine(squadNames)
+                      : partnerLine({ name: partnerName, inRoom: partnerInRoom, inCall: partnerInCall, calling: true })}
                   </p>
                 </div>
               </div>
@@ -1814,18 +1831,18 @@ export function RoomStage({
                   <button
                     type="button"
                     onClick={() => setCatId(null)}
-                    className="mb-2.5 -ml-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-label font-semibold uppercase tracking-[0.16em] text-muted-foreground transition hover:text-cream"
+                    className="mb-2.5 -ms-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-label font-semibold text-muted-foreground transition hover:text-cream"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
-                    {activeCat.label}
+                    {tx(activeCat.label)}
                   </button>
                   <div className="flex max-h-[min(28rem,56vh)] flex-col gap-2.5 overflow-y-auto">
                     {activeCat.items.map((it) => (
                       <MenuListRow
                         key={it.id}
                         Icon={ITEM_ICONS[it.id] ?? LayoutGrid}
-                        label={it.title}
-                        tagline={ITEM_TAGLINES[it.id]}
+                        label={tx(it.title)}
+                        tagline={itemTagline(it.id)}
                         active={staged === it.id}
                         onClick={() => pickItem(it.id)}
                       />
@@ -1854,7 +1871,7 @@ export function RoomStage({
                             party={party}
                             Icon={ITEM_ICONS[party.activityId] ?? home?.icon ?? LayoutGrid}
                             label={
-                              items.find((i) => i.id === party.activityId)?.title ??
+                              tx(items.find((i) => i.id === party.activityId)?.title) ??
                               party.activityId
                             }
                             amIn={amIn(room.presence, party.activityId, room.senderId, openHere)}
@@ -1873,7 +1890,7 @@ export function RoomStage({
                     <MenuTile
                       key={c.id}
                       Icon={c.icon}
-                      label={c.label}
+                      label={tx(c.label)}
                       active={c.items.some((i) => i.id === staged)}
                       badge={c.items.length > 1 ? c.items.length : undefined}
                       onClick={() => pickCategory(c)}
@@ -1882,7 +1899,7 @@ export function RoomStage({
                   {chaperon?.enabled && (
                     <MenuTile
                       Icon={ShieldCheck}
-                      label="Chaperon"
+                      label={tx("Chaperon")}
                       active={chaperon.active}
                       onClick={() => {
                         setMenuOpen(false);
@@ -1932,8 +1949,8 @@ export function RoomStage({
                         looking away. */}
                     {somethingOn && (
                       <span
-                        aria-label="Something is going on"
-                        className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary motion-safe:animate-pulse"
+                        aria-label={tx("Something is going on")}
+                        className="absolute -end-1 -top-1 h-2 w-2 rounded-full bg-primary motion-safe:animate-pulse"
                       />
                     )}
                   </span>
@@ -1942,7 +1959,7 @@ export function RoomStage({
                   key={showNotif ? notif.id : menuOpen ? "close" : "activities"}
                   className="animate-fade-in truncate"
                 >
-                  {showNotif ? notif.text : menuOpen ? "Close" : "Activities"}
+                  {showNotif ? tx(notif.text) : menuOpen ? tx("Close") : tx("Activities")}
                 </span>
               </button>
 );
@@ -1955,23 +1972,23 @@ export function RoomStage({
                     speaker, camera), like a date call. The bar sits outside
                     the call, so the call is handed in for the pickers. */}
                 <RoomContext.Provider value={squadBar.room}>
-                  <div className={cn("pointer-events-auto flex h-11 shrink-0 items-center rounded-full border pl-1 shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl transition", squadBar.mic ? "border-white/10 bg-card/85 text-cream" : "border-rose-400/50 bg-rose-500/20 text-rose-200")}>
+                  <div className={cn("pointer-events-auto flex h-11 shrink-0 items-center rounded-full border ps-1 shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl transition", squadBar.mic ? "border-white/10 bg-card/85 text-cream" : "border-rose-400/50 bg-rose-500/20 text-rose-200")}>
                     <MicDropup triggerClassName={squadCaret} iconClassName="h-4 w-4" />
                     <button
                       type="button"
                       onClick={squadBar.toggleMic}
-                      aria-label={squadBar.mic ? "Mute" : "Unmute"}
+                      aria-label={squadBar.mic ? tx("Mute") : tx("Unmute")}
                       className="focus-ring flex h-11 w-10 items-center justify-center rounded-full"
                     >
                       {squadBar.mic ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
                     </button>
                   </div>
-                  <div className={cn("pointer-events-auto flex h-11 shrink-0 items-center rounded-full border pl-1 shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl transition", squadBar.cam ? "border-white/10 bg-card/85 text-cream" : "border-rose-400/50 bg-rose-500/20 text-rose-200")}>
+                  <div className={cn("pointer-events-auto flex h-11 shrink-0 items-center rounded-full border ps-1 shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl transition", squadBar.cam ? "border-white/10 bg-card/85 text-cream" : "border-rose-400/50 bg-rose-500/20 text-rose-200")}>
                     <CameraDropup triggerClassName={squadCaret} iconClassName="h-4 w-4" />
                     <button
                       type="button"
                       onClick={squadBar.toggleCam}
-                      aria-label={squadBar.cam ? "Turn camera off" : "Turn camera on"}
+                      aria-label={squadBar.cam ? tx("Turn camera off") : tx("Turn camera on")}
                       className="focus-ring flex h-11 w-10 items-center justify-center rounded-full"
                     >
                       {squadBar.cam ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
@@ -1989,12 +2006,12 @@ export function RoomStage({
                 <button
                   type="button"
                   onClick={() => setChatOpen(true)}
-                  aria-label={chatUnread ? `Chat, ${chatUnread} unread` : "Chat"}
+                  aria-label={chatUnread ? tx("Chat, {{chatUnread}} unread", { chatUnread }) : tx("Chat")}
                   className={cn("focus-ring pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl transition", "relative border-white/10 bg-card/85 text-primary", squadGuest && "!hidden")}
                 >
                   <MessageCircle className="h-5 w-5" />
                   {chatUnread > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
+                    <span className="absolute -end-0.5 -top-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
                       {chatUnread > 99 ? "99+" : chatUnread}
                     </span>
                   )}
@@ -2002,7 +2019,7 @@ export function RoomStage({
                 <button
                   type="button"
                   onClick={onLeaveCall}
-                  aria-label="Leave the call"
+                  aria-label={tx("Leave the call")}
                   className={cn("focus-ring pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl transition", "border-rose-500/40 bg-rose-700/85 text-white")}
                 >
                   <PhoneOff className="h-5 w-5" />
@@ -2051,7 +2068,7 @@ export function RoomStage({
           playing. */}
       {staged && stageHostRef.current &&
         createPortal(
-          <ActivityBoundary label={stagedItem?.title} resetKey={staged}>
+          <ActivityBoundary label={tx(stagedItem?.title)} resetKey={staged}>
             {renderContent(staged, commitStage)}
           </ActivityBoundary>,
           stageHostRef.current,
@@ -2063,8 +2080,8 @@ export function RoomStage({
           partnerName={callNotice}
           partnerPhotoUrl={squad ? null : partnerPhotoUrl}
           activityId="call"
-          activityTitle="the call"
-          headline={`${callNotice} is in the call`}
+          activityTitle={tx("the call")}
+          headline={tx("{{callNotice}} is in the call", { callNotice })}
           onJoin={() => {
             setCallNotice(null);
             onCallIn();
@@ -2163,7 +2180,7 @@ export function RoomStage({
               floatingCall && !pairBubble && (bubble ? "rounded-full" : "rounded-xl"),
             )}
             onPointerDown={floatingCall ? startDrag : undefined}
-            title={pairBubble ? (fsOverlay ? "Tap for a bigger view" : "Tap to open the call") : undefined}
+            title={pairBubble ? (fsOverlay ? tx("Tap for a bigger view") : tx("Tap to open the call")) : undefined}
             onClick={() => {
               // A tap (not a drag) on the bubble opens the call properly.
               if (!bubble || draggedRef.current) return;
@@ -2192,6 +2209,7 @@ export function RoomStage({
               collapsed={bubble}
               pair={pairBubble}
               onLeave={onLeaveCall}
+              onTrouble={setCallFailed}
               // Pane → bubble (the shrink button RoomVideo has had all along).
               // No expand control: the layout switcher in the top bar is where
               // the call's size is chosen, and a second, differently-shaped
@@ -2216,22 +2234,22 @@ export function RoomStage({
               }
             />
           </div>
-          {floatingCall && bubble && !pairBubble && (
+          {floatingCall && bubble && !pairBubble && !callFailed && (
             <span
-              className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-label font-semibold uppercase tracking-[0.14em] text-cream/80 drop-shadow"
+              className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-label font-semibold text-cream/80 drop-shadow"
               aria-hidden
             >
-              tap
+              {tx("Tap")}
             </span>
           )}
-          {floatingCall && !bubble && !wide && (
+          {floatingCall && !bubble && !wide && !troubleOnly && (
           <button
             type="button"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => setPortrait((v) => !v)}
-            aria-label={portrait ? "Switch to landscape" : "Switch to portrait"}
-            title={portrait ? "Switch to landscape" : "Switch to portrait"}
-            className="absolute right-2 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-ondark opacity-0 backdrop-blur transition duration-200 hover:bg-black/70 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+            aria-label={portrait ? tx("Switch to landscape") : tx("Switch to portrait")}
+            title={portrait ? tx("Switch to landscape") : tx("Switch to portrait")}
+            className="absolute end-2 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-ondark opacity-0 backdrop-blur transition duration-200 hover:bg-black/70 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
           >
             <RotateCw className="h-3.5 w-3.5" />
           </button>
@@ -2247,10 +2265,10 @@ export function RoomStage({
                 onPointerDown={startResize(corner)}
                 className={cn(
                   "absolute z-10 h-5 w-5",
-                  corner === "nw" && "left-0 top-0 cursor-nwse-resize",
-                  corner === "ne" && "right-0 top-0 cursor-nesw-resize",
-                  corner === "sw" && "bottom-0 left-0 cursor-nesw-resize",
-                  corner === "se" && "bottom-0 right-0 cursor-nwse-resize",
+                  corner === "nw" && "start-0 top-0 cursor-nwse-resize",
+                  corner === "ne" && "end-0 top-0 cursor-nesw-resize",
+                  corner === "sw" && "bottom-0 start-0 cursor-nesw-resize",
+                  corner === "se" && "bottom-0 end-0 cursor-nwse-resize",
                 )}
               />
             ))}
@@ -2266,7 +2284,7 @@ export function RoomStage({
             dismissIntro();
             goBack();
           }}
-          backLabel={backLabel === "Lobby" ? "Back to lobby" : `Back to ${backLabel}`}
+          backLabel={backLabel === "Lobby" ? tx("Back to lobby") : tx("Back to {{backLabel}}", { backLabel })}
         />
       )}
       {helpOpen && staged && !introOpen && (
@@ -2292,12 +2310,12 @@ export function RoomStage({
             {linkDown ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                Reconnecting to the room…
+                {tx("Reconnecting to the room…")}
               </>
             ) : (
               <>
                 <Check className="h-3.5 w-3.5" aria-hidden />
-                Back on — caught up
+                {tx("Back on — caught up")}
               </>
             )}
           </div>,
@@ -2365,10 +2383,10 @@ function MenuTile({
           <span
             data-testid={badgeTone === "alert" ? "unread-badge" : undefined}
             className={cn(
-              "absolute -right-1 -top-1 z-[2] flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-1 text-label font-bold shadow-md",
+              "absolute -end-1 -top-1 z-[2] flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-1 text-label font-bold shadow-md",
               badgeTone === "alert"
-                ? "border-[#141019] bg-rose-500 text-white shadow-[0_0_12px_rgba(244,63,94,0.55)] animate-in zoom-in-50 duration-200"
-                : "border-white/20 bg-[#141019] text-primary",
+                ? "border-card bg-rose-500 text-white shadow-[0_0_12px_rgba(244,63,94,0.55)] animate-in zoom-in-50 duration-200"
+                : "border-white/20 bg-card text-primary",
             )}
           >
             {badge > 99 ? "99+" : badge}
@@ -2408,7 +2426,7 @@ function MenuListRow({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition",
+        "flex items-center gap-3.5 rounded-2xl border p-3.5 text-start transition",
         active
           ? "border-primary/30 bg-primary/[0.07]"
           : "border-primary/[0.09] bg-primary/[0.02] hover:bg-primary/[0.05]",
@@ -2455,6 +2473,7 @@ function PinnedNoteCard({
   note: FridgeNote;
   index: number;
 }) {
+  useLang();
   const key = `dr:pinnote:${roomId}:${note.id}`;
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
     try {
@@ -2527,7 +2546,7 @@ function PinnedNoteCard({
         <span className="fridge-sticky-lines" aria-hidden />
         <p className="fridge-sticky-text">{note.text}</p>
         <div className="fridge-sticky-meta">
-          <span className="truncate">{note.pinned_by_name || "Someone"}</span>
+          <span className="truncate">{note.pinned_by_name || tx("Someone")}</span>
         </div>
       </div>
     </div>

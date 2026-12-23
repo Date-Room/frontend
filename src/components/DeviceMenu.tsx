@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -46,6 +47,7 @@ function DeviceSection({
   label: string;
   Icon: LucideIcon;
 }) {
+  useLang();
   // Permission is already granted in-call, so we don't re-request here.
   const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({
     kind: kind as MediaDeviceKind,
@@ -57,7 +59,7 @@ function DeviceSection({
       await setActiveMediaDevice(id);
       saveDevicePreference(kind, id === "default" ? null : id);
     } catch {
-      toast.error(`Couldn't switch ${deviceKindNoun(kind).toLowerCase()}.`);
+      toast.error(tx("Couldn't switch {{toLowerCase}}.", { toLowerCase: deviceKindNoun(kind).toLowerCase() }));
     }
   }
 
@@ -67,7 +69,7 @@ function DeviceSection({
 
   return (
     <section className="space-y-2">
-      <header className="flex items-center gap-2 px-1 text-label font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+      <header className="flex items-center gap-2 px-1 text-label font-semibold text-muted-foreground">
         <Icon className="h-3.5 w-3.5" aria-hidden />
         <span className="flex-1">{label}</span>
         {isMic && <LocalMicLevelMeter className="text-primary" />}
@@ -78,7 +80,7 @@ function DeviceSection({
       <ul className="space-y-1.5">
         <DeviceRow
           active={isDefaultActive}
-          label="System default"
+          label={tx("System default")}
           onClick={() => void pick("default")}
         />
         {devices.map((d, i) => (
@@ -109,7 +111,7 @@ function DeviceRow({
         type="button"
         onClick={onClick}
         className={cn(
-          "flex w-full items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-body transition",
+          "flex w-full items-center gap-2.5 rounded-xl border px-3.5 py-3 text-start text-body transition",
           active
             ? "border-primary/40 bg-primary/[0.08] text-cream"
             : "border-white/[0.08] bg-white/[0.02] text-cream/90 hover:bg-white/[0.05]",
@@ -182,6 +184,7 @@ export function DeviceDropup({
   triggerClassName: string;
   iconClassName: string;
 }) {
+  useLang();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const ref = useRef<HTMLButtonElement>(null);
 
@@ -202,7 +205,7 @@ export function DeviceDropup({
       {anchor && (
         <Dropup anchor={anchor} onClose={() => setAnchor(null)}>
           {sections.map((sec) => (
-            <DeviceSection key={sec.kind} kind={sec.kind} label={sec.label} Icon={sec.Icon} />
+            <DeviceSection key={sec.kind} kind={sec.kind} label={tx(sec.label)} Icon={sec.Icon} />
           ))}
         </Dropup>
       )}
@@ -214,13 +217,14 @@ export function DeviceDropup({
  *  choose one (Safari doesn't). Output sits with the mic because it is the
  *  same conversation — "can they hear me, can I hear them". */
 export function MicDropup(props: { triggerClassName: string; iconClassName: string }) {
+  useLang();
   const sections: { kind: DeviceKind; label: string; Icon: LucideIcon }[] = [
-    { kind: "audioinput", label: "Microphone", Icon: Mic },
+    { kind: "audioinput", label: tx("Microphone"), Icon: Mic },
   ];
   if (speakerSelectionSupported()) {
-    sections.push({ kind: "audiooutput", label: "Speaker", Icon: Volume2 });
+    sections.push({ kind: "audiooutput", label: tx("Speaker"), Icon: Volume2 });
   }
-  return <DeviceDropup sections={sections} ariaLabel="Choose microphone" {...props} />;
+  return <DeviceDropup sections={sections} ariaLabel={tx("Choose microphone")} {...props} />;
 }
 
 /**
@@ -275,11 +279,12 @@ export function FlipCameraButton({
 
 /** The camera button's dropup — or, on phones, the flip button. */
 export function CameraDropup(props: { triggerClassName: string; iconClassName: string }) {
+  useLang();
   if (cameraFlipPreferred()) return <FlipCameraButton {...props} />;
   return (
     <DeviceDropup
-      sections={[{ kind: "videoinput", label: "Camera", Icon: Video }]}
-      ariaLabel="Choose camera"
+      sections={[{ kind: "videoinput", label: tx("Camera"), Icon: Video }]}
+      ariaLabel={tx("Choose camera")}
       {...props}
     />
   );
@@ -301,6 +306,7 @@ export function CallSettingsMenu({
    *  shown, but explained rather than silently missing. */
   canSplit: boolean;
 }) {
+  useLang();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const ref = useRef<HTMLButtonElement>(null);
   const [layout, chooseLayout] = useCallLayout();
@@ -310,20 +316,20 @@ export function CallSettingsMenu({
   const options: { id: CallLayout; label: string; hint: string; Icon: LucideIcon }[] = [
     {
       id: "side",
-      label: "Side by side",
-      hint: "Both of you, stacked in the pane",
+      label: tx("Side by side"),
+      hint: tx("Both of you, stacked in the pane"),
       Icon: Columns2,
     },
     {
       id: "side-pip",
-      label: "Pane + inset",
-      hint: "One feed fills the pane, the other floats on it",
+      label: tx("Pane + inset"),
+      hint: tx("One feed fills the pane, the other floats on it"),
       Icon: PictureInPicture2,
     },
     {
       id: "float",
-      label: "Floating",
-      hint: "Call over the activity, drag anywhere",
+      label: tx("Floating"),
+      hint: tx("Call over the activity, drag anywhere"),
       Icon: LayoutTemplate,
     },
   ];
@@ -333,7 +339,7 @@ export function CallSettingsMenu({
       <button
         ref={ref}
         type="button"
-        aria-label="Call layout"
+        aria-label={tx("Call layout")}
         aria-expanded={anchor !== null}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => setAnchor(anchor ? null : (ref.current?.getBoundingClientRect() ?? null))}
@@ -344,8 +350,8 @@ export function CallSettingsMenu({
       {anchor && (
         <Dropup anchor={anchor} onClose={() => setAnchor(null)}>
           <div className="space-y-2">
-            <p className="px-1 text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Layout
+            <p className="px-1 text-label font-semibold text-muted-foreground">
+              {tx("Layout")}
             </p>
             {options.map((o) => {
               const active = layout === o.id;
@@ -360,7 +366,7 @@ export function CallSettingsMenu({
                     setAnchor(null);
                   }}
                   className={cn(
-                    "flex w-full items-center gap-3.5 rounded-xl border p-3 text-left transition",
+                    "flex w-full items-center gap-3.5 rounded-xl border p-3 text-start transition",
                     active
                       ? "border-primary/40 bg-primary/[0.08]"
                       : "border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.05]",
@@ -371,9 +377,9 @@ export function CallSettingsMenu({
                     <o.Icon className="h-4 w-4 text-primary" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body text-cream">{o.label}</span>
+                    <span className="block truncate text-body text-cream">{tx(o.label)}</span>
                     <span className="block truncate text-label text-muted-foreground">
-                      {unavailable ? "Needs a wider screen" : o.hint}
+                      {unavailable ? tx("Needs a wider screen") : tx(o.hint)}
                     </span>
                   </span>
                   {active && !unavailable && (
@@ -395,6 +401,7 @@ export function CallSettingsMenu({
  * A short mount grace suppresses the initial device-set on connect.
  */
 export function DeviceChangeToaster() {
+  useLang();
   const room = useRoomContext();
   const mountedAt = useRef(Date.now());
 
@@ -407,10 +414,10 @@ export function DeviceChangeToaster() {
         .then((list) => {
           const match = list.find((d) => d.deviceId === deviceId);
           const noun = deviceKindNoun(kind as DeviceKind);
-          toast.message(`${noun} changed${match?.label ? ` to ${match.label}` : ""}`);
+          toast.message(match?.label ? tx("{{noun}} changed to {{label}}", { noun, label: tx(match.label) }) : tx("{{noun}} changed", { noun }));
         })
         .catch(() => {
-          toast.message(`${deviceKindNoun(kind as DeviceKind)} changed`);
+          toast.message(tx("{{deviceKindNoun}} changed", { deviceKindNoun: deviceKindNoun(kind as DeviceKind) }));
         });
     };
     room.on(RoomEvent.ActiveDeviceChanged, onChange);
@@ -427,20 +434,21 @@ export function DeviceChangeToaster() {
  * speaker views). Doesn't need the call, so it can sit in the room bar.
  */
 export function SquadLayoutMenu({ triggerClassName, iconClassName }: { triggerClassName: string; iconClassName: string }) {
+  useLang();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const ref = useRef<HTMLButtonElement>(null);
   const [pref, choose] = useSquadLayout();
   const options: { id: SquadLayoutPref; label: string; hint: string; Icon: LucideIcon }[] = [
-    { id: "grid", label: "Grid", hint: "Everyone the same size", Icon: LayoutGrid },
-    { id: "speaker", label: "Speaker", hint: "Whoever's talking big, the rest small", Icon: UserRound },
-    { id: "auto", label: "Auto", hint: "Grid when there's room, speaker when there isn't", Icon: Sparkles },
+    { id: "grid", label: tx("Grid"), hint: tx("Everyone the same size"), Icon: LayoutGrid },
+    { id: "speaker", label: tx("Speaker"), hint: tx("Whoever's talking big, the rest small"), Icon: UserRound },
+    { id: "auto", label: tx("Auto"), hint: tx("Grid when there's room, speaker when there isn't"), Icon: Sparkles },
   ];
   return (
     <>
       <button
         ref={ref}
         type="button"
-        aria-label="Call layout"
+        aria-label={tx("Call layout")}
         aria-expanded={anchor !== null}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => setAnchor(anchor ? null : (ref.current?.getBoundingClientRect() ?? null))}
@@ -451,7 +459,7 @@ export function SquadLayoutMenu({ triggerClassName, iconClassName }: { triggerCl
       {anchor && (
         <Dropup anchor={anchor} onClose={() => setAnchor(null)}>
           <div className="space-y-2">
-            <p className="px-1 text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">Layout</p>
+            <p className="px-1 text-label font-semibold text-muted-foreground">{tx("Layout")}</p>
             {options.map((o) => {
               const active = pref === o.id;
               return (
@@ -465,7 +473,7 @@ export function SquadLayoutMenu({ triggerClassName, iconClassName }: { triggerCl
                     setAnchor(null);
                   }}
                   className={cn(
-                    "flex w-full items-center gap-3.5 rounded-xl border p-3 text-left transition",
+                    "flex w-full items-center gap-3.5 rounded-xl border p-3 text-start transition",
                     active ? "border-primary/40 bg-primary/[0.08]" : "border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.05]",
                   )}
                 >
@@ -473,14 +481,14 @@ export function SquadLayoutMenu({ triggerClassName, iconClassName }: { triggerCl
                     <o.Icon className="h-4 w-4 text-primary" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body text-cream">{o.label}</span>
-                    <span className="block text-label text-muted-foreground">{o.hint}</span>
+                    <span className="block truncate text-body text-cream">{tx(o.label)}</span>
+                    <span className="block text-label text-muted-foreground">{tx(o.hint)}</span>
                   </span>
                   {active && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
                 </button>
               );
             })}
-            <p className="px-1 text-label text-muted-foreground">Only changes your screen. Games and films use their own layouts.</p>
+            <p className="px-1 text-label text-muted-foreground">{tx("Only changes your screen. Games and films use their own layouts.")}</p>
           </div>
         </Dropup>
       )}

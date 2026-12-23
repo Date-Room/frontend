@@ -5,6 +5,7 @@
  * the explicit keepsakes. Outcomes are computed from each game's own final
  * reducer state via its fromJson parser, so every sentence is exact.
  */
+import { tx, txMark } from "@/i18n/tx";
 import type {
   ActivityEventResponse,
   ActivityStateResponse,
@@ -41,21 +42,34 @@ export type Night = {
 };
 
 export const NIGHT_NAMES: Record<string, { name: string; kind: NightKind }> = {
-  questions: { name: "Open Book", kind: "talk" },
-  the_36: { name: "Closer", kind: "talk" },
-  this_or_that: { name: "This or That", kind: "game" },
-  "2_truths": { name: "Two Truths & a Lie", kind: "game" },
-  truth_or_dare: { name: "Truth or Dare", kind: "game" },
-  one_has_to_go: { name: "One Has To Go", kind: "game" },
-  pick_a_door: { name: "Pick a Door", kind: "game" },
-  rank_it: { name: "Rank It", kind: "game" },
-  guacamole: { name: "Guacamole Panic", kind: "game" },
-  watch: { name: "Watch Together", kind: "shared" },
-  dj: { name: "Listen Together", kind: "shared" },
-  chat: { name: "Chat", kind: "shared" },
+  questions: { name: txMark("Open Book"), kind: "talk" },
+  the_36: { name: txMark("Closer"), kind: "talk" },
+  this_or_that: { name: txMark("This or That"), kind: "game" },
+  "2_truths": { name: txMark("Two Truths & a Lie"), kind: "game" },
+  truth_or_dare: { name: txMark("Truth or Dare"), kind: "game" },
+  one_has_to_go: { name: txMark("One Has To Go"), kind: "game" },
+  pick_a_door: { name: txMark("Pick a Door"), kind: "game" },
+  rank_it: { name: txMark("Rank It"), kind: "game" },
+  guacamole: { name: txMark("Guacamole Panic"), kind: "game" },
+  watch: { name: txMark("Watch Together"), kind: "shared" },
+  dj: { name: txMark("Listen Together"), kind: "shared" },
+  chat: { name: txMark("Chat"), kind: "shared" },
 };
 
-const plural = (n: number, s: string) => `${n} ${s}${n === 1 ? "" : "s"}`;
+const COUNTED = {
+  round: txMark("{{count}} rounds"),
+  point: txMark("{{count}} points"),
+  time: txMark("{{count}} times"),
+  cut: txMark("{{count}} cuts"),
+  read: txMark("{{count}} correct reads"),
+  token: txMark("{{count}} tokens"),
+  card: txMark("{{count}} cards"),
+  batch: txMark("{{count}} batches"),
+  lime: txMark("{{count}} limes"),
+  message: txMark("{{count}} messages"),
+  room: txMark("{{count}} rooms"),
+};
+const plural = (n: number, s: keyof typeof COUNTED) => tx(COUNTED[s], { count: n });
 
 function sumValues(m: Record<string, number>): number {
   return Object.values(m).reduce((a, b) => a + b, 0);
@@ -69,30 +83,30 @@ export function nightOutcome(
   switch (a.activity_id) {
     case "2_truths": {
       const t = twoTruthsFromJson(s);
-      if (t.rounds_played === 0) return { outcome: "Opened, but nobody lied yet." };
+      if (t.rounds_played === 0) return { outcome: tx("Opened, but nobody lied yet.") };
       const pts = sumValues(t.scores);
       return {
-        outcome: `${plural(t.rounds_played, "round")} of bluffing. ${plural(pts, "point")} changed hands between you.`,
+        outcome: tx("{{plural}} of bluffing. {{plural2}} changed hands between you.", { plural: plural(t.rounds_played, "round"), plural2: plural(pts, "point") }),
         figure: { value: String(t.rounds_played), label: "rounds" },
       };
     }
     case "this_or_that": {
       const t = totFromJson(s);
       const done = t.log.length;
-      if (done === 0) return { outcome: "Opened, but no picks were made." };
+      if (done === 0) return { outcome: tx("Opened, but no picks were made.") };
       const reads = sumValues(t.reads);
       return {
-        outcome: `Same side on ${t.same_count} of ${done}. You called each other right ${plural(reads, "time")}.`,
-        figure: { value: `${t.same_count} / ${Math.max(done, TOT_ROUNDS_PER_RUN)}`, label: "same side" },
+        outcome: tx("Same side on {{same_count}} of {{done}}. You called each other right {{plural}}.", { same_count: t.same_count, done, plural: plural(reads, "time") }),
+        figure: { value: `${t.same_count} / ${Math.max(done, TOT_ROUNDS_PER_RUN)}`, label: tx("same side") },
       };
     }
     case "one_has_to_go": {
       const t = ohtgFromJson(s);
       if (t.rounds_played === 0 && Object.keys(t.cuts).length === 0)
-        return { outcome: "Opened, but nothing was cut." };
+        return { outcome: tx("Opened, but nothing was cut.") };
       const reads = sumValues(t.reads);
       return {
-        outcome: `${plural(t.rounds_played, "cut")} made. ${plural(reads, "correct read")} between you.`,
+        outcome: tx("{{plural}} made. {{plural2}} between you.", { plural: plural(t.rounds_played, "cut"), plural2: plural(reads, "read") }),
         figure: { value: String(reads), label: "reads" },
       };
     }
@@ -100,64 +114,64 @@ export function nightOutcome(
       const t = todFromJson(s);
       const tokens = sumValues(t.tokens);
       if (t.turn === 0 && tokens === 0 && t.phase === "deck")
-        return { outcome: "The deck stayed on the table." };
+        return { outcome: tx("The deck stayed on the table.") };
       return {
-        outcome: `${plural(tokens, "token")} earned. ${t.vault.length > 0 ? `${plural(t.vault.length, "card")} in the vault, waiting.` : "Nothing dodged, nothing burned."}`,
-        figure: t.vault.length > 0 ? { value: String(t.vault.length), label: "in the vault" } : undefined,
+        outcome: t.vault.length > 0 ? tx("{{plural}} earned. {{plural2}} in the vault, waiting.", { plural: plural(tokens, "token"), plural2: plural(t.vault.length, "card") }) : tx("{{plural}} earned. Nothing dodged, nothing burned.", { plural: plural(tokens, "token") }),
+        figure: t.vault.length > 0 ? { value: String(t.vault.length), label: tx("in the vault") } : undefined,
       };
     }
     case "questions": {
       const t = obFromJson(s);
-      if (t.phase === "setup" || t.phase === "draft") return { outcome: "The topics were still being drafted." };
+      if (t.phase === "setup" || t.phase === "draft") return { outcome: tx("The topics were still being drafted.") };
       const deckLen = t.phase === "play" || t.phase === "done" ? buildObDeck(t).length : t.target;
       const asked = t.phase === "done" ? deckLen : Math.min(t.card, deckLen);
       const dodged = Object.values(t.rulings).filter((v) => v === "dodged").length;
       return {
-        outcome: `${asked} of ${deckLen} questions asked${t.passes.length ? `, ${t.passes.length} passed for later` : ""}${dodged ? `, ${dodged} ruled dodged` : ""}.`,
-        figure: { value: String(asked), label: "questions asked" },
+        outcome: tx("{{asked}} of {{deckLen}} questions asked{{value}}{{value2}}.", { asked, deckLen, value: t.passes.length ? tx(", {{passes}} passed for later", { passes: t.passes.length }) : "", value2: dodged ? tx(", {{dodged}} ruled dodged", { dodged }) : "" }),
+        figure: { value: String(asked), label: tx("questions asked") },
       };
     }
     case "the_36": {
       const t = clFromJson(s);
-      if (t.phase === "setup") return { outcome: "Opened, but the first stretch never started." };
+      if (t.phase === "setup") return { outcome: tx("Opened, but the first stretch never started.") };
       const at = Math.min(t.n + 1, CL_TOTAL);
       if (t.banked) {
         const set = CL_QUESTIONS[Math.min(t.n, CL_TOTAL - 1)].set;
         return {
-          outcome: `You stopped at question ${at}, on purpose. Set ${set} is where you pick up.`,
-          figure: { value: `${at} / ${CL_TOTAL}`, label: "banked, not finished" },
+          outcome: tx("You stopped at question {{at}}, on purpose. Set {{set}} is where you pick up.", { at, set }),
+          figure: { value: `${at} / ${CL_TOTAL}`, label: tx("banked, not finished") },
         };
       }
       if (t.did_eyes)
         return {
-          outcome: "You went all the way through, and sat in the four minutes of silence.",
-          figure: { value: `${CL_TOTAL} / ${CL_TOTAL}`, label: "plus the silence" },
+          outcome: tx("You went all the way through, and sat in the four minutes of silence."),
+          figure: { value: `${CL_TOTAL} / ${CL_TOTAL}`, label: tx("plus the silence") },
         };
-      return { outcome: `${at} questions in.`, figure: { value: `${at} / ${CL_TOTAL}`, label: "asked" } };
+      return { outcome: tx("{{count}} questions in.", { count: at }), figure: { value: `${at} / ${CL_TOTAL}`, label: "asked" } };
     }
     case "guacamole": {
       const t = guacFromJson(s);
       const batches = t.batches_played + (t.phase === "reveal" ? 1 : 0);
-      if (batches === 0) return { outcome: "The kitchen stayed cold." };
+      if (batches === 0) return { outcome: tx("The kitchen stayed cold.") };
       const scores = Object.values(t.results).map((r) => r.score);
       const best = scores.length ? Math.max(...scores) : 0;
       return {
-        outcome: `${plural(batches, "batch")} of guacamole. Best bowl scored ${best}${t.steals.length ? `, ${plural(t.steals.length, "lime")} stolen` : ""}.`,
+        outcome: t.steals.length ? tx("{{plural}} of guacamole. Best bowl scored {{best}}, {{plural2}} stolen.", { plural: plural(batches, "batch"), best, plural2: plural(t.steals.length, "lime") }) : tx("{{plural}} of guacamole. Best bowl scored {{best}}.", { plural: plural(batches, "batch"), best }),
         figure: { value: String(batches), label: batches === 1 ? "batch" : "batches" },
       };
     }
     case "watch":
-      return { outcome: s.video_id ? "Watched something together, in step." : "Opened, but never pressed play." };
+      return { outcome: s.video_id ? tx("Watched something together, in step.") : tx("Opened, but never pressed play.") };
     case "dj": {
       const np = s.now_playing as { title?: string } | null;
-      return { outcome: np?.title ? `The night ended on "${np.title}".` : "Took turns on the aux." };
+      return { outcome: np?.title ? tx("The night ended on \"{{title}}\".", { title: tx(np.title) }) : tx("Took turns on the aux.") };
     }
     case "chat": {
       const n = Array.isArray(s.messages) ? s.messages.length : 0;
-      return { outcome: n ? `${plural(n, "message")} on the side.` : "All talk, no typing." };
+      return { outcome: n ? tx("{{plural}} on the side.", { plural: plural(n, "message") }) : tx("All talk, no typing.") };
     }
     default:
-      return { outcome: "Saved from tonight." };
+      return { outcome: tx("Saved from tonight.") };
   }
 }
 
@@ -226,8 +240,8 @@ export function buildNight(
     for (const k of t.keeps) {
       keepsakes.push({
         text: k.note,
-        from: "Closer",
-        by: opts.myUserId && k.by === opts.myUserId ? "You" : opts.partnerName ?? "Them",
+        from: tx("Closer"),
+        by: opts.myUserId && k.by === opts.myUserId ? tx("You") : opts.partnerName ?? tx("Them"),
       });
     }
   }
@@ -239,23 +253,23 @@ export function buildNight(
   const timeWord = totalMin >= 60 ? `${Math.floor(totalMin / 60)}h ${totalMin % 60}m` : `${totalMin}m`;
 
   const figures = [
-    ...(totalMin > 0 ? [{ value: timeWord, label: "first move to last" }] : []),
-    { value: String(cards.length), label: cards.length === 1 ? "room opened" : "rooms opened" },
+    ...(totalMin > 0 ? [{ value: timeWord, label: tx("first move to last") }] : []),
+    { value: String(cards.length), label: cards.length === 1 ? tx("room opened") : tx("rooms opened") },
     keepsakes.length > 0
-      ? { value: String(keepsakes.length), label: keepsakes.length === 1 ? "line kept" : "lines kept" }
-      : { value: String(events.length), label: "moments logged" },
+      ? { value: String(keepsakes.length), label: keepsakes.length === 1 ? tx("line kept") : tx("lines kept") }
+      : { value: String(events.length), label: tx("moments logged") },
   ];
 
   const games = cards.filter((c) => c.kind === "game").length;
   const talks = cards.filter((c) => c.kind === "talk").length;
   const sentenceParts: string[] = [];
   if (cards.length > 0) sentenceParts.push(plural(cards.length, "room"));
-  if (games > 0 && talks > 0) sentenceParts.push("games and one long conversation");
-  else if (talks > 0) sentenceParts.push("one long conversation");
-  else if (games > 0) sentenceParts.push("a night of games");
-  if (keepsakes.length > 0) sentenceParts.push(`${keepsakes.length} thing${keepsakes.length === 1 ? "" : "s"} you decided to keep`);
+  if (games > 0 && talks > 0) sentenceParts.push(tx("games and one long conversation"));
+  else if (talks > 0) sentenceParts.push(tx("one long conversation"));
+  else if (games > 0) sentenceParts.push(tx("a night of games"));
+  if (keepsakes.length > 0) sentenceParts.push(tx("{{count}} things you decided to keep", { count: keepsakes.length }));
   const sentence =
-    sentenceParts.length > 0 ? `${sentenceParts.join(", ")}.` : "A look back at what you did together.";
+    sentenceParts.length > 0 ? `${sentenceParts.join(", ")}.` : tx("A look back at what you did together.");
 
   return { sentence, figures, cards, keepsakes, logCount: events.length };
 }

@@ -6,6 +6,7 @@
  *
  * Reading is never gated; saving is the paid perk (`can_save`).
  */
+import { txMark } from "@/i18n/tx";
 import { api, apiConfigured } from "@/lib/api";
 import { authClient } from "@/lib/authClient";
 import { loadWatchHistory, type WatchHistoryEntry } from "@/lib/watchHistory";
@@ -33,7 +34,7 @@ export type MediaCollection = {
 export type MediaLibrary = { collections: MediaCollection[]; can_save: boolean };
 
 /** The auto-synced watch history collection's reserved name. */
-export const WATCH_HISTORY_NAME = "Watch history";
+export const WATCH_HISTORY_NAME = txMark("Watch history");
 
 export function mediaLibraryAvailable(): boolean {
   return apiConfigured() && Boolean(authClient.getSession());

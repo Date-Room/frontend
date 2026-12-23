@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import en from "@/i18n/locales/en.json";
 import type { Room } from "@/lib/rooms";
 import {
-  ROOM_KIND_CHIPS,
   compareByLastVisited,
   lastVisitedAt,
   lastVisitedLabel,
@@ -52,8 +52,8 @@ describe("matchesKind", () => {
   });
 
   it("labels say Dates and Squads, not Daterooms", () => {
-    expect(ROOM_KIND_CHIPS.dates).toBe("Dates");
-    expect(ROOM_KIND_CHIPS.squads).toBe("Squads");
+    expect(en.app.kinds.dates).toBe("Dates");
+    expect(en.app.kinds.squads).toBe("Squads");
   });
 });
 
@@ -151,15 +151,20 @@ describe("lastVisitedLabel", () => {
   const ago = (ms: number) => lastVisitedLabel(now - ms, now);
 
   it("reads as time passing", () => {
-    expect(ago(5_000)).toBe("just now");
-    expect(ago(14 * 60_000)).toBe("14m ago");
-    expect(ago(3 * 3_600_000)).toBe("3h ago");
-    expect(ago(2 * 86_400_000)).toBe("2d ago");
-    expect(ago(8 * 86_400_000)).toBe("a week ago");
-    expect(ago(21 * 86_400_000)).toBe("3w ago");
+    expect(ago(5_000)).toBeNull();
+    expect(ago(14 * 60_000)).toBe("14 minutes ago");
+    expect(ago(3 * 3_600_000)).toBe("3 hours ago");
+    expect(ago(2 * 86_400_000)).toBe("2 days ago");
+    expect(ago(8 * 86_400_000)).toBe("1 week ago");
+    expect(ago(21 * 86_400_000)).toBe("3 weeks ago");
+  });
+
+  it("speaks the reader's language, with the same digits", () => {
+    expect(lastVisitedLabel(now - 3 * 3_600_000, now, "fr")).toBe("il y a 3 heures");
+    expect(lastVisitedLabel(now - 14 * 60_000, now, "ar-MA")).toContain("14");
   });
 
   it("never renders a negative age from a clock that moved backwards", () => {
-    expect(lastVisitedLabel(now + 60_000, now)).toBe("just now");
+    expect(lastVisitedLabel(now + 60_000, now)).toBeNull();
   });
 });

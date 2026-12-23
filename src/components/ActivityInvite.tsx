@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LayoutGrid, PhoneCall, type LucideIcon } from "lucide-react";
@@ -65,6 +66,7 @@ export function ActivityInvite({
   /** A call rings in green and is given longer to be noticed. */
   kind?: "activity" | "call";
 }) {
+  useLang();
   const call = kind === "call";
   // Escape = Not now. Enter is deliberately not Join: a stray keypress in a
   // game should not yank someone out of it.
@@ -134,10 +136,10 @@ export function ActivityInvite({
         className={cn(
           // Sized to sit inside the room's top-bar band on desktop (the stage
           // header below it is already busy: theme chip, partner status).
-          "pointer-events-auto flex w-full max-w-[480px] touch-pan-y select-none items-center gap-3 rounded-2xl p-2 pr-3 backdrop-blur-xl",
+          "pointer-events-auto flex w-full max-w-[480px] touch-pan-y select-none flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl p-2.5 pe-3 sm:flex-nowrap sm:p-2 sm:pe-3 backdrop-blur-xl",
           call
             ? "border border-emerald-400/45 bg-[#0d1512]/88 shadow-[0_18px_56px_rgba(0,0,0,0.55),0_0_0_1px_rgba(52,211,153,0.14)]"
-            : "border border-primary/35 bg-[#141019]/85 shadow-[0_18px_56px_rgba(0,0,0,0.55),0_0_0_1px_hsl(var(--primary)/0.12)]",
+            : "border border-primary/35 bg-card/85 shadow-[0_18px_56px_rgba(0,0,0,0.55),0_0_0_1px_hsl(var(--primary)/0.12)]",
           "animate-in fade-in slide-in-from-top-3 duration-300",
         )}
       >
@@ -164,8 +166,8 @@ export function ActivityInvite({
           </div>
           <div
             className={cn(
-              "absolute -bottom-1.5 -right-1.5 h-6 w-6 overflow-hidden rounded-full border-2",
-              call ? "border-[#0d1512] bg-emerald-500/20" : "border-[#141019] bg-primary/20",
+              "absolute -bottom-1.5 -end-1.5 h-6 w-6 overflow-hidden rounded-full border-2",
+              call ? "border-[#0d1512] bg-emerald-500/20" : "border-card bg-primary/20",
             )}
           >
             <UserAvatarImg
@@ -189,17 +191,17 @@ export function ActivityInvite({
         <div className="min-w-0 flex-1">
           <p className="line-clamp-1 text-body font-semibold leading-snug text-cream">{headline}</p>
           <p className="text-label text-cream/65">
-            {call ? "Swipe to dismiss" : "Want to join them?"}
+            {call ? tx("Swipe to dismiss") : tx("Want to join them?")}
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex w-full shrink-0 items-center justify-end gap-1.5 sm:w-auto">
           <button
             type="button"
             onClick={onDecline}
             className="focus-ring rounded-full px-3 py-1.5 text-label font-medium text-cream/70 transition hover:bg-white/[0.06] hover:text-cream"
           >
-            Not now
+            {tx("Not now")}
           </button>
           <button
             type="button"
@@ -212,7 +214,7 @@ export function ActivityInvite({
                 : "bg-fill text-primary-foreground shadow-[0_0_18px_hsl(var(--primary)/0.4)]",
             )}
           >
-            {call ? "Join" : `Join ${activityTitle.length <= 12 ? activityTitle : ""}`}
+            {call ? tx("Join") : tx("Join {{activityTitle}}", { activityTitle: activityTitle.length <= 12 ? activityTitle : "" })}
           </button>
         </div>
       </div>

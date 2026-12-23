@@ -2,7 +2,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
-import JoinByCode, { cleanCode } from "./JoinByCode";
+import en from "@/i18n/locales/en.json";
+import "@/i18n/config";
+import { cleanCode } from "@/lib/roomCode";
+import JoinByCode from "./JoinByCode";
 
 afterEach(cleanup);
 
@@ -13,7 +16,7 @@ describe("Join with code", () => {
         <JoinByCode />
       </MemoryRouter>,
     );
-    expect((screen.getByLabelText("ROOM ID") as HTMLInputElement).value).toBe("ABC234");
+    expect((screen.getByLabelText(en.landing2.join.code) as HTMLInputElement).value).toBe("ABC234");
   });
 
   it("takes a pasted code with spaces or a dash", () => {
@@ -22,8 +25,8 @@ describe("Join with code", () => {
         <JoinByCode />
       </MemoryRouter>,
     );
-    fireEvent.change(screen.getByLabelText("ROOM ID"), { target: { value: " ABC-234 " } });
-    expect((screen.getByLabelText("ROOM ID") as HTMLInputElement).value).toBe("ABC234");
+    fireEvent.change(screen.getByLabelText(en.landing2.join.code), { target: { value: " ABC-234 " } });
+    expect((screen.getByLabelText(en.landing2.join.code) as HTMLInputElement).value).toBe("ABC234");
     expect(cleanCode("abc 234 xyz")).toBe("ABC234");
   });
 });

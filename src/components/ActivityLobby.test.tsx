@@ -14,6 +14,8 @@ const TABS = [
   { id: "2_truths", label: "2 Truths", icon: "🎭" },
   { id: "guacamole", label: "Guacamole Panic", icon: "🥑" },
   { id: "rank_it", label: "Rank It", icon: "📊" },
+  { id: "one_has_to_go", label: "One Has To Go", icon: "✂️" },
+  { id: "pick_a_door", label: "Pick a Door", icon: "🚪" },
   { id: "questions", label: "Open Book", icon: "📖" },
   { id: "watch", label: "Watch", icon: "📺" },
   { id: "dj", label: "Music", icon: "🎵" },
@@ -47,25 +49,35 @@ describe("ActivityLobby", () => {
     expect(onPick).toHaveBeenLastCalledWith("this_or_that");
   });
 
-  it("shows three games up front and keeps the rest behind one door", () => {
+  it("shows five games up front and a door to the rest", () => {
     render(<ActivityLobby tabs={TABS} onPick={() => {}} />);
-    // Lightest three first — what asks least of two people who just sat down.
-    expect(screen.getByRole("button", { name: /This or That/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /2 Truths/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Guacamole Panic/ })).toBeTruthy();
+    // Lightest first — what asks least of two people who just sat down.
+    for (const name of [/This or That/, /2 Truths/, /Guacamole Panic/, /Rank It/, /One Has To Go/]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
     // The heavier ones are not on the first screen.
-    expect(screen.queryByRole("button", { name: /Rank It/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Pick a Door/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Open Book/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /View all 5/ }));
-    expect(screen.getByRole("button", { name: /Rank It/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /All games.*7 to choose from/ }));
+    expect(screen.getByRole("button", { name: /Pick a Door/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Open Book/ })).toBeTruthy();
+  });
+
+  it("never lets a group shrink under its own cards", () => {
+    // `min-h-0` here is what stacked the phone's groups on top of each other.
+    render(<ActivityLobby tabs={TABS} onPick={() => {}} />);
+    for (const label of ["Room", "Games", "Media"]) {
+      const section = screen.getByText(label).closest("section")!;
+      expect(section.className).toContain("shrink-0");
+      expect(section.className).not.toContain("min-h-0");
+    }
   });
 
   it("carries no per-game copy up front; the lines live behind the door", () => {
     render(<ActivityLobby tabs={TABS} onPick={() => {}} />);
     expect(screen.queryByText(/Five snap choices/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /View all 5/ }));
+    fireEvent.click(screen.getByRole("button", { name: /All games/ }));
     expect(screen.getByText(/Five snap choices/)).toBeTruthy();
     expect(screen.getByText("5–10 min")).toBeTruthy();
   });
@@ -73,7 +85,7 @@ describe("ActivityLobby", () => {
   it("words a Try room as intent rather than a shortage", () => {
     mockTry = true;
     render(<ActivityLobby tabs={TABS} onPick={() => {}} />);
-    expect(screen.getByRole("button", { name: /All 5 to try/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /All 7 to try/ })).toBeTruthy();
   });
 
   it("walls follow what the room has, not whether it is a Together room", () => {
@@ -88,7 +100,7 @@ describe("ActivityLobby", () => {
 
   it("searches the games by name and by what they are", () => {
     render(<ActivityLobby tabs={TABS} onPick={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: /View all 5/ }));
+    fireEvent.click(screen.getByRole("button", { name: /All games/ }));
 
     const search = screen.getByRole("searchbox", { name: /Search games/ });
     // Scoped to the list: the lobby's featured cards are still mounted behind

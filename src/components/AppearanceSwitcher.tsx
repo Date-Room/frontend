@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useState } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import {
@@ -25,6 +26,7 @@ const ICONS: Record<ThemeMode, typeof Sun> = {
  * exists only to show which option is selected.
  */
 export function AppearanceSwitcher() {
+  useLang();
   const [mode, setMode] = useState<ThemeMode>(() => loadThemeMode());
 
   const pick = (next: ThemeMode) => {
@@ -35,12 +37,12 @@ export function AppearanceSwitcher() {
 
   return (
     <div className="space-y-1.5">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-        Appearance
+      <p className="text-[13px] text-muted-foreground">
+        {tx("Appearance")}
       </p>
       <div
         role="radiogroup"
-        aria-label="Appearance"
+        aria-label={tx("Appearance")}
         className="flex gap-1.5 rounded-2xl border border-white/[0.06] bg-secondary p-1.5"
       >
         {THEME_MODES.map((m) => {
@@ -61,7 +63,7 @@ export function AppearanceSwitcher() {
               )}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden />
-              {THEME_MODE_LABELS[m]}
+              {tx(THEME_MODE_LABELS[m])}
             </button>
           );
         })}

@@ -30,7 +30,7 @@ export default function Privacy() {
           Wired Intelligence Ltd. (trading as Blache) (&ldquo;we&rdquo;,
           &ldquo;us&rdquo;). For privacy
           questions or requests, write to{" "}
-          <a className="text-rosegold hover:underline" href={`mailto:${PRIVACY_EMAIL}`}>
+          <a className="text-primary hover:underline" href={`mailto:${PRIVACY_EMAIL}`}>
             {PRIVACY_EMAIL}
           </a>
           .
@@ -41,7 +41,7 @@ export default function Privacy() {
       id: "what-we-collect",
       title: "What we collect",
       body: (
-        <ul className="list-disc pl-5 space-y-2 marker:text-rosegold/60">
+        <ul className="list-disc pl-5 space-y-2 marker:text-primary/60">
           <li>
             <span className="text-cream/90">Account.</span> Your email and the
             Supabase auth identifier we receive when you sign in. Optional:
@@ -116,7 +116,7 @@ export default function Privacy() {
       title: "Third parties we share data with",
       body: (
         <>
-          <ul className="list-disc pl-5 space-y-2 marker:text-rosegold/60">
+          <ul className="list-disc pl-5 space-y-2 marker:text-primary/60">
             <li>
               <span className="text-cream/90">Supabase</span> — authentication
               and our Postgres database.
@@ -159,7 +159,7 @@ export default function Privacy() {
               off, no call content is sent to them.
             </li>
           </ul>
-          <p className="text-muted-foreground/80 text-[13px]">
+          <p className="text-muted-foreground text-[13px]">
             Each provider has its own privacy practices. Where appropriate, we
             put data-processing agreements and standard contractual clauses in
             place with these sub-processors.
@@ -199,7 +199,7 @@ export default function Privacy() {
             pressure, or unsafe situations, and — if the paid Coach option is
             enabled — to offer gentle conversational cues. It works like this:
           </p>
-          <ul className="mt-3 list-disc pl-5 space-y-2 marker:text-rosegold/60">
+          <ul className="mt-3 list-disc pl-5 space-y-2 marker:text-primary/60">
             <li>
               <span className="text-cream/90">Both sides' speech is
               processed.</span> To do its job the system transcribes and
@@ -238,7 +238,7 @@ export default function Privacy() {
               monitoring or emergency service. See our Terms for more.
             </li>
           </ul>
-          <p className="mt-3 text-muted-foreground/80 text-[13px]">
+          <p className="mt-3 text-muted-foreground text-[13px]">
             Chaperon is off unless you switch it on, and you can turn it off at
             any time during a call.
           </p>
@@ -249,7 +249,7 @@ export default function Privacy() {
       id: "retention",
       title: "Retention",
       body: (
-        <ul className="list-disc pl-5 space-y-2 marker:text-rosegold/60">
+        <ul className="list-disc pl-5 space-y-2 marker:text-primary/60">
           <li>
             Recap of a session room is viewable for 24 hours after the room
             ends, and then deleted.
@@ -310,7 +310,7 @@ export default function Privacy() {
           You can request a copy of your data, ask us to correct inaccuracies,
           or delete your account at any time. The fastest path for deletion is
           the Settings screen. For everything else, email{" "}
-          <a className="text-rosegold hover:underline" href={`mailto:${PRIVACY_EMAIL}`}>
+          <a className="text-primary hover:underline" href={`mailto:${PRIVACY_EMAIL}`}>
             {PRIVACY_EMAIL}
           </a>
           .
@@ -346,6 +346,7 @@ export default function Privacy() {
 
   return (
     <LegalShell
+      englishOnly
       eyebrow="Privacy policy"
       title="Privacy & safety"
       intro={`How ${BRAND_NAME} handles your data across the app, web client, and our backend.`}

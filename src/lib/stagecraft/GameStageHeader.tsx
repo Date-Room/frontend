@@ -17,8 +17,8 @@ export function GameStageHeader({
 }) {
   return (
     <div className="dr-game-header relative flex shrink-0 flex-col items-center gap-1 text-center">
-      <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">{kicker}</p>
-      <p key={titleKey ?? title} className="dr-game-header__title text-title italic text-cream">
+      <p className="text-label font-semibold text-muted-foreground">{kicker}</p>
+      <p key={titleKey ?? title} className="dr-game-header__title lp-serif text-2xl leading-tight text-cream">
         {title}
       </p>
       <p

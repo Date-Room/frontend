@@ -45,6 +45,7 @@ import {
   type CoachBetaDeclineReason,
 } from "@/lib/admin";
 import { ApiError } from "@/lib/api";
+import { PageHeader, Panel, StatTile, StatusChip, TableScroll } from "@/components/admin/AdminUI";
 import { cn } from "@/lib/utils";
 
 const LIVE_POLL_MS = 5_000;
@@ -105,12 +106,9 @@ export default function AdminBeta() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-cream">Beta console</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Structure only: what fired, what happened to it, how it was received. Never the words, never who.
-        </p>
-      </header>
+      <PageHeader title="Beta console">
+        What fired, what happened to it and how it was received. Never the words, never who.
+      </PageHeader>
 
       <Tabs value={tab} onValueChange={(v) => setParams(v === "live" ? {} : { tab: v }, { replace: true })} className="space-y-6">
         <AdminTabsList columns={5}>
@@ -127,7 +125,7 @@ export default function AdminBeta() {
             Feedback <Count n={feedback.data?.counts?.new} tone="warn" />
           </AdminTabsTrigger>
           <AdminTabsTrigger value="status">
-            Status {needsYou > 0 && <span className="ml-1.5 rounded-full bg-rose-500/20 px-1.5 text-[10px] font-bold text-rose-300">!</span>}
+            Status {needsYou > 0 && <span className="ml-1.5 rounded-full bg-bad/10 px-1.5 text-[11px] font-bold text-bad">!</span>}
           </AdminTabsTrigger>
         </AdminTabsList>
 
@@ -154,30 +152,13 @@ export default function AdminBeta() {
 function Count({ n, tone = "slate" }: { n: number | undefined; tone?: "slate" | "warn" }) {
   if (!n) return null;
   return (
-    <span className={cn("ml-1.5 rounded-full px-1.5 text-[10px] font-bold", tone === "warn" ? "bg-fuchsia-500/20 text-fuchsia-300" : "bg-white/[0.12] text-cream/90")}>
+    <span className={cn("ml-1.5 rounded-full px-1.5 text-[11px] font-bold", tone === "warn" ? "bg-warn/10 text-warn" : "bg-secondary text-cream/90")}>
       {n}
     </span>
   );
 }
 
 // ── Live ─────────────────────────────────────────────────────────────────────
-
-function Stat({ label, value, sub, d }: { label: string; value: string; sub?: string; d?: ReturnType<typeof delta> }) {
-  return (
-    <div className="rounded-lg border border-white/[0.08] bg-card/40 px-3 py-2.5">
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">{label}</p>
-      <p className="text-xl font-semibold tabular-nums">{value}</p>
-      <p className="text-[11px] text-muted-foreground">
-        {sub}
-        {d?.text && (
-          <span className={cn("ml-1.5", d.tone === "up" ? "text-emerald-400" : d.tone === "down" ? "text-rose-300" : "text-muted-foreground/70")}>
-            {d.text}
-          </span>
-        )}
-      </p>
-    </div>
-  );
-}
 
 const FEED_CHIPS: { id: string; label: string; f: BetaFeedFilters }[] = [
   { id: "all", label: "All", f: {} },
@@ -212,18 +193,18 @@ function LiveTab() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="On air" value={String(overview.data?.on_air.sessions ?? 0)} sub={`${overview.data?.on_air.coached ?? 0} coached · ${overview.data?.on_air.guardian ?? 0} guardian`} />
-        <Stat label="Shown today" value={String(n("shown"))} sub={`of ${n("signals")} · ${t.show_rate_pct ?? 0}% show rate`} d={delta(n("shown"), (y.shown as number) ?? 0)} />
-        <Stat label="Reacted" value={`${t.reacted_pct ?? 0}%`} sub={`${n("reacted")} of ${n("shown")} shown`} d={delta(t.reacted_pct as number, y.reacted_pct as number, " pts")} />
-        <Stat label="Agree rate" value={t.agree_rate_pct == null ? "—" : `${t.agree_rate_pct}%`} sub={`${n("helpful")} agree · ${n("unhelpful")} wrong`} d={delta(t.agree_rate_pct as number, y.agree_rate_pct as number, " pts")} />
-        <Stat label="Unreviewed" value={String(overview.data?.unreviewed ?? 0)} sub={overview.data?.unreviewed ? "needs you" : "all caught up"} />
-        <Stat label="Errors" value={String(n("errors"))} sub={`of ${n("evals")} evaluates`} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+        <StatTile label="On air" value={String(overview.data?.on_air.sessions ?? 0)} sub={`${overview.data?.on_air.coached ?? 0} coached · ${overview.data?.on_air.guardian ?? 0} guardian`} />
+        <StatTile label="Shown today" value={String(n("shown"))} sub={`of ${n("signals")} · ${t.show_rate_pct ?? 0}% show rate`} trend={delta(n("shown"), (y.shown as number) ?? 0)} />
+        <StatTile label="Reacted" value={`${t.reacted_pct ?? 0}%`} sub={`${n("reacted")} of ${n("shown")} shown`} trend={delta(t.reacted_pct as number, y.reacted_pct as number, " pts")} />
+        <StatTile label="Agree rate" value={t.agree_rate_pct == null ? "—" : `${t.agree_rate_pct}%`} sub={`${n("helpful")} agree · ${n("unhelpful")} wrong`} trend={delta(t.agree_rate_pct as number, y.agree_rate_pct as number, " pts")} />
+        <StatTile label="Unreviewed" value={String(overview.data?.unreviewed ?? 0)} sub={overview.data?.unreviewed ? "needs you" : "all caught up"} />
+        <StatTile label="Errors" value={String(n("errors"))} sub={`of ${n("evals")} evaluates`} />
       </div>
 
       {(health.data?.needs_you ?? []).map((row) => (
-        <div key={row.id} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-sm", row.severity === "alert" ? "border-rose-500/40 bg-rose-500/[0.06] text-rose-100" : "border-fuchsia-500/40 bg-fuchsia-500/[0.06] text-fuchsia-100")}>
-          <span className={cn("h-2 w-2 rounded-full", row.severity === "alert" ? "bg-rose-400" : "bg-fuchsia-400")} />
+        <div key={row.id} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-sm", row.severity === "alert" ? "border-bad/40 bg-bad/[0.06] text-bad" : "border-warn/40 bg-warn/[0.06] text-warn")}>
+          <span className={cn("h-2 w-2 rounded-full", row.severity === "alert" ? "bg-bad" : "bg-warn")} />
           <span className="font-medium">{row.title}</span>
           <span className="truncate text-muted-foreground">{row.detail}</span>
         </div>
@@ -231,51 +212,51 @@ function LiveTab() {
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">On air · {live.data?.sessions.length ?? 0}</h2>
-          <span className="text-xs text-muted-foreground/70">newest signal per call</span>
+          <h2 className="text-base font-semibold text-cream">On air · {live.data?.sessions.length ?? 0}</h2>
+          <span className="text-xs text-muted-foreground">newest signal per call</span>
         </div>
         {live.data?.sessions.length ? (
-          <ul className="divide-y divide-white/[0.08] rounded-lg border border-white/[0.08]">
+          <ul className="divide-y divide-border admin-panel">
             {live.data.sessions.map((s) => (
-              <li key={s.session_id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                <span className={cn("h-2 w-2 rounded-full", s.newest?.outcome === "shown" ? "bg-emerald-400" : "bg-white/30")} />
-                <button type="button" onClick={() => setCall(call === s.call ? null : s.call)} className={cn("font-mono", call === s.call ? "text-emerald-300" : "text-cream hover:text-emerald-200")}>
+              <li key={s.session_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+                <span className={cn("h-2 w-2 rounded-full", s.newest?.outcome === "shown" ? "bg-good" : "bg-secondary")} />
+                <button type="button" onClick={() => setCall(call === s.call ? null : s.call)} className={cn("font-mono", call === s.call ? "text-primary" : "text-cream hover:text-primary")}>
                   {s.call}
                 </button>
-                <span className="font-mono text-xs text-muted-foreground/70">{s.tester}</span>
-                <span className={cn("rounded-full px-2 py-0.5 text-[11px]", s.mode === "guardian" ? "bg-sky-500/15 text-sky-300" : "bg-emerald-500/15 text-emerald-300")}>{s.mode}</span>
-                {s.team && <span className="rounded-full bg-white/[0.12] px-2 py-0.5 text-[11px] text-cream/80">team</span>}
-                {s.probe_armed && <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] text-sky-300">probe armed</span>}
+                <span className="font-mono text-xs text-muted-foreground">{s.tester}</span>
+                <span className={cn("rounded-full px-2 py-0.5 text-[11px]", s.mode === "guardian" ? "bg-primary/15 text-primary" : "bg-good/15 text-good")}>{s.mode}</span>
+                {s.team && <StatusChip>team</StatusChip>}
+                {s.probe_armed && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] text-primary">probe armed</span>}
                 <span className="ml-auto text-xs text-muted-foreground">{s.signals} signals · {s.shown} shown</span>
                 {s.newest && (
                   <span className="font-mono text-xs text-cream/80">
-                    {s.newest.check_id} {s.newest.confidence.toFixed(2)} <span className="text-muted-foreground/70">{hhmmss(s.newest.at)}</span>
+                    {s.newest.check_id} {s.newest.confidence.toFixed(2)} <span className="text-muted-foreground">{hhmmss(s.newest.at)}</span>
                   </span>
                 )}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-4 text-center text-sm text-muted-foreground/70">No chaperon on a call right now.</p>
+          <p className="admin-panel px-4 py-4 text-center text-sm text-muted-foreground">No chaperon on a call right now.</p>
         )}
       </section>
 
       <section className="space-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <h2 className="mr-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Signal stream</h2>
+          <h2 className="mr-2 text-base font-semibold text-cream">Signal stream</h2>
           {FEED_CHIPS.map((c) => (
-            <button key={c.id} type="button" onClick={() => setChip(c.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition", chip === c.id ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-200" : "border-white/[0.14] bg-card text-cream/80 hover:bg-white/[0.08]")}>
+            <button key={c.id} type="button" onClick={() => setChip(c.id)} className={cn("rounded-full border min-h-7 px-2.5 py-0.5 text-xs transition", chip === c.id ? "border-primary/60 bg-primary/10 text-primary" : "border-border bg-card text-cream/80 hover:bg-secondary")}>
               {c.label}
             </button>
           ))}
           {call && (
-            <button type="button" onClick={() => setCall(null)} className="rounded-full border border-emerald-500/60 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-200">
+            <button type="button" onClick={() => setCall(null)} className="rounded-full border border-primary/60 bg-primary/10 px-2.5 py-0.5 text-xs text-primary">
               {call} ×
             </button>
           )}
         </div>
         <SignalTable rows={feed.data?.items ?? []} loading={feed.isLoading} />
-        <p className="text-xs text-muted-foreground/70">
+        <p className="text-xs text-muted-foreground">
           {feed.data?.items.length ?? 0} signals · last 30 days{feed.data?.next_cursor ? " · more available" : ""}
         </p>
       </section>
@@ -285,11 +266,11 @@ function LiveTab() {
 
 function SignalTable({ rows, loading }: { rows: BetaSignalRow[]; loading: boolean }) {
   if (loading) return <SkeletonList rows={5} />;
-  if (rows.length === 0) return <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-4 text-center text-sm text-muted-foreground/70">Nothing here yet.</p>;
+  if (rows.length === 0) return <p className="admin-panel px-4 py-4 text-center text-sm text-muted-foreground">Nothing here yet.</p>;
   return (
-    <div className="overflow-x-auto rounded-lg border border-white/[0.08]">
+    <div className="admin-panel overflow-x-auto">
       <table className="w-full text-xs">
-        <thead className="text-left text-[11px] uppercase tracking-wider text-muted-foreground/70">
+        <thead className="text-left text-[11px] text-muted-foreground">
           <tr>
             <th className="px-3 py-2">Time</th>
             <th className="px-3 py-2">Call</th>
@@ -304,17 +285,17 @@ function SignalTable({ rows, loading }: { rows: BetaSignalRow[]; loading: boolea
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.event_id} className={cn("border-t border-white/[0.08]", r.severity === "alert" && "border-l-2 border-l-rose-500", r.severity === "warn" && "border-l-2 border-l-fuchsia-500")}>
+            <tr key={r.event_id} className={cn("border-t border-border", r.severity === "alert" && "border-l-2 border-l-bad", r.severity === "warn" && "border-l-2 border-l-warn")}>
               <td className="px-3 py-2 font-mono text-muted-foreground">{hhmmss(r.at)}</td>
-              <td className="px-3 py-2 font-mono">{r.call} <span className="text-muted-foreground/70">{r.tester}</span>{r.team && <span className="ml-1 text-muted-foreground/70">· team</span>}</td>
-              <td className="px-3 py-2">{r.family === "protect" ? <ShieldCheck className="h-3.5 w-3.5 text-rose-300" /> : <Compass className="h-3.5 w-3.5 text-fuchsia-300" />}</td>
-              <td className="px-3 py-2 font-mono">{r.check_id} <span className="text-muted-foreground/70">{r.confidence.toFixed(2)}</span>{r.probe && <span className="ml-1 rounded-full bg-sky-500/15 px-1.5 text-[10px] text-sky-300">probe</span>}</td>
+              <td className="px-3 py-2 font-mono">{r.call} <span className="text-muted-foreground">{r.tester}</span>{r.team && <span className="ml-1 text-muted-foreground">· team</span>}</td>
+              <td className="px-3 py-2">{r.family === "protect" ? <ShieldCheck className="h-3.5 w-3.5 text-bad" /> : <Compass className="h-3.5 w-3.5 text-warn" />}</td>
+              <td className="px-3 py-2 font-mono">{r.check_id} <span className="text-muted-foreground">{r.confidence.toFixed(2)}</span>{r.probe && <span className="ml-1 rounded-full bg-primary/15 px-1.5 text-[11px] text-primary">probe</span>}</td>
               <td className="px-3 py-2 text-cream/80">{r.pattern || "—"}</td>
               <td className="px-3 py-2 font-mono text-muted-foreground">{r.model || r.provider}</td>
               <td className="px-3 py-2 text-cream/80">{outcomeLabel(r.outcome)}</td>
-              <td className="px-3 py-2 text-cream/80">{reactionLabel(r)}{r.shared && <span className="ml-1 rounded-full bg-sky-500/15 px-1.5 text-[10px] text-sky-300">shared</span>}</td>
+              <td className="px-3 py-2 text-cream/80">{reactionLabel(r)}{r.shared && <span className="ml-1 rounded-full bg-primary/15 px-1.5 text-[11px] text-primary">shared</span>}</td>
               <td className="px-3 py-2">
-                {r.probe ? <span className="text-muted-foreground/70">auto</span> : r.review ? <span className={cn("rounded-full px-1.5 text-[10px]", r.review.verdict === "correct" ? "bg-emerald-500/15 text-emerald-300" : r.review.verdict === "wrong" ? "bg-rose-500/15 text-rose-300" : "bg-fuchsia-500/15 text-fuchsia-300")}>{r.review.verdict}</span> : <span className="rounded-full bg-fuchsia-500/15 px-1.5 text-[10px] text-fuchsia-300">review</span>}
+                {r.probe ? <span className="text-muted-foreground">auto</span> : r.review ? <span className={cn("rounded-full px-1.5 text-[11px]", r.review.verdict === "correct" ? "bg-good/15 text-good" : r.review.verdict === "wrong" ? "bg-bad/15 text-bad" : "bg-warn/15 text-warn")}>{r.review.verdict}</span> : <span className="rounded-full bg-warn/15 px-1.5 text-[11px] text-warn">review</span>}
               </td>
             </tr>
           ))}
@@ -357,60 +338,60 @@ function ReviewTab() {
   });
 
   if (queue.isLoading) return <SkeletonCard lines={5} />;
-  if (!current) return <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">Nothing to review. Flagged cues and low-confidence shown signals come here first.</p>;
+  if (!current) return <p className="admin-panel px-4 py-6 text-center text-sm text-muted-foreground">Nothing to review. Flagged cues and low-confidence shown signals come here first.</p>;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span className="uppercase tracking-wider">Reviewing · {queue.data?.unreviewed ?? 0} waiting</span>
+          <span className="">Reviewing · {queue.data?.unreviewed ?? 0} waiting</span>
           <button type="button" onClick={() => setSkipped((s) => [...s, current.event_id])} className="hover:text-cream">Skip for now</button>
         </div>
-        <div className="rounded-lg border border-white/[0.08] bg-card/40">
-          <div className="flex items-center gap-2 border-b border-white/[0.08] px-4 py-3 text-sm">
-            {current.family === "protect" ? <ShieldCheck className="h-4 w-4 text-rose-300" /> : <Compass className="h-4 w-4 text-fuchsia-300" />}
+        <div className="admin-panel">
+          <div className="flex items-center gap-2 border-b border-border px-4 py-3 text-sm">
+            {current.family === "protect" ? <ShieldCheck className="h-4 w-4 text-bad" /> : <Compass className="h-4 w-4 text-warn" />}
             <span className="font-mono font-semibold">{current.check_id}</span>
-            <span className="rounded bg-white/[0.08] px-1.5 font-mono text-xs text-cream/80">{current.confidence.toFixed(2)}</span>
-            <span className="ml-auto font-mono text-xs text-muted-foreground/70">{current.call} · {current.tester}{current.team ? " · team" : ""}</span>
+            <span className="rounded bg-secondary px-1.5 font-mono text-xs text-cream/80">{current.confidence.toFixed(2)}</span>
+            <span className="ml-auto font-mono text-xs text-muted-foreground">{current.call} · {current.tester}{current.team ? " · team" : ""}</span>
           </div>
           <div className="px-4 py-3">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">Pattern</p>
+            <p className="text-[11px] text-muted-foreground">Pattern</p>
             <p className="text-lg text-cream">{current.pattern || "(the judge gave no pattern)"}</p>
             {current.shared && (
-              <p className="mt-2 text-xs text-sky-300">Flagged by the tester with their reaction: they want this one looked at.</p>
+              <p className="mt-2 text-xs text-primary">Flagged by the tester with their reaction: they want this one looked at.</p>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-px border-t border-white/[0.08] bg-white/[0.08] text-xs sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-px border-t border-border bg-secondary text-xs sm:grid-cols-4">
             {[
               ["Judge", `${current.model || current.provider} · ${current.rubric_version || "—"}`],
               ["Elapsed", `${Math.floor(current.elapsed_sec / 60)}:${String(current.elapsed_sec % 60).padStart(2, "0")}`],
               ["Outcome", outcomeLabel(current.outcome)],
               ["Reaction", reactionLabel(current) || "none"],
             ].map(([k, v]) => (
-              <div key={k} className="bg-card/60 px-4 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70">{k}</p>
+              <div key={k} className="bg-card px-4 py-2">
+                <p className="text-[11px] text-muted-foreground">{k}</p>
                 <p className="text-cream/90">{v}</p>
               </div>
             ))}
           </div>
-          <div className="space-y-3 border-t border-white/[0.08] px-4 py-3">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">Was this call right?</p>
+          <div className="space-y-3 border-t border-border px-4 py-3">
+            <p className="text-[11px] text-muted-foreground">Was this call right?</p>
             <div className="grid grid-cols-3 gap-2">
               {(["correct", "wrong", "borderline"] as BetaVerdict[]).map((v) => (
-                <button key={v} type="button" onClick={() => setVerdict(v)} className={cn("rounded-lg border px-3 py-2 text-sm capitalize transition", verdict === v ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-200" : "border-white/[0.14] bg-card text-cream/90 hover:bg-white/[0.08]")}>
+                <button key={v} type="button" onClick={() => setVerdict(v)} className={cn("rounded-lg border px-3 py-2 text-sm capitalize transition", verdict === v ? "border-primary/60 bg-primary/10 text-primary" : "border-border bg-card text-cream/90 hover:bg-secondary")}>
                   {v}
                 </button>
               ))}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {TAGS.map((t) => (
-                <button key={t.id} type="button" onClick={() => setTag(tag === t.id ? null : t.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs", tag === t.id ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-200" : "border-white/[0.14] bg-card text-cream/80 hover:bg-white/[0.08]")}>
+                <button key={t.id} type="button" onClick={() => setTag(tag === t.id ? null : t.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs", tag === t.id ? "border-primary/60 bg-primary/10 text-primary" : "border-border bg-card text-cream/80 hover:bg-secondary")}>
                   {t.label}
                 </button>
               ))}
             </div>
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note for the rubric log (optional)" rows={2} className="w-full rounded-lg border border-white/[0.08] bg-card px-3 py-2 text-sm text-cream placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none" />
-            <button type="button" disabled={!verdict || save.isPending} onClick={() => save.mutate()} className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground neon-btn px-4 py-2 text-sm font-semibold transition hover:bg-primary/90 disabled:opacity-40">
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note for the rubric log (optional)" rows={2} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-cream placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none" />
+            <button type="button" disabled={!verdict || save.isPending} onClick={() => save.mutate()} className="admin-btn admin-btn-primary">
               {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Save &amp; next
             </button>
@@ -418,11 +399,11 @@ function ReviewTab() {
         </div>
       </div>
       <aside className="space-y-2">
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">Up next</p>
+        <p className="text-[11px] text-muted-foreground">Up next</p>
         {items.slice(1, 6).map((r) => (
-          <div key={r.event_id} className="rounded-lg border border-white/[0.08] bg-card/40 px-3 py-2 text-xs">
+          <div key={r.event_id} className="admin-panel px-3 py-2 text-xs">
             <p className="font-mono text-cream">{r.check_id}</p>
-            <p className="text-muted-foreground/70">{r.call} · {r.confidence.toFixed(2)}{r.shared ? " · shared" : ""}</p>
+            <p className="text-muted-foreground">{r.call} · {r.confidence.toFixed(2)}{r.shared ? " · shared" : ""}</p>
           </div>
         ))}
       </aside>
@@ -454,22 +435,22 @@ function GrantsTab() {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
       <div>
-        {app ? <ApplicationCard app={app} onDone={refresh} /> : <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">No pending applications.</p>}
+        {app ? <ApplicationCard app={app} onDone={refresh} /> : <p className="admin-panel px-4 py-6 text-center text-sm text-muted-foreground">No pending applications.</p>}
       </div>
       <aside className="space-y-4">
         <div>
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">Waiting ({list.length})</p>
+          <p className="text-[11px] text-muted-foreground">Waiting ({list.length})</p>
           <div className="mt-2 space-y-1.5">
             {list.map((a) => (
-              <button key={a.id} type="button" onClick={() => setSelected(a.user_id)} className={cn("block w-full rounded-lg border px-3 py-2 text-left text-xs", app?.id === a.id ? "border-emerald-500/50 bg-emerald-500/[0.06]" : "border-white/[0.08] bg-card/40 hover:bg-white/[0.08]")}>
+              <button key={a.id} type="button" onClick={() => setSelected(a.user_id)} className={cn("block w-full rounded-lg border px-3 py-2 text-left text-xs", app?.id === a.id ? "border-primary/50 bg-primary/10" : "border-border bg-card hover:bg-secondary")}>
                 <p className="text-cream">{a.display_name || a.email}</p>
-                <p className="text-muted-foreground/70">waiting {waitingFor(a.created_at)}</p>
+                <p className="text-muted-foreground">waiting {waitingFor(a.created_at)}</p>
               </button>
             ))}
           </div>
         </div>
         <div>
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">Decided</p>
+          <p className="text-[11px] text-muted-foreground">Decided</p>
           <ul className="mt-2 space-y-1.5 text-xs">
             {(decided.data?.items ?? []).filter((a) => a.status !== "pending").slice(0, 8).map((a) => (
               <li key={a.id} className="text-muted-foreground">
@@ -498,34 +479,34 @@ function ApplicationCard({ app, onDone }: { app: CoachBetaApplication; onDone: (
     onError: (e) => toast.error(e instanceof ApiError ? e.message : "Decline failed"),
   });
   return (
-    <div className="rounded-lg border border-white/[0.08] bg-card/40">
-      <div className="flex items-center gap-2 border-b border-white/[0.08] px-4 py-3">
+    <div className="admin-panel">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         <p className="font-semibold">{app.display_name || app.email}</p>
-        {app.is_team && <span className="rounded-full bg-white/[0.12] px-2 py-0.5 text-[11px] text-cream/80">team</span>}
-        <span className="ml-auto text-xs text-fuchsia-300">waiting {waitingFor(app.created_at)}</span>
+        {app.is_team && <StatusChip>team</StatusChip>}
+        <span className="ml-auto text-xs text-warn">waiting {waitingFor(app.created_at)}</span>
       </div>
       <div className="px-4 py-4">
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">Why they want in</p>
-        <p className="mt-1 text-xl text-cream">{app.reason ? `“${app.reason}”` : <span className="text-muted-foreground/70">(no reason given)</span>}</p>
-        <p className="mt-2 text-xs text-muted-foreground/70">{app.email} · {app.calls_remaining} calls now</p>
+        <p className="text-[11px] text-muted-foreground">Why they want in</p>
+        <p className="mt-1 text-xl text-cream">{app.reason ? `“${app.reason}”` : <span className="text-muted-foreground">(no reason given)</span>}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{app.email} · {app.calls_remaining} calls now</p>
       </div>
-      <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.08] px-4 py-3">
-        <div className="inline-flex items-center rounded-lg border border-white/[0.14]">
-          <button type="button" aria-label="Fewer" onClick={() => setCalls((c) => Math.max(1, c - 1))} className="px-2 py-1.5 text-cream/80 hover:bg-white/[0.08]"><Minus className="h-4 w-4" /></button>
+      <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
+        <div className="inline-flex items-center rounded-lg border border-border">
+          <button type="button" aria-label="Fewer" onClick={() => setCalls((c) => Math.max(1, c - 1))} className="px-2 py-1.5 text-cream/80 hover:bg-secondary"><Minus className="h-4 w-4" /></button>
           <span className="w-8 text-center text-sm font-semibold tabular-nums">{calls}</span>
-          <button type="button" aria-label="More" onClick={() => setCalls((c) => Math.min(COACH_BETA_MAX_GRANT, c + 1))} className="px-2 py-1.5 text-cream/80 hover:bg-white/[0.08]"><Plus className="h-4 w-4" /></button>
+          <button type="button" aria-label="More" onClick={() => setCalls((c) => Math.min(COACH_BETA_MAX_GRANT, c + 1))} className="px-2 py-1.5 text-cream/80 hover:bg-secondary"><Plus className="h-4 w-4" /></button>
         </div>
-        <button type="button" disabled={grant.isPending} onClick={() => grant.mutate()} className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground neon-btn px-4 py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-40">
+        <button type="button" disabled={grant.isPending} onClick={() => grant.mutate()} className="admin-btn admin-btn-primary">
           {grant.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Grant {calls}
         </button>
         {!declineOpen ? (
-          <button type="button" onClick={() => setDeclineOpen(true)} className="rounded-lg border border-rose-500/40 bg-rose-500/[0.06] px-4 py-2 text-sm text-rose-200 hover:bg-rose-500/10">Decline</button>
+          <button type="button" onClick={() => setDeclineOpen(true)} className="rounded-lg border border-bad/40 bg-bad/[0.06] px-4 py-2 text-sm text-bad hover:bg-bad/10">Decline</button>
         ) : (
           <div className="flex flex-wrap items-center gap-1.5">
             {DECLINE_REASONS.map((r) => (
-              <button key={r.id} type="button" onClick={() => setReason(r.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs", reason === r.id ? "border-rose-400/60 bg-rose-500/15 text-rose-100" : "border-white/[0.14] bg-card text-cream/80")}>{r.label}</button>
+              <button key={r.id} type="button" onClick={() => setReason(r.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs", reason === r.id ? "border-bad/60 bg-bad/15 text-bad" : "border-border bg-card text-cream/80")}>{r.label}</button>
             ))}
-            <button type="button" disabled={decline.isPending} onClick={() => decline.mutate()} className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-40">Confirm decline</button>
+            <button type="button" disabled={decline.isPending} onClick={() => decline.mutate()} className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-white hover:bg-destructive/90 disabled:opacity-40">Confirm decline</button>
             <button type="button" onClick={() => setDeclineOpen(false)} className="text-xs text-muted-foreground hover:text-cream">Cancel</button>
           </div>
         )}
@@ -571,26 +552,26 @@ function StatusTab() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Stat label="Builds" value={builds.ok ? "in step" : "differ"} sub={builds.text} />
-        <Stat label="Stuck sessions" value={String(h.stuck_sessions.length)} sub="open > 3h" />
-        <Stat label="Cost ledger" value={String(h.cost.rows_today)} sub={`rows today \u00b7 ${h.cost.sessions_ended_today} sessions ended`} />
-        <Stat label="Held back" value={`${heldPct}%`} sub={`${sup.agent} cooldown \u00b7 ${sup.gate} gate \u00b7 of ${sup.signals}`} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Builds" value={builds.ok ? "in step" : "differ"} sub={builds.text} />
+        <StatTile label="Stuck sessions" value={String(h.stuck_sessions.length)} sub="open > 3h" />
+        <StatTile label="Cost ledger" value={String(h.cost.rows_today)} sub={`rows today \u00b7 ${h.cost.sessions_ended_today} sessions ended`} />
+        <StatTile label="Held back" value={`${heldPct}%`} sub={`${sup.agent} cooldown \u00b7 ${sup.gate} gate \u00b7 of ${sup.signals}`} />
       </div>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Needs you now</h2>
+        <h2 className="text-base font-semibold text-cream">Needs you now</h2>
         {h.needs_you.length === 0 ? (
-          <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-4 text-sm text-muted-foreground/70">Nothing on the floor.</p>
+          <p className="admin-panel px-4 py-4 text-sm text-muted-foreground">Nothing on the floor.</p>
         ) : (
           h.needs_you.map((row) => (
-            <div key={row.id} className={cn("flex flex-wrap items-center gap-3 rounded-lg border-l-2 border border-white/[0.08] bg-card/40 px-4 py-3", row.severity === "alert" ? "border-l-rose-500" : "border-l-fuchsia-500")}>
+            <div key={row.id} className={cn("flex flex-wrap items-center gap-3 rounded-lg border-l-2 border border-border bg-card px-4 py-3", row.severity === "alert" ? "border-l-bad" : "border-l-warn")}>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-cream">{row.title}</p>
                 <p className="text-xs text-muted-foreground">{row.detail}</p>
               </div>
               {row.action === "end_sessions" && (
-                <button type="button" disabled={end.isPending} onClick={() => end.mutate(row.rooms)} className="inline-flex items-center gap-2 rounded-lg border border-white/[0.14] bg-card px-3 py-1.5 text-sm text-cream/90 hover:bg-white/[0.08] disabled:opacity-40">
+                <button type="button" disabled={end.isPending} onClick={() => end.mutate(row.rooms)} className="admin-btn">
                   {end.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Close sessions
                 </button>
               )}
@@ -600,33 +581,31 @@ function StatusTab() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-lg border border-white/[0.08] bg-card/40">
-          <h2 className="border-b border-white/[0.08] px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">Judges · last 7 days</h2>
+        <Panel title="Judges · last 7 days">
           {h.judges.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-muted-foreground/70">No evaluates yet.</p>
+            <p className="px-4 py-4 text-sm text-muted-foreground">No evaluates yet.</p>
           ) : (
-            <table className="w-full text-xs">
-              <thead className="text-left text-[10px] uppercase tracking-wider text-muted-foreground/70">
+            <TableScroll><table className="w-full min-w-[420px] text-xs">
+              <thead className="text-left text-[11px] text-muted-foreground">
                 <tr><th className="px-4 py-2">Judge</th><th className="px-2 py-2">Agree</th><th className="px-2 py-2">Errors</th><th className="px-2 py-2">Latency</th><th className="px-2 py-2">Shown</th></tr>
               </thead>
               <tbody>
                 {h.judges.map((j) => (
-                  <tr key={`${j.provider}:${j.model}`} className="border-t border-white/[0.08]">
+                  <tr key={`${j.provider}:${j.model}`} className="border-t border-border">
                     <td className="px-4 py-2 font-mono text-cream/90">{j.model || j.provider}</td>
                     <td className="px-2 py-2 tabular-nums">{j.agree_rate_pct == null ? "\u2014" : `${j.agree_rate_pct}%`}</td>
-                    <td className={cn("px-2 py-2 tabular-nums", (j.error_rate_pct ?? 0) >= 20 && "text-rose-300")}>{j.errors}{j.error_rate_pct != null ? ` (${j.error_rate_pct}%)` : ""}</td>
-                    <td className={cn("px-2 py-2 tabular-nums", (j.mean_latency_ms ?? 0) >= 10_000 && "text-fuchsia-300")}>{j.mean_latency_ms == null ? "\u2014" : `${(j.mean_latency_ms / 1000).toFixed(1)}s`}</td>
+                    <td className={cn("px-2 py-2 tabular-nums", (j.error_rate_pct ?? 0) >= 20 && "text-bad")}>{j.errors}{j.error_rate_pct != null ? ` (${j.error_rate_pct}%)` : ""}</td>
+                    <td className={cn("px-2 py-2 tabular-nums", (j.mean_latency_ms ?? 0) >= 10_000 && "text-warn")}>{j.mean_latency_ms == null ? "\u2014" : `${(j.mean_latency_ms / 1000).toFixed(1)}s`}</td>
                     <td className="px-2 py-2 tabular-nums">{j.shown} / {j.signals}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></TableScroll>
           )}
-        </section>
-        <section className="rounded-lg border border-white/[0.08] bg-card/40">
-          <h2 className="border-b border-white/[0.08] px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">Today, by check</h2>
+        </Panel>
+        <Panel title="Today, by check">
           {h.by_check.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-muted-foreground/70">Nothing fired today.</p>
+            <p className="px-4 py-4 text-sm text-muted-foreground">Nothing fired today.</p>
           ) : (
             <div className="space-y-2 px-4 py-3">
               {h.by_check.map((c) => {
@@ -634,17 +613,17 @@ function StatusTab() {
                 return (
                   <div key={c.check_id} className="grid grid-cols-[130px_minmax(0,1fr)_60px] items-center gap-2 text-xs">
                     <span className="font-mono text-cream/90">{c.check_id}</span>
-                    <span className="h-2 overflow-hidden rounded bg-white/[0.08]"><span className="block h-full bg-emerald-500" style={{ width: `${(100 * c.signals) / max}%` }} /></span>
+                    <span className="h-2 overflow-hidden rounded bg-secondary"><span className="block h-full bg-primary" style={{ width: `${(100 * c.signals) / max}%` }} /></span>
                     <span className="text-right tabular-nums text-muted-foreground">{c.signals}{c.agree_rate_pct != null ? ` \u00b7 ${c.agree_rate_pct}%` : ""}</span>
                   </div>
                 );
               })}
             </div>
           )}
-        </section>
+        </Panel>
       </div>
 
-      <p className="text-xs text-muted-foreground/70">
+      <p className="text-xs text-muted-foreground">
         {h.unwritten_debriefs} ended session{h.unwritten_debriefs === 1 ? "" : "s"} with no review written yet (reviews are written on first open).
       </p>
     </div>
@@ -655,10 +634,10 @@ function StatusTab() {
 // ── Feedback ─────────────────────────────────────────────────────────────────
 
 const KIND_TONE: Record<AdminFeedbackRow["kind"], string> = {
-  confusing: "bg-fuchsia-500/15 text-fuchsia-300",
-  broken: "bg-rose-500/15 text-rose-300",
-  idea: "bg-sky-500/15 text-sky-300",
-  loved: "bg-emerald-500/15 text-emerald-300",
+  confusing: "bg-warn/15 text-warn",
+  broken: "bg-bad/15 text-bad",
+  idea: "bg-primary/15 text-primary",
+  loved: "bg-good/15 text-good",
 };
 
 function FeedbackTab() {
@@ -687,7 +666,7 @@ function FeedbackTab() {
   });
   const c = counts.data?.counts ?? {};
   const seg = (on: boolean) =>
-    cn("rounded-full border px-2.5 py-0.5 text-xs transition", on ? "border-primary/60 bg-primary/[0.12] text-primary" : "border-white/[0.14] bg-card text-cream/80 hover:bg-white/[0.08]");
+    cn("rounded-full border min-h-7 px-2.5 py-0.5 text-xs transition", on ? "border-primary/60 bg-primary/[0.12] text-primary" : "border-border bg-card text-cream/80 hover:bg-secondary");
 
   return (
     <div className="space-y-3">
@@ -697,44 +676,44 @@ function FeedbackTab() {
             {s === "all" ? "All" : s[0].toUpperCase() + s.slice(1)}{s !== "all" && c[s] != null ? ` · ${c[s]}` : ""}
           </button>
         ))}
-        <span className="mx-2 h-4 w-px bg-white/[0.14]" />
+        <span className="mx-2 h-4 w-px bg-secondary" />
         {(["all", "confusing", "broken", "idea", "loved"] as const).map((k) => (
           <button key={k} type="button" onClick={() => setKind(k)} className={seg(kind === k)}>
             {k === "all" ? "Every kind" : k[0].toUpperCase() + k.slice(1)}
           </button>
         ))}
       </div>
-      <div className="rounded-lg border border-white/[0.08] bg-card/40">
+      <div className="admin-panel">
         {pages.isLoading ? (
           <SkeletonList rows={4} className="border-0" />
         ) : pages.items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground/70">Nothing here. Feedback arrives from the room header, the recap and the pre-room.</p>
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground">Nothing here. Feedback arrives from the room header, the recap and the pre-room.</p>
         ) : (
-          <ul className="divide-y divide-white/[0.08]">
+          <ul className="divide-y divide-border">
             {pages.items.map((f) => (
               <li key={f.id} className="flex flex-wrap items-start gap-3 px-4 py-3 text-sm">
                 <span className={cn("mt-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold", KIND_TONE[f.kind])}>{f.kind}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-cream">{f.text || <span className="text-muted-foreground/70">(no words, just the tap)</span>}</p>
+                  <p className="text-cream">{f.text || <span className="text-muted-foreground">(no words, just the tap)</span>}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {f.display_name || f.email || "someone"}{f.team ? " · team" : ""} · {f.surface}{f.activity_id ? ` · ${f.activity_id}` : ""} · {f.platform}{f.app_version ? ` ${f.app_version}` : ""} · {new Date(f.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
                   </p>
                   {f.admin_note && <p className="mt-1 text-xs text-primary/90">Note: {f.admin_note}</p>}
                   {noteFor === f.id && (
                     <div className="mt-2 flex gap-2">
-                      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What we did about it" className="focus-ring h-8 flex-1 rounded-lg border border-white/[0.14] bg-card px-2 text-xs text-cream" />
-                      <button type="button" onClick={() => update.mutate({ id: f.id, admin_note: note })} className="rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">Save</button>
+                      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What we did about it" className="focus-ring h-8 flex-1 rounded-lg border border-border bg-card px-2 text-xs text-cream" />
+                      <button type="button" onClick={() => update.mutate({ id: f.id, admin_note: note })} className="admin-btn admin-btn-primary">Save</button>
                     </div>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">
                   {f.status !== "seen" && f.status !== "done" && (
-                    <button type="button" onClick={() => update.mutate({ id: f.id, status: "seen" })} className="rounded-lg border border-white/[0.14] bg-card px-2.5 py-1 text-xs text-cream/80 hover:bg-white/[0.08]">Seen</button>
+                    <button type="button" onClick={() => update.mutate({ id: f.id, status: "seen" })} className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs text-cream/80 hover:bg-secondary">Seen</button>
                   )}
                   {f.status !== "done" && (
-                    <button type="button" onClick={() => update.mutate({ id: f.id, status: "done" })} className="rounded-lg border border-emerald-500/40 bg-emerald-500/[0.08] px-2.5 py-1 text-xs text-emerald-200 hover:bg-emerald-500/15">Done</button>
+                    <button type="button" onClick={() => update.mutate({ id: f.id, status: "done" })} className="rounded-lg border border-good/40 bg-good/[0.08] px-2.5 py-1 text-xs text-good hover:bg-good/15">Done</button>
                   )}
-                  <button type="button" onClick={() => { setNoteFor(noteFor === f.id ? null : f.id); setNote(f.admin_note); }} className="rounded-lg border border-white/[0.14] bg-card px-2.5 py-1 text-xs text-cream/80 hover:bg-white/[0.08]">Note</button>
+                  <button type="button" onClick={() => { setNoteFor(noteFor === f.id ? null : f.id); setNote(f.admin_note); }} className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs text-cream/80 hover:bg-secondary">Note</button>
                 </div>
               </li>
             ))}

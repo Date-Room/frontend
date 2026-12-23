@@ -1,4 +1,6 @@
 /** Stable id for migration / installs that lack a scoped session row. */
+import { txMark } from "@/i18n/tx";
+
 export const LEGACY_SHARED_ROOM_ID = "11111111-1111-1111-1111-111111111111";
 
 /** @deprecated Prefer {@link LEGACY_SHARED_ROOM_ID} or {@link useRoomScopeId}. */
@@ -62,7 +64,7 @@ export function resolveRoomScopeFromRoute(routeSegment: string | undefined): str
 export const DAILY_ROOM_URL =
   (import.meta.env.VITE_DAILY_ROOM_URL as string) ||
   "https://mwaniki.daily.co/datenight";
-export const DATE_NAME = "Our Room";
+export const DATE_NAME = txMark("Our Room");
 
 const USER_ID_KEY = "date-room-user-id";
 const USER_NAME_KEY = "date-room-user-name";

@@ -1,14 +1,17 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, toast } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  useLang();
   const { theme = "system" } = useTheme();
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
+      containerAriaLabel={tx("Notifications")}
       className="toaster group"
       toastOptions={{
         classNames: {

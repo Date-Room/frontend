@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pin } from "lucide-react";
@@ -25,6 +26,7 @@ export function PinnedVisionCard({
   insets: Insets;
   onOpen: () => void;
 }) {
+  useLang();
   const { t } = useTranslation();
   const { edge, top, bottom } = insets;
   const key = `dr:pincard:${roomId}:${item.id}`;
@@ -101,7 +103,7 @@ export function PinnedVisionCard({
         }
       }}
       style={{ left: pos.x, top: pos.y, width: PIN_W }}
-      className="fixed z-30 cursor-grab touch-none select-none rounded-2xl border border-white/15 bg-[#141019]/90 p-2 shadow-[0_18px_48px_rgba(0,0,0,0.5)] backdrop-blur-md transition active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="fixed z-30 cursor-grab touch-none select-none rounded-2xl border border-white/15 bg-card/90 p-2 shadow-[0_18px_48px_rgba(0,0,0,0.5)] backdrop-blur-md transition active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="relative overflow-hidden rounded-xl" style={{ height: PIN_H - 52 }}>
         {showImage ? (
@@ -115,13 +117,13 @@ export function PinnedVisionCard({
         ) : (
           <div className={cn("flex h-full w-full items-center justify-center bg-gradient-to-br", gradient)}>
             {media === "pdf" && (
-              <span className="rounded-full bg-black/45 px-2 py-0.5 text-label font-semibold uppercase tracking-wider text-amber">
-                PDF
+              <span className="rounded-full bg-black/45 px-2 py-0.5 text-label font-semibold text-amber">
+                {tx("PDF")}
               </span>
             )}
           </div>
         )}
-        <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-fill text-fill-foreground shadow">
+        <span className="absolute start-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-fill text-fill-foreground shadow">
           <Pin className="h-3 w-3 fill-current" />
         </span>
       </div>

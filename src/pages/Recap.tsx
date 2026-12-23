@@ -1,3 +1,4 @@
+import { tx, txMark, txRich, uiLocale, useLang } from "@/i18n/tx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,14 +51,14 @@ const RECAP_PROMOTE_STORAGE_KEY = "dateroom:recap:promote-room";
 const PERSISTENT_TIERS = [
   {
     product: "together" as const,
-    title: "Together",
-    desc: "Persistent room for two — vision board, bookshelf, watch party.",
+    title: txMark("Together"),
+    desc: txMark("Persistent room for two — vision board, bookshelf, watch party."),
     emoji: "🏠",
   },
   {
     product: "crew" as const,
-    title: "Crew",
-    desc: "Group watch parties and a room that stays for your crew.",
+    title: txMark("Crew"),
+    desc: txMark("Group watch parties and a room that stays for your crew."),
     emoji: "🎬",
   },
 ];
@@ -90,13 +91,13 @@ function eventLabel(e: ActivityEventResponse): string {
 
 function formatRelativeTime(then: string): string {
   const ms = Date.now() - new Date(then).getTime();
-  if (ms < 60_000) return "just now";
+  if (ms < 60_000) return tx("just now");
   const m = Math.floor(ms / 60_000);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return tx("{{mValue}}m ago", { mValue: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return tx("{{hValue}}h ago", { hValue: h });
   const d = Math.floor(h / 24);
-  return `${d}d ago`;
+  return tx("{{dValue}}d ago", { dValue: d });
 }
 
 /** Pull the recap-invite token out of the URL fragment (`#k=<token>`). */
@@ -110,12 +111,13 @@ function readInviteToken(): string | undefined {
 }
 
 const KIND_PILL: Record<string, { word: string; cls: string }> = {
-  game: { word: "Played", cls: "border-primary/40 bg-primary/10 text-primary" },
-  talk: { word: "Talked", cls: "border-sky-400/40 bg-sky-400/10 text-sky-300" },
-  shared: { word: "Together", cls: "border-white/20 bg-white/[0.06] text-cream/80" },
+  game: { word: txMark("Played"), cls: "border-primary/40 bg-primary/10 text-primary" },
+  talk: { word: txMark("Talked"), cls: "border-sky-400/40 bg-sky-400/10 text-sky-300" },
+  shared: { word: txMark("Together"), cls: "border-white/20 bg-white/[0.06] text-cream/80" },
 };
 
 export default function Recap() {
+  useLang();
   const { id } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -171,7 +173,7 @@ export default function Recap() {
       await promoteRoom(id);
       queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
       queryClient.invalidateQueries({ queryKey: ["my-connections"] });
-      toast.success("This room is now forever");
+      toast.success(tx("This room is now forever"));
       navigate("/home");
     } catch (e) {
       if (e instanceof ApiError && e.status === 402) {
@@ -179,7 +181,7 @@ export default function Recap() {
         setUpgradeProduct(null);
         return;
       }
-      setPromoteError(e instanceof Error ? e.message : "Couldn't save this room.");
+      setPromoteError(e instanceof Error ? tx(e.message) : tx("Couldn't save this room."));
     } finally {
       setPromoting(false);
     }
@@ -202,14 +204,14 @@ export default function Recap() {
           e = await getEntitlement();
         }
         if (!cancelled && canPromoteWithoutPayment(e)) {
-          toast.success("Payment received — saving your room forever.");
+          toast.success(tx("Payment received — saving your room forever."));
           await promoteRoomNow();
         } else if (!cancelled) {
-          toast.message("Payment received — tap Make this room forever to finish.");
+          toast.message(tx("Payment received — tap Make this room forever to finish."));
           setUpgradeOpen(false);
         }
       } else if (checkout === "cancel") {
-        toast.message("Checkout cancelled.");
+        toast.message(tx("Checkout cancelled."));
       }
 
       sessionStorage.removeItem(RECAP_PROMOTE_STORAGE_KEY);
@@ -282,15 +284,15 @@ export default function Recap() {
 
   const upgradeTitle =
     upgradeProduct === "crew"
-      ? "Subscribe to Crew"
+      ? tx("Subscribe to Crew")
       : upgradeProduct === "together"
-        ? "Subscribe to Together"
-        : "Make this room forever";
+        ? tx("Subscribe to Together")
+        : tx("Make this room forever");
 
   const dateWord = useMemo(() => {
     const first = sortedLog[0]?.created_at;
     const d = first ? new Date(first) : new Date();
-    return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    return d.toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long" });
   }, [sortedLog]);
 
   return (
@@ -305,16 +307,16 @@ export default function Recap() {
           }}
           className="btn-ghost focus-ring text-sm"
         >
-          Done
+          {tx("Done")}
         </button>
       }
     >
       <div className="text-center mb-8 animate-float-up">
-        <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-2">{dateWord}</p>
-        <h1 className="font-serif text-3xl sm:text-4xl text-cream italic mb-2">
-          {partnerName ? `Tonight with ${partnerName}` : "Tonight"}
+        <p className="text-[13px] text-primary mb-2">{dateWord}</p>
+        <h1 className="lp-serif mb-2 text-3xl font-medium text-cream sm:text-4xl">
+          {partnerName ? tx("Tonight with {{partnerName}}", { partnerName }) : tx("Tonight")}
         </h1>
-        <p className="text-muted-foreground text-sm">{night.sentence}</p>
+        <p className="text-muted-foreground text-sm">{tx(night.sentence)}</p>
       </div>
 
       {isLoading ? (
@@ -323,8 +325,8 @@ export default function Recap() {
           <SkeletonCard lines={4} />
         </div>
       ) : night.cards.length === 0 && events.length === 0 ? (
-        <div className="editorial-card p-8 text-center text-sm text-muted-foreground italic mb-8">
-          No activity was saved for this room yet.
+        <div className="editorial-card p-8 text-center text-muted-foreground mb-8">
+          {tx("No activity was saved for this room yet.")}
         </div>
       ) : (
         <>
@@ -332,8 +334,8 @@ export default function Recap() {
           <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {night.figures.slice(0, 3).map((f, i) => (
               <div key={i} className="editorial-card p-4">
-                <p className="font-serif text-2xl text-primary leading-none">{f.value}</p>
-                <p className="mt-1.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{f.label}</p>
+                <p className="font-serif font-medium text-2xl text-primary leading-none">{tx(f.value)}</p>
+                <p className="mt-1.5 text-[13px] text-muted-foreground">{tx(f.label)}</p>
               </div>
             ))}
           </div>
@@ -355,13 +357,13 @@ export default function Recap() {
                     )}
                     style={{ flexGrow: c.minutes }}
                   >
-                    <span className="truncate text-[9px] uppercase tracking-[0.12em] text-cream/80">{c.name}</span>
+                    <span className="truncate text-[13px] text-cream/80">{tx(c.name)}</span>
                   </span>
                 ))}
               </div>
-              <p className="mt-2 text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
-                <span className="mr-1 inline-block h-2 w-2 rounded-full bg-primary/80" /> played
-                <span className="ml-3 mr-1 inline-block h-2 w-2 rounded-full bg-sky-400/80" /> talked
+              <p className="mt-2 text-[13px] text-muted-foreground">
+                <span className="me-1 inline-block h-2 w-2 rounded-full bg-primary/80" /> {" "}{tx("played")}
+                <span className="ms-3 me-1 inline-block h-2 w-2 rounded-full bg-sky-400/80" /> {" "}{tx("talked")}
               </p>
             </div>
           )}
@@ -371,11 +373,11 @@ export default function Recap() {
               <button
                 type="button"
                 onClick={() => setTellUsOpen(true)}
-                className="editorial-card flex w-full items-center justify-between px-6 py-4 text-left transition hover:border-primary/30"
+                className="editorial-card flex w-full items-center justify-between px-6 py-4 text-start transition hover:border-primary/30"
               >
                 <span>
-                  <span className="block font-serif text-lg text-cream">How was tonight, honestly?</span>
-                  <span className="block text-sm text-muted-foreground">Confusing, broken, an idea, or something you loved. One tap and a line.</span>
+                  <span className="block font-serif font-medium text-lg text-cream">{tx("How was tonight, honestly?")}</span>
+                  <span className="block text-sm text-muted-foreground">{tx("Confusing, broken, an idea, or something you loved. One tap and a line.")}</span>
                 </span>
                 <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
               </button>
@@ -388,22 +390,21 @@ export default function Recap() {
           {!authClient.getSession() && (
             <section className="mb-8 animate-float-up">
               <div className="editorial-card p-6">
-                <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
+                <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
-                  Chaperon
+                  {tx("Chaperon")}
                 </p>
-                <h2 className="mt-2 font-serif text-xl leading-snug text-cream">
-                  Next time, have one watching out for you.
+                <h2 className="mt-2 font-serif font-medium text-xl leading-snug text-cream">
+                  {tx("Next time, have one watching out for you.")}
                 </h2>
                 <p className="mt-2 text-sm text-cream/80">
-                  A chaperon listens for scams, pressure and money asks, whispers only to you,
-                  and writes you a private review like this one. Free on your first date.
+                  {tx("A chaperon listens for scams, pressure and money asks, whispers only to you, and writes you a private review like this one. Free on your first date.")}
                 </p>
                 <Link
                   to="/auth?src=recap_hook"
                   className="btn-primary focus-ring mt-4 inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold"
                 >
-                  Sign in to get yours
+                  {tx("Sign in to get yours")}
                 </Link>
               </div>
             </section>
@@ -414,15 +415,15 @@ export default function Recap() {
             <ChaperonReview roomId={id} res={debriefRes} partnerName={partnerName} />
           )}
           {debriefRes && !debriefRes.debrief && debriefRes.ended_at && debriefRes.data_tier === "none" && (
-            <p className="mb-8 text-center text-xs italic text-muted-foreground">
-              Your chaperon kept no summary — you chose the no-retention setting.
+            <p className="mb-8 text-center text-sm text-muted-foreground">
+              {tx("Your chaperon kept no summary — you chose the no-retention setting.")}
             </p>
           )}
 
           {/* One card per room, results not statuses. One detail open at a time. */}
           {night.cards.length > 0 && (
             <section className="mb-8">
-              <p className="mb-3 px-1 text-[10px] uppercase tracking-[0.28em] text-muted-foreground">What you did</p>
+              <h2 className="lp-serif mb-3 px-1 text-xl text-cream">{tx("What you did")}</h2>
               <div className="space-y-3">
                 {night.cards.map((c) => {
                   const pill = KIND_PILL[c.kind];
@@ -430,17 +431,17 @@ export default function Recap() {
                   return (
                     <div key={c.id} className={cn("editorial-card p-5", isOpen && "border-primary/30")}>
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className={cn("rounded-full border px-2 py-0.5 text-[9px] uppercase tracking-[0.18em]", pill.cls)}>
-                          {pill.word}
+                        <span className={cn("rounded-full border px-2 py-0.5 text-[13px]", pill.cls)}>
+                          {tx(pill.word)}
                         </span>
-                        <p className="font-serif text-lg text-cream">{c.name}</p>
-                        {c.span && <span className="ml-auto text-[11px] text-muted-foreground tabular-nums">{c.span}</span>}
+                        <p className="font-serif font-medium text-lg text-cream">{tx(c.name)}</p>
+                        {c.span && <span className="ms-auto text-[13px] text-muted-foreground tabular-nums">{tx(c.span)}</span>}
                       </div>
-                      <p className="mt-2 text-sm leading-relaxed text-cream/90">{c.outcome}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-cream/90">{tx(c.outcome)}</p>
                       {c.figure && (
-                        <p className="mt-1.5 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                          <span className="mr-1 font-serif text-sm normal-case tracking-normal text-primary">{c.figure.value}</span>
-                          {c.figure.label}
+                        <p className="mt-1.5 text-[13px] text-muted-foreground">
+                          <span className="me-1 font-serif font-medium text-base text-primary">{tx(c.figure.value)}</span>
+                          {tx(c.figure.label)}
                         </p>
                       )}
                       {c.moments.length > 0 && (
@@ -448,18 +449,18 @@ export default function Recap() {
                           type="button"
                           aria-expanded={isOpen}
                           onClick={() => setOpenCard(isOpen ? null : c.id)}
-                          className="mt-3 text-[10px] uppercase tracking-[0.18em] text-muted-foreground transition hover:text-primary"
+                          className="mt-3 text-[13px] text-muted-foreground transition hover:text-primary"
                         >
-                          {isOpen ? "Hide what was said" : `What was said (${c.moments.length})`}
+                          {isOpen ? tx("Hide what was said") : tx("What was said ({{moments}})", { moments: c.moments.length })}
                         </button>
                       )}
                       {isOpen && (
                         <ul className="mt-3 space-y-2 border-t border-white/[0.08] pt-3">
                           {c.moments.map((m, i) => (
                             <li key={i} className="flex items-baseline gap-2.5 text-sm">
-                              <span className="w-14 shrink-0 text-[9px] uppercase tracking-[0.14em] text-muted-foreground">{m.who}</span>
+                              <span className="w-14 shrink-0 text-[13px] text-muted-foreground">{m.who}</span>
                               <span className="flex-1 text-cream/85">{m.text}</span>
-                              <span className="text-[10px] text-muted-foreground/70 tabular-nums">{m.at}</span>
+                              <span className="text-[13px] text-muted-foreground tabular-nums">{m.at}</span>
                             </li>
                           ))}
                         </ul>
@@ -474,12 +475,12 @@ export default function Recap() {
           {/* The emotional payload: the lines someone chose to keep. */}
           {night.keepsakes.length > 0 && (
             <section className="mb-8">
-              <p className="mb-3 px-1 text-[10px] uppercase tracking-[0.28em] text-muted-foreground">Worth keeping</p>
+              <h2 className="lp-serif mb-3 px-1 text-xl text-cream">{tx("Worth keeping")}</h2>
               <div className="space-y-3">
                 {night.keepsakes.map((k, i) => (
-                  <blockquote key={i} className="rounded-r-2xl border-l-2 border-primary bg-white/[0.03] p-4">
-                    <p className="font-serif text-base italic leading-relaxed text-cream">&ldquo;{k.text}&rdquo;</p>
-                    <footer className="mt-2 text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+                  <blockquote key={i} className="rounded-e-2xl border-s-2 border-primary bg-white/[0.03] p-4">
+                    <p className="font-serif font-medium text-base leading-relaxed text-cream">&ldquo;{k.text}&rdquo;</p>
+                    <footer className="mt-2 text-[13px] text-muted-foreground">
                       {k.by} · {k.from}
                     </footer>
                   </blockquote>
@@ -491,35 +492,35 @@ export default function Recap() {
       )}
 
       {/* Before you go — the two decisions, given room to breathe. */}
-      <p className="mb-3 px-1 text-[10px] uppercase tracking-[0.28em] text-muted-foreground">Before you go</p>
+      <h2 className="lp-serif mb-3 px-1 text-xl text-cream">{tx("Before you go")}</h2>
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {authClient.getSession() && id && (
           <button
             type="button"
             disabled={promoting}
             onClick={() => void handleMakeForever()}
-            className="rounded-[1.5rem] border border-primary/30 bg-gradient-to-br from-primary/[0.12] to-transparent p-5 text-left focus-ring hover-lift-strong disabled:opacity-60 disabled:cursor-wait"
+            className="rounded-[1.5rem] border border-primary/30 bg-gradient-to-br from-primary/[0.12] to-transparent p-5 text-start focus-ring hover-lift-strong disabled:opacity-60 disabled:cursor-wait"
           >
-            <p className="flex items-center gap-2 font-serif text-lg text-cream">
-              {promoting ? <Loader2 className="h-4 w-4 animate-spin text-rosegold" /> : <Sparkles className="h-4 w-4 text-rosegold" />}
-              Make this room forever
+            <p className="flex items-center gap-2 font-serif font-medium text-lg text-cream">
+              {promoting ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Sparkles className="h-4 w-4 text-primary" />}
+              {tx("Make this room forever")}
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              Keep going as a couple. Drops the 24-hour timer, and everything above stays.
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+              {tx("Keep going as a couple. Drops the 24-hour timer, and everything above stays.")}
             </p>
           </button>
         )}
         <button
           type="button"
           onClick={() => navigate("/create")}
-          className="editorial-card hover-lift focus-ring p-5 text-left"
+          className="editorial-card hover-lift focus-ring p-5 text-start"
         >
-          <p className="flex items-center gap-2 font-serif text-lg text-cream">
+          <p className="flex items-center gap-2 font-serif font-medium text-lg text-cream">
             <Calendar className="h-4 w-4 text-amber" />
-            Schedule the next one
+            {tx("Schedule the next one")}
           </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            A fresh room and a date in the diary. Anything banked picks up where you left it.
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+            {tx("A fresh room and a date in the diary. Anything banked picks up where you left it.")}
           </p>
         </button>
         {/* The app, offered only here: the date is over and it went well.
@@ -535,22 +536,22 @@ export default function Recap() {
           <button
             type="button"
             onClick={() => setShowLog((v) => !v)}
-            className="mb-3 text-[10px] uppercase tracking-[0.2em] text-muted-foreground transition hover:text-primary"
+            className="mb-3 text-[13px] text-muted-foreground transition hover:text-primary"
           >
-            {showLog ? "Hide the full log" : `Show the full log (${sortedLog.length} entries)`}
+            {showLog ? tx("Hide the full log") : tx("Show the full log ({{sortedLog}} entries)", { sortedLog: sortedLog.length })}
           </button>
           {showLog && (
-            <ol className="relative mb-6 ml-3 space-y-3 border-l border-white/[0.08] pl-5">
+            <ol className="relative mb-6 ms-3 space-y-3 border-s border-white/[0.08] ps-5">
               {sortedLog.map((e) => (
                 <li key={e.id} className="relative">
-                  <span className="absolute -left-[1.55rem] top-1.5 h-2 w-2 rounded-full bg-primary/60 ring-4 ring-background" aria-hidden />
+                  <span className="absolute -start-[1.55rem] top-1.5 h-2 w-2 rounded-full bg-primary/60 ring-4 ring-background" aria-hidden />
                   <p className="text-sm text-cream">
-                    <span className="text-cream/80">{e.actor_display_name || "Guest"}</span>
+                    <span className="text-cream/80">{e.actor_display_name || tx("Guest")}</span>
                     <span className="text-muted-foreground"> · </span>
-                    <span className="text-muted-foreground/90">{eventLabel(e)}</span>
+                    <span className="text-muted-foreground">{eventLabel(e)}</span>
                   </p>
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground/60">
-                    {NIGHT_NAMES[e.activity_id]?.name ?? e.activity_id} · {formatRelativeTime(e.created_at)}
+                  <p className="text-[13px] text-muted-foreground">
+                    {tx(NIGHT_NAMES[e.activity_id]?.name) ?? e.activity_id} · {formatRelativeTime(e.created_at)}
                   </p>
                 </li>
               ))}
@@ -559,8 +560,8 @@ export default function Recap() {
         </>
       )}
 
-      <p className="text-center text-[10px] uppercase tracking-[0.18em] text-muted-foreground/70">
-        Make it forever and everything here stays with the room.
+      <p className="text-center text-[13px] text-muted-foreground">
+        {tx("Make it forever and everything here stays with the room.")}
       </p>
 
       <Dialog
@@ -572,15 +573,13 @@ export default function Recap() {
       >
         <DialogContent className="border-white/10 bg-card/95 text-cream sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif font-semibold text-xl">{upgradeTitle}</DialogTitle>
+            <DialogTitle className="font-serif font-medium text-xl">{upgradeTitle}</DialogTitle>
           </DialogHeader>
 
           {!upgradeProduct ? (
             <div className="space-y-4">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Persistent rooms need a <span className="text-cream">Together</span> or{" "}
-                <span className="text-cream">Crew</span> subscription. Pick a plan to keep
-                this room — no 24h timer.
+                {txRich("Persistent rooms need a <s>Together</s> or <s2>Crew</s2> subscription. Pick a plan to keep this room — no 24h timer.", { s: (c) => <span className="text-cream">{c}</span>, s2: (c) => <span className="text-cream">{c}</span> })}
               </p>
               <ul className="space-y-3">
                 {PERSISTENT_TIERS.map((tier) => {
@@ -594,7 +593,7 @@ export default function Recap() {
                         onClick={() => handlePickUpgrade(tier.product)}
                         className={cn(
                           "flex w-full items-center gap-4 rounded-[1.25rem] border border-white/[0.08]",
-                          "bg-black/20 p-4 text-left transition hover:border-primary/30 hover:bg-primary/[0.06]",
+                          "bg-black/20 p-4 text-start transition hover:border-primary/30 hover:bg-primary/[0.06]",
                         )}
                       >
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xl ring-1 ring-primary/20">
@@ -602,11 +601,11 @@ export default function Recap() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-cream">{tier.title}</span>
+                            <span className="text-sm font-semibold text-cream">{tx(tier.title)}</span>
                             <span className="text-sm font-semibold tabular-nums text-primary">{price}</span>
                           </span>
                           <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                            {tier.desc}
+                            {tx(tier.desc)}
                             {unit ? ` · ${unit}` : ""}
                           </span>
                         </span>
@@ -621,13 +620,13 @@ export default function Recap() {
             <PaymentCheckout
               config={billingConfig}
               product={upgradeProduct}
-              label={upgradeProduct === "crew" ? "Subscribe to Crew" : "Subscribe to Together"}
+              label={upgradeProduct === "crew" ? tx("Subscribe to Crew") : tx("Subscribe to Together")}
               returnPaths={id ? stripeReturnPaths(id, upgradeProduct) : undefined}
               onConfigRefresh={refreshBilling}
               onComplete={handleUpgradeComplete}
             />
           ) : (
-            <p className="text-sm text-muted-foreground">Loading checkout…</p>
+            <p className="text-sm text-muted-foreground">{tx("Loading checkout…")}</p>
           )}
         </DialogContent>
       </Dialog>

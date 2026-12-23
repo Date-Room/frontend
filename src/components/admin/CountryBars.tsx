@@ -98,12 +98,12 @@ export function BreakdownBars({
   const [hover, setHover] = useState<string | null>(null);
   const shown = foldRows(rows);
   const max = Math.max(1, ...shown.map((r) => r.signed_up));
-  if (shown.length === 0) return <p className="px-4 py-6 text-sm text-muted-foreground/70">{empty}</p>;
+  if (shown.length === 0) return <p className="px-4 py-6 text-sm text-muted-foreground">{empty}</p>;
 
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-sm">
-        <thead className="whitespace-nowrap text-left text-[11px] uppercase tracking-wider text-muted-foreground/70">
+        <thead className="whitespace-nowrap text-left text-[11px] text-muted-foreground">
           <tr>
             <th className="px-4 py-2">{header}</th>
             <th className="px-2 py-2">Signed up</th>
@@ -125,13 +125,20 @@ export function BreakdownBars({
                 onMouseLeave={() => setHover(null)}
                 onClick={clickable ? () => onSelect(active ? null : r.key) : undefined}
                 className={cn(
-                  "border-t border-white/[0.06]",
+                  "border-t border-border",
                   clickable && "cursor-pointer",
-                  (hover === r.key || active) && "bg-white/[0.04]",
+                  (hover === r.key || active) && "bg-secondary",
                 )}
-                aria-selected={active}
               >
-                <td className="whitespace-nowrap px-4 py-1.5 text-cream/90">{r.key === "other" ? "Other" : label(r.key)}</td>
+                <td className="whitespace-nowrap px-4 py-1.5 text-cream/90">
+                  {clickable ? (
+                    <button type="button" aria-pressed={active} onClick={(e) => { e.stopPropagation(); onSelect(active ? null : r.key); }} className="min-h-7 rounded text-left hover:underline">
+                      {label(r.key)}
+                    </button>
+                  ) : (
+                    "Other"
+                  )}
+                </td>
                 <td className="w-[45%] px-2 py-1.5">
                   <div className="flex items-center gap-2" title={`${r.signed_up} signed up · ${r.opened_a_room ?? "?"} opened a room · ${r.had_a_date} had a date · ${usedAgain(r)} used it again · ${r.paid} paid`}>
                     <div className="h-2.5 flex-1">

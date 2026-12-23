@@ -6,7 +6,8 @@
  * the founders invite are real users, and rooms they share with a founder
  * count).
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { AdminPageSkeleton, SkeletonList } from "@/components/skeletons/AppSkeletons";
@@ -21,6 +22,9 @@ import {
 import { ApiError } from "@/lib/api";
 import { RevenueChart } from "@/components/admin/RevenueChart";
 import { BreakdownBars, CountryBars, countryName, flag } from "@/components/admin/CountryBars";
+import { PageHeader, Panel, PeriodSwitch, StatTile, StatusChip } from "@/components/admin/AdminUI";
+import { fromGrowth } from "@/components/admin/world/worldData";
+import { useMinute, WorldStage } from "@/components/admin/world/WorldPanel";
 import { cn } from "@/lib/utils";
 
 const FUNNEL_LABELS: Record<AnalyticsFunnelStep["step"], string> = {
@@ -221,29 +225,6 @@ export function eventLine(kind: string, props: Record<string, unknown>): string 
   }
 }
 
-function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="rounded-xl border border-white/[0.08] bg-card/40 neon-tile px-4 py-3.5">
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">{label}</p>
-      <p className="text-[26px] font-semibold leading-tight tabular-nums">{value}</p>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-    </div>
-  );
-}
-
-function Section({ title, hint, children, right }: { title: string; hint?: string; children: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <section className="min-w-0 rounded-xl border border-white/[0.08] bg-card/40">
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.08] px-4 py-3">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        {hint && <span className="text-xs text-muted-foreground/70">{hint}</span>}
-        {right && <div className="ml-auto">{right}</div>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -258,11 +239,11 @@ function AdminTools() {
   const [open, setOpen] = useState(false);
   return (
     <div className="text-xs">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="text-muted-foreground/70 hover:text-cream">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="text-muted-foreground hover:text-cream">
         {open ? "Hide admin tools" : "Admin tools"}
       </button>
       {open && (
-        <div className="mt-2 space-y-2 rounded-xl border border-white/[0.08] bg-card/40 px-4 py-3">
+        <div className="mt-2 space-y-2 rounded-xl border border-border bg-card px-4 py-3">
           <p className="max-w-2xl text-muted-foreground">
             Rebuild history recovers rooms and visits from before tracking began in late September. It replaces its own
             earlier rebuild, so it is safe to repeat, but you shouldn't need it again.
@@ -295,7 +276,7 @@ function ActivityFeed({ includeTeam }: { includeTeam: boolean }) {
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   const total = q.data?.pages[0]?.total;
   return (
-    <Section
+    <Panel
       title="Activity"
       hint={total == null ? "newest first" : `newest first · ${items.length} of ${total}`}
       right={
@@ -304,11 +285,11 @@ function ActivityFeed({ includeTeam }: { includeTeam: boolean }) {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="One person's email…"
           aria-label="Filter activity by email"
-          className="w-48 rounded-lg border border-white/[0.14] bg-card px-2.5 py-1.5 text-xs text-cream/90"
+          className="w-48 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-cream/90"
         />
       }
     >
-      <div className="flex flex-wrap gap-1.5 border-b border-white/[0.06] px-4 py-2">
+      <div className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2">
         {FEED_GROUPS.map((g) => (
           <button
             key={g.label}
@@ -316,7 +297,7 @@ function ActivityFeed({ includeTeam }: { includeTeam: boolean }) {
             onClick={() => setGroup(g.id)}
             className={cn(
               "rounded-full px-2.5 py-1 text-xs",
-              group === g.id ? "bg-white/[0.12] text-cream" : "text-muted-foreground hover:bg-white/[0.05]",
+              group === g.id ? "bg-secondary text-cream" : "text-muted-foreground hover:bg-secondary",
             )}
           >
             {g.label}
@@ -324,32 +305,32 @@ function ActivityFeed({ includeTeam }: { includeTeam: boolean }) {
         ))}
       </div>
       {q.isError && items.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-muted-foreground/70">
+        <p className="px-4 py-6 text-sm text-muted-foreground">
           {q.error instanceof ApiError && q.error.status === 404
             ? "The full activity list arrives with the next server update."
             : "Couldn't load activity just now."}
         </p>
       ) : items.length === 0 ? (
-        q.isLoading ? <SkeletonList rows={4} className="border-0" /> : <p className="px-4 py-6 text-sm text-muted-foreground/70">Nothing here yet.</p>
+        q.isLoading ? <SkeletonList rows={4} className="border-0" /> : <p className="px-4 py-6 text-sm text-muted-foreground">Nothing here yet.</p>
       ) : (
         <ul>
           {items.map((e, i) => (
-            <li key={`${e.at}-${e.kind}-${i}`} className="flex flex-wrap items-baseline gap-x-3 border-t border-white/[0.06] px-4 py-2 text-sm first:border-t-0">
-              <span className="w-28 shrink-0 text-xs tabular-nums text-muted-foreground/70">{when(e.at)}</span>
+            <li key={`${e.at}-${e.kind}-${i}`} className="flex flex-wrap items-baseline gap-x-3 border-t border-border px-4 py-2 text-sm first:border-t-0">
+              <span className="w-28 shrink-0 text-xs tabular-nums text-muted-foreground">{when(e.at)}</span>
               <span className="text-cream/90">{eventLine(e.kind, e.props)}</span>
-              <span className="ml-auto text-xs text-muted-foreground/70">{e.user_email ?? "guest"}{e.backfilled ? " · rebuilt" : ""}</span>
+              <span className="ml-auto text-xs text-muted-foreground">{e.user_email ?? "guest"}{e.backfilled ? " · rebuilt" : ""}</span>
             </li>
           ))}
         </ul>
       )}
       {q.hasNextPage && (
-        <div className="border-t border-white/[0.06] px-4 py-2 text-center">
+        <div className="border-t border-border px-4 py-2 text-center">
           <button type="button" onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage} className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline disabled:opacity-40">
             {q.isFetchingNextPage && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Load older
           </button>
         </div>
       )}
-    </Section>
+    </Panel>
   );
 }
 
@@ -382,7 +363,7 @@ function Backfill() {
           <button type="button" onClick={() => setPreview(null)} className="rounded-lg px-2 py-1.5 text-muted-foreground hover:text-cream">Cancel</button>
         </>
       ) : (
-        <button type="button" disabled={run.isPending} onClick={() => run.mutate(false)} className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.14] bg-card px-3 py-1.5 text-cream/90 hover:bg-white/[0.08] disabled:opacity-40">
+        <button type="button" disabled={run.isPending} onClick={() => run.mutate(false)} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-cream/90 hover:bg-secondary disabled:opacity-40">
           {run.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Rebuild history
         </button>
       )}
@@ -390,12 +371,16 @@ function Backfill() {
   );
 }
 
-const SELECT = "rounded-lg border border-white/[0.14] bg-card px-2.5 py-1.5 text-xs text-cream/90";
+const SELECT = "rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-cream/90";
 
 export default function AdminGrowth() {
   const [days, setDays] = useState<7 | 30 | 90 | 365>(30);
   const [includeTeam, setIncludeTeam] = useState(false);
-  const [country, setCountry] = useState<string | null>(null);
+  // In the address, so the world map can open this page on one country.
+  const [params, setParams] = useSearchParams();
+  const country = params.get("country");
+  const setCountry = (next: string | null) =>
+    setParams((prev) => { const p = new URLSearchParams(prev); if (next) p.set("country", next); else p.delete("country"); return p; }, { replace: true });
   const [platform, setPlatform] = useState<string | null>(null);
   const [channel, setChannel] = useState<string | null>(null);
   const [kind, setKind] = useState<RoomKindFilter | null>(null);
@@ -407,84 +392,76 @@ export default function AdminGrowth() {
     placeholderData: (prev) => prev,
   });
   const r = q.data;
+  const now = useMinute();
+  const placed = useMemo(() => fromGrowth(r?.countries ?? []).rows, [r?.countries]);
   const daily = r?.daily ?? [];
   const active = daily.map((d) => d.active_users);
   const avgActive = active.length ? Math.round(active.reduce((a, b) => a + b, 0) / active.length) : 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-cream">Growth</h2>
-          <p className="mt-1 text-sm text-muted-foreground/70">
-            Are people staying · {filterSummary({ country, platform, channel, kind })}last {days === 365 ? "year" : `${days} days`}
-            {r && (r.tracking_since ? ` · exact since ${day(r.tracking_since)}` : " · tracking starts with the next room")}
-          </p>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <select aria-label="Room kind" value={kind ?? ""} onChange={(e) => setKind((e.target.value || null) as RoomKindFilter | null)} className={SELECT}>
-            <option value="">Dates and squads</option>
-            {(["date", "squad"] as const).map((k) => (
-              <option key={k} value={k}>
-                {ROOM_KIND_LABELS[k]} ({r?.room_kinds?.[k] ?? 0})
+      <PageHeader title="Growth" actions={<PeriodSwitch value={days} options={[7, 30, 90, 365] as const} onChange={setDays} />}>
+        Are people staying · {filterSummary({ country, platform, channel, kind })}last {days === 365 ? "year" : `${days} days`}
+        {r && (r.tracking_since ? ` · exact since ${day(r.tracking_since)}` : " · tracking starts with the next room")}
+      </PageHeader>
+      <div className="flex flex-wrap items-center gap-2">
+        <select aria-label="Room kind" value={kind ?? ""} onChange={(e) => setKind((e.target.value || null) as RoomKindFilter | null)} className={SELECT}>
+          <option value="">Dates and squads</option>
+          {(["date", "squad"] as const).map((k) => (
+            <option key={k} value={k}>
+              {ROOM_KIND_LABELS[k]} ({r?.room_kinds?.[k] ?? 0})
+            </option>
+          ))}
+        </select>
+        {(r?.countries?.length ?? 0) > 0 && (
+          <select aria-label="Country" value={country ?? ""} onChange={(e) => setCountry(e.target.value || null)} className={SELECT}>
+            <option value="">All countries</option>
+            {(r?.countries ?? []).map((c) => (
+              <option key={c.country} value={c.country}>
+                {flag(c.country)} {countryName(c.country)} ({c.signed_up})
               </option>
             ))}
           </select>
-          {(r?.countries?.length ?? 0) > 0 && (
-            <select aria-label="Country" value={country ?? ""} onChange={(e) => setCountry(e.target.value || null)} className={SELECT}>
-              <option value="">All countries</option>
-              {(r?.countries ?? []).map((c) => (
-                <option key={c.country} value={c.country}>
-                  {flag(c.country)} {countryName(c.country)} ({c.signed_up})
-                </option>
-              ))}
-            </select>
-          )}
-          {r?.platforms && (
-            <select aria-label="Platform" value={platform ?? ""} onChange={(e) => setPlatform(e.target.value || null)} className={SELECT}>
-              <option value="">All platforms</option>
-              {["web", "ios", "android"].map((p) => (
-                <option key={p} value={p}>
-                  {PLATFORM_LABELS[p]}
-                </option>
-              ))}
-            </select>
-          )}
-          {(r?.channels?.length ?? 0) > 0 && (
-            <select aria-label="Sign-up channel" value={channel ?? ""} onChange={(e) => setChannel(e.target.value || null)} className={SELECT}>
-              <option value="">All channels</option>
-              {(r?.channels ?? []).map((c) => (
-                <option key={c.channel} value={c.channel}>
-                  {channelLabel(c.channel)} ({c.signed_up})
-                </option>
-              ))}
-            </select>
-          )}
-          {filtered && (
-            <button type="button" onClick={() => { setCountry(null); setPlatform(null); setChannel(null); setKind(null); }} className="text-xs text-primary hover:underline">
-              Clear filters
-            </button>
-          )}
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input type="checkbox" checked={includeTeam} onChange={(e) => setIncludeTeam(e.target.checked)} />
-            Include team
-          </label>
-        </div>
-        <div className="inline-flex overflow-hidden rounded-lg border border-white/[0.14]">
-          {([7, 30, 90, 365] as const).map((d) => (
-            <button key={d} type="button" onClick={() => setDays(d)} className={cn("px-3 py-1.5 text-xs", days === d ? "bg-white/[0.12] text-cream" : "text-muted-foreground hover:bg-white/[0.05]")}>{d === 365 ? "1y" : `${d}d`}</button>
-          ))}
-        </div>
+        )}
+        {r?.platforms && (
+          <select aria-label="Platform" value={platform ?? ""} onChange={(e) => setPlatform(e.target.value || null)} className={SELECT}>
+            <option value="">All platforms</option>
+            {["web", "ios", "android"].map((p) => (
+              <option key={p} value={p}>
+                {PLATFORM_LABELS[p]}
+              </option>
+            ))}
+          </select>
+        )}
+        {(r?.channels?.length ?? 0) > 0 && (
+          <select aria-label="Sign-up channel" value={channel ?? ""} onChange={(e) => setChannel(e.target.value || null)} className={SELECT}>
+            <option value="">All channels</option>
+            {(r?.channels ?? []).map((c) => (
+              <option key={c.channel} value={c.channel}>
+                {channelLabel(c.channel)} ({c.signed_up})
+              </option>
+            ))}
+          </select>
+        )}
+        {filtered && (
+          <button type="button" onClick={() => { setCountry(null); setPlatform(null); setChannel(null); setKind(null); }} className="text-xs text-primary hover:underline">
+            Clear filters
+          </button>
+        )}
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <input type="checkbox" className="accent-primary" checked={includeTeam} onChange={(e) => setIncludeTeam(e.target.checked)} />
+          Include team
+        </label>
       </div>
 
       {q.isError && !r && (() => {
         const problem = loadProblem(q.error);
         return (
-          <div className="rounded-xl border border-white/[0.08] bg-card/40 px-6 py-10 text-center">
+          <div className="rounded-xl border border-border bg-card px-6 py-10 text-center">
             <p className="text-base font-semibold text-cream">{problem.title}</p>
             <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">{problem.body}</p>
             {problem.retry && (
-              <button type="button" onClick={() => void q.refetch()} disabled={q.isFetching} className="mt-5 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.14] bg-card px-3 py-1.5 text-xs text-cream/90 hover:bg-white/[0.08] disabled:opacity-40">
+              <button type="button" onClick={() => void q.refetch()} disabled={q.isFetching} className="mt-5 inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-cream/90 hover:bg-secondary disabled:opacity-40">
                 {q.isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Try again
               </button>
             )}
@@ -496,36 +473,39 @@ export default function AdminGrowth() {
       {r && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile label="Dates" value={String(sum(daily, "dates"))} sub="both people on the call" />
-            <Tile label="Rooms opened" value={String(sum(daily, "opened"))} sub={`${sum(daily, "opened_paid")} paid · ${sum(daily, "opened_free")} free`} />
-            <Tile label="Visits per day" value={String(avgActive)} sub={`signed in · ${active[active.length - 1] ?? 0} today`} />
-            <Tile label="Typical call" value={formatDuration(r.median_call_seconds)} sub="median, ended rooms" />
+            <StatTile label="Dates" value={String(sum(daily, "dates"))} sub="both people on the call" />
+            <StatTile label="Rooms opened" value={String(sum(daily, "opened"))} sub={`${sum(daily, "opened_paid")} paid · ${sum(daily, "opened_free")} free`} />
+            <StatTile label="Visits per day" value={String(avgActive)} sub={`signed in · ${active[active.length - 1] ?? 0} today`} />
+            <StatTile label="Typical call" value={formatDuration(r.median_call_seconds)} sub="median, ended rooms" />
           </div>
 
-          <Section
+          <Panel
             title="Where people are"
             hint="sign-ups by location, and how many from each stay · click a country to filter"
             right={country ? <button type="button" onClick={() => setCountry(null)} className="text-xs text-primary hover:underline">Show all</button> : undefined}
           >
+            {placed.length > 0 && (
+              <WorldStage rows={placed} metric="people" view="flat" selected={country} onSelect={setCountry} now={now} className="h-[min(56vw,420px)] border-b border-border" />
+            )}
             {r.countries ? (
               <CountryBars rows={r.countries} selected={country} onSelect={setCountry} />
             ) : (
-              <p className="px-4 py-6 text-sm text-muted-foreground/70">
+              <p className="px-4 py-6 text-sm text-muted-foreground">
                 The country breakdown arrives with the next server update.
               </p>
             )}
             {r.countries && (
-              <p className="border-t border-white/[0.06] px-4 py-2 text-[11px] text-muted-foreground/70">
-                Location is where they signed up from, else where they last visited from, else their profile country. IP geolocation by{" "}
+              <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+                A country comes from the app store, else where they signed up, else their last visit, else their profile. IP geolocation by{" "}
                 <a href="https://db-ip.com" target="_blank" rel="noreferrer" className="underline hover:text-cream/80">DB-IP</a>.
               </p>
             )}
-          </Section>
+          </Panel>
 
           {(r.channels || r.platforms) && (
             <div className="grid gap-4 2xl:grid-cols-2">
               {r.channels && (
-                <Section title="How they found us" hint="the link they signed up through · click to filter">
+                <Panel title="How they found us" hint="the link they signed up through · click to filter">
                   <BreakdownBars
                     rows={r.channels.map(({ channel: key, ...rest }) => ({ key, ...rest }))}
                     header="Channel"
@@ -533,10 +513,10 @@ export default function AdminGrowth() {
                     selected={channel}
                     onSelect={setChannel}
                   />
-                </Section>
+                </Panel>
               )}
               {r.platforms && (
-                <Section title="Where they use it" hint="someone on web and iPhone counts in both · click to filter">
+                <Panel title="Where they use it" hint="someone on web and iPhone counts in both · click to filter">
                   <BreakdownBars
                     rows={r.platforms.map(({ platform: key, ...rest }) => ({ key, ...rest }))}
                     header="Platform"
@@ -545,31 +525,31 @@ export default function AdminGrowth() {
                     onSelect={setPlatform}
                     empty="No sign-ins recorded yet."
                   />
-                </Section>
+                </Panel>
               )}
             </div>
           )}
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <Section title="From sign-up to staying" hint="all time · each step counts only people who made the one before · right column is % of that step">
+            <Panel title="From sign-up to staying" hint="all time · each step counts only people who made the one before · right column is % of that step">
               <div className="space-y-3 px-4 py-4">
                 {funnelRows(r.funnel).map((s, i) => (
                   <div key={s.step}>
                     <div className="flex items-baseline gap-2 text-sm">
                       <span className="min-w-0 text-cream/90">{s.label}</span>
                       <span className="ml-auto tabular-nums font-semibold">{s.users}</span>
-                      <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground/70" title="of the step before">
+                      <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground" title="of the step before">
                         {i === 0 ? "" : `${s.ofPrev}%`}
                       </span>
                     </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary">
                       <div className="h-full rounded-full bg-primary/70" style={{ width: `${s.ofTop}%` }} />
                     </div>
                   </div>
                 ))}
               </div>
               {usageLines(r.usage).length > 0 && (
-                <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-t border-white/[0.06] px-4 py-3 text-xs">
+                <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-t border-border px-4 py-3 text-xs">
                   {usageLines(r.usage).map((l) => (
                     <div key={l.label} className="contents">
                       <dt className="text-muted-foreground">{l.label}</dt>
@@ -578,12 +558,12 @@ export default function AdminGrowth() {
                   ))}
                 </dl>
               )}
-            </Section>
+            </Panel>
 
-            <Section title="Do sign-ups come back and use it?" hint="% of each week's sign-ups who opened or joined a room N weeks later">
+            <Panel title="Do sign-ups come back and use it?" hint="% of each week's sign-ups who opened or joined a room N weeks later">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="text-left text-[11px] uppercase tracking-wider text-muted-foreground/70">
+                  <thead className="text-left text-[11px] text-muted-foreground">
                     <tr>
                       <th className="px-4 py-2">Week of</th>
                       <th className="px-2 py-2 text-right">Joined</th>
@@ -592,15 +572,15 @@ export default function AdminGrowth() {
                   </thead>
                   <tbody>
                     {r.cohorts.map((c) => (
-                      <tr key={c.week_of} className="border-t border-white/[0.06]">
+                      <tr key={c.week_of} className="border-t border-border">
                         <td className="px-4 py-1.5 text-muted-foreground">{day(c.week_of)}</td>
                         <td className="px-2 py-1.5 text-right tabular-nums">{c.signed_up}</td>
                         {c.active_pct.map((pct, i) => (
                           <td key={i} className="px-2 py-1.5 text-right tabular-nums">
                             {pct == null ? (
-                              <span className="text-muted-foreground/40">·</span>
+                              <span className="text-muted-foreground">·</span>
                             ) : (
-                              <span className="rounded px-1.5 py-0.5" style={{ background: `hsl(var(--primary) / ${Math.min(0.08 + pct / 100, 0.9)})` }}>{pct}%</span>
+                              <span className="rounded px-1.5 py-0.5" style={{ background: `hsl(var(--primary) / ${Math.min(0.06 + pct / 250, 0.4)})` }}>{pct}%</span>
                             )}
                           </td>
                         ))}
@@ -609,26 +589,26 @@ export default function AdminGrowth() {
                   </tbody>
                 </table>
               </div>
-            </Section>
+            </Panel>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Section title="Dates per day" hint="both people on the call">
-              <div className="px-4 pb-2 pt-3"><RevenueChart points={daily.map((d) => ({ day: d.day, value: d.dates }))} height={160} /></div>
-            </Section>
-            <Section title="People visiting per day" hint="signed in, whether or not they used a room (an open tab counts)">
-              <div className="px-4 pb-2 pt-3"><RevenueChart points={daily.map((d) => ({ day: d.day, value: d.active_users }))} height={160} /></div>
-            </Section>
+            <Panel title="Dates per day" hint="both people on the call">
+              <div className="px-4 pb-2 pt-3"><RevenueChart points={daily.map((d) => ({ day: d.day, value: d.dates }))} label="Dates per day" height={180} /></div>
+            </Panel>
+            <Panel title="People visiting per day" hint="signed in, whether or not they used a room (an open tab counts)">
+              <div className="px-4 pb-2 pt-3"><RevenueChart points={daily.map((d) => ({ day: d.day, value: d.active_users }))} label="People visiting per day" height={180} /></div>
+            </Panel>
           </div>
 
           {r.room_types && (
-            <Section title="Most-used rooms" hint={`rooms opened in the period, and what happened in them · last ${days} days`}>
+            <Panel title="Most-used rooms" hint={`rooms opened in the period, and what happened in them · last ${days} days`}>
               {r.room_types.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-muted-foreground/70">No rooms opened in this period.</p>
+                <p className="px-4 py-6 text-sm text-muted-foreground">No rooms opened in this period.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[560px] text-sm">
-                    <thead className="whitespace-nowrap text-left text-[11px] uppercase tracking-wider text-muted-foreground/70">
+                    <thead className="whitespace-nowrap text-left text-[11px] text-muted-foreground">
                       <tr>
                         <th className="px-4 py-2">Room</th>
                         <th className="px-2 py-2 text-right">Opened</th>
@@ -640,7 +620,7 @@ export default function AdminGrowth() {
                     </thead>
                     <tbody>
                       {r.room_types.map((t) => (
-                        <tr key={t.package} className="border-t border-white/[0.06]">
+                        <tr key={t.package} className="border-t border-border">
                           <td className="px-4 py-1.5 text-cream/90">{PACKAGE_LABELS[t.package] ?? t.package}</td>
                           <td className="px-2 py-1.5 text-right tabular-nums">{t.opened}</td>
                           <td className="px-2 py-1.5 text-right tabular-nums">{share(t.scheduled, t.opened)}</td>
@@ -653,31 +633,31 @@ export default function AdminGrowth() {
                   </table>
                 </div>
               )}
-            </Section>
+            </Panel>
           )}
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <Section title="Rooms opened" hint={`by type and how they were paid for · last ${days} days`}>
+            <Panel title="Rooms opened" hint={`by type and how they were paid for · last ${days} days`}>
               {r.rooms_by_package.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-muted-foreground/70">No rooms opened in this period.</p>
+                <p className="px-4 py-6 text-sm text-muted-foreground">No rooms opened in this period.</p>
               ) : (
                 <div className="overflow-x-auto"><table className="w-full text-sm">
-                  <thead className="text-left text-[11px] uppercase tracking-wider text-muted-foreground/70">
+                  <thead className="text-left text-[11px] text-muted-foreground">
                     <tr><th className="px-4 py-2">Room</th><th className="px-4 py-2">Paid for by</th><th className="px-4 py-2 text-right">Rooms</th></tr>
                   </thead>
                   <tbody>
                     {r.rooms_by_package.map((row) => (
-                      <tr key={`${row.package}-${row.paid_via}`} className="border-t border-white/[0.06]">
+                      <tr key={`${row.package}-${row.paid_via}`} className="border-t border-border">
                         <td className="px-4 py-2 text-cream/90">{PACKAGE_LABELS[row.package] ?? row.package}</td>
-                        <td className={cn("px-4 py-2", isRealMoney(row.paid_via) ? "text-emerald-300" : "text-muted-foreground")}>{paidViaLabel(row.paid_via)}</td>
+                        <td className={cn("px-4 py-2", isRealMoney(row.paid_via) ? "text-good" : "text-muted-foreground")}>{paidViaLabel(row.paid_via)}</td>
                         <td className="px-4 py-2 text-right tabular-nums">{row.rooms}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table></div>
               )}
-            </Section>
-            <Section title="Made permanent, renewed, closed" hint={`last ${days} days`}>
+            </Panel>
+            <Panel title="Made permanent, renewed, closed" hint={`last ${days} days`}>
               <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 px-4 py-3 text-sm">
                 {[
                   ["Made permanent", r.promotions],
@@ -690,8 +670,8 @@ export default function AdminGrowth() {
                       <dd className="text-right tabular-nums">{entries.reduce((n, [, v]) => n + v, 0)}</dd>
                       {entries.map(([k, v]) => (
                         <div key={k} className="contents">
-                          <dt className="pl-3 text-xs text-muted-foreground/70">{paidViaLabel(k)}</dt>
-                          <dd className="text-right text-xs tabular-nums text-muted-foreground/70">{v}</dd>
+                          <dt className="pl-3 text-xs text-muted-foreground">{paidViaLabel(k)}</dt>
+                          <dd className="text-right text-xs tabular-nums text-muted-foreground">{v}</dd>
                         </div>
                       ))}
                     </div>
@@ -701,22 +681,22 @@ export default function AdminGrowth() {
                 <dd className="text-right tabular-nums">{Object.values(r.closed_reasons).reduce((a, b) => a + b, 0)}</dd>
                 {Object.entries(r.closed_reasons).map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="pl-3 text-xs text-muted-foreground/70">{CLOSED_LABELS[k] ?? k}</dt>
-                    <dd className="text-right text-xs tabular-nums text-muted-foreground/70">{v}</dd>
+                    <dt className="pl-3 text-xs text-muted-foreground">{CLOSED_LABELS[k] ?? k}</dt>
+                    <dd className="text-right text-xs tabular-nums text-muted-foreground">{v}</dd>
                   </div>
                 ))}
               </dl>
-            </Section>
+            </Panel>
           </div>
 
           {r.revenue && (
-            <Section title="Revenue by product" hint={`real money only, gifts and store tests left out · last ${days} days`}>
+            <Panel title="Revenue by product" hint={`real money only, gifts and store tests left out · last ${days} days`}>
               {r.revenue.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-muted-foreground/70">No real-money sales in this period.</p>
+                <p className="px-4 py-6 text-sm text-muted-foreground">No real-money sales in this period.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[420px] text-sm">
-                    <thead className="whitespace-nowrap text-left text-[11px] uppercase tracking-wider text-muted-foreground/70">
+                    <thead className="whitespace-nowrap text-left text-[11px] text-muted-foreground">
                       <tr>
                         <th className="px-4 py-2">Product</th>
                         <th className="px-2 py-2 text-right">Sales</th>
@@ -726,11 +706,11 @@ export default function AdminGrowth() {
                     </thead>
                     <tbody>
                       {r.revenue.map((v) => (
-                        <tr key={`${v.product}-${v.currency}`} className="border-t border-white/[0.06]">
+                        <tr key={`${v.product}-${v.currency}`} className="border-t border-border">
                           <td className="px-4 py-1.5 text-cream/90">{PRODUCT_LABELS[v.product] ?? v.product}</td>
                           <td className="px-2 py-1.5 text-right tabular-nums">{v.sales}</td>
                           <td className="px-2 py-1.5 text-right tabular-nums">{v.buyers}</td>
-                          <td className="px-4 py-1.5 text-right tabular-nums text-emerald-300">{formatMoney(v.amount, v.currency)}</td>
+                          <td className="px-4 py-1.5 text-right tabular-nums text-good">{formatMoney(v.amount, v.currency)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -738,7 +718,7 @@ export default function AdminGrowth() {
                 </div>
               )}
               {(r.team_revenue?.length ?? 0) > 0 && (
-                <div className="border-t border-white/[0.06] px-4 py-3">
+                <div className="border-t border-border px-4 py-3">
                   <p className="text-xs font-semibold text-muted-foreground">Team and test payments · left out above</p>
                   <ul className="mt-1.5 space-y-1 text-sm">
                     {r.team_revenue!.map((v) => (
@@ -754,30 +734,30 @@ export default function AdminGrowth() {
                 </div>
               )}
               {(r.received_total?.length ?? 0) > 0 && (
-                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-white/[0.06] px-4 py-3 text-sm">
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-border px-4 py-3 text-sm">
                   <span className="font-semibold text-cream">Total received</span>
                   <span className="text-xs text-muted-foreground">everyone, matches your statements</span>
-                  <span className="ml-auto flex flex-wrap gap-x-4 tabular-nums text-emerald-300">
+                  <span className="ml-auto flex flex-wrap gap-x-4 tabular-nums text-good">
                     {r.received_total!.map((t) => (
                       <span key={t.currency ?? "none"}>{formatMoney(t.amount, t.currency)}</span>
                     ))}
                   </span>
                 </div>
               )}
-              <p className="border-t border-white/[0.06] px-4 py-2 text-[11px] text-muted-foreground/70">
+              <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
                 Amounts are per currency and never converted. Google Play doesn't report prices, so Play sales show "—".
               </p>
-            </Section>
+            </Panel>
           )}
 
           {r.purchases && (
-            <Section title="What's being paid for" hint={`every purchase and gift · last ${days} days · store country is the store or card, not the person`}>
+            <Panel title="What's being paid for" hint={`every purchase and gift · last ${days} days · store country is the store or card, not the person`}>
               {r.purchases.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-muted-foreground/70">No purchases or gifts in this period.</p>
+                <p className="px-4 py-6 text-sm text-muted-foreground">No purchases or gifts in this period.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[560px] text-sm">
-                    <thead className="whitespace-nowrap text-left text-[11px] uppercase tracking-wider text-muted-foreground/70">
+                    <thead className="whitespace-nowrap text-left text-[11px] text-muted-foreground">
                       <tr>
                         <th className="px-4 py-2">Product</th>
                         <th className="px-2 py-2">Paid through</th>
@@ -790,13 +770,13 @@ export default function AdminGrowth() {
                     </thead>
                     <tbody>
                       {r.purchases.map((g, i) => (
-                        <tr key={i} className="border-t border-white/[0.06]">
+                        <tr key={i} className="border-t border-border">
                           <td className="px-4 py-1.5 text-cream/90">{PRODUCT_LABELS[g.product] ?? g.product}</td>
                           <td className="px-2 py-1.5 text-muted-foreground">{PROVIDER_LABELS[g.provider] ?? g.provider}</td>
                           <td className="whitespace-nowrap px-2 py-1.5 text-muted-foreground">
                             {g.store_country ? `${flag(g.store_country)} ${countryName(g.store_country)}` : "—"}
                           </td>
-                          <td className={cn("px-2 py-1.5", g.source === "real" ? "text-emerald-300" : "text-muted-foreground")}>
+                          <td className={cn("px-2 py-1.5", g.source === "real" ? "text-good" : "text-muted-foreground")}>
                             {SOURCE_LABELS[g.source] ?? g.source}
                           </td>
                           <td className="px-2 py-1.5 text-right tabular-nums">{g.count}</td>
@@ -808,34 +788,34 @@ export default function AdminGrowth() {
                   </table>
                 </div>
               )}
-            </Section>
+            </Panel>
           )}
 
-          <Section
+          <Panel
             title="Permanent rooms nobody is paying for"
             hint="no end date and the host has no live subscription · nothing will ever close these"
-            right={r.open_ended_unpaid_rooms.length > 0 ? <span className="rounded-full bg-rose-500/15 px-2 text-[11px] font-semibold text-rose-300">{r.open_ended_unpaid_rooms.length}</span> : undefined}
+            right={r.open_ended_unpaid_rooms.length > 0 ? <StatusChip tone="bad">{r.open_ended_unpaid_rooms.length}</StatusChip> : undefined}
           >
             {r.open_ended_unpaid_rooms.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-muted-foreground/70">None. Every permanent room has an end date or a paying host.</p>
+              <p className="px-4 py-6 text-sm text-muted-foreground">None. Every permanent room has an end date or a paying host.</p>
             ) : (
               <div className="overflow-x-auto"><table className="w-full text-sm">
-                <thead className="text-left text-[11px] uppercase tracking-wider text-muted-foreground/70">
+                <thead className="text-left text-[11px] text-muted-foreground">
                   <tr><th className="px-4 py-2">Code</th><th className="px-4 py-2">Host</th><th className="px-4 py-2">Created</th><th className="px-4 py-2">State</th></tr>
                 </thead>
                 <tbody>
                   {r.open_ended_unpaid_rooms.map((room) => (
-                    <tr key={room.room_id} className="border-t border-white/[0.06]">
+                    <tr key={room.room_id} className="border-t border-border">
                       <td className="px-4 py-2 font-mono text-cream/90">{room.code}</td>
                       <td className="px-4 py-2 text-xs text-muted-foreground">{room.host_email ?? "—"}{room.team ? " · team" : ""}</td>
                       <td className="px-4 py-2 text-xs text-muted-foreground">{day(room.created_at)}</td>
-                      <td className="px-4 py-2"><span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] uppercase">{room.state}</span></td>
+                      <td className="px-4 py-2"><StatusChip>{room.state}</StatusChip></td>
                     </tr>
                   ))}
                 </tbody>
               </table></div>
             )}
-          </Section>
+          </Panel>
 
           <ActivityFeed includeTeam={includeTeam} />
 

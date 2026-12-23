@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PROGRESS_POLL_MS, useChangeOnlyState } from "@/hooks/useChangeOnlyState";
 import { ArrowLeft, GripVertical, ListMusic, Music, Pause, Play, Plus, Repeat, Repeat1, Search, SkipBack, SkipForward, Volume2, X } from "lucide-react";
@@ -51,6 +52,7 @@ export function MusicRoomProvider({
   watchActive?: boolean;
   children: ReactNode;
 }) {
+  useLang();
   const room = useRoomSession();
   const userId = room.senderId;
   const { session, state: durable } = useActivitySession("dj");
@@ -645,7 +647,7 @@ export function MusicRoomProvider({
   // Add a song to the end of the list. Starts playing only if nothing is.
   const playId = useCallback(
     (id: string) => {
-      const track: DjTrack = { id, title: "Loading…", added_by: userId, channel_title: null, video_id: id };
+      const track: DjTrack = { id, title: tx("Loading…"), added_by: userId, channel_title: null, video_id: id };
       const list = [...tracks, track];
       const recap = { event_type: "queued_track", payload: { text: `youtu.be/${id}` } };
       void session?.sendEvent("enqueue", { track });
@@ -688,7 +690,7 @@ export function MusicRoomProvider({
     (trackUrl: string) => {
       const track: DjTrack = {
         id: crypto.randomUUID(),
-        title: "Loading…",
+        title: tx("Loading…"),
         added_by: userId,
         channel_title: null,
         video_id: null,
@@ -948,7 +950,7 @@ export function MusicRoomProvider({
       void session?.sendEvent("load_list", { queue: list, start });
       const recap = {
         event_type: "queued_track",
-        payload: { text: `${fresh.length} song${fresh.length === 1 ? "" : "s"} from a saved playlist` },
+        payload: { text: tx("{{count}} songs from a saved playlist", { count: fresh.length }) },
       };
       if (start) {
         persistDj(
@@ -1090,7 +1092,7 @@ export function MusicRoomProvider({
            corner at a thousandth of an opacity behind everything, and the
            only thing anybody sees is the prompt below. */
         <div
-          className="pointer-events-none fixed bottom-2 right-2"
+          className="pointer-events-none fixed bottom-2 end-2"
           style={{ width: 320, height: 180, opacity: 0.001, zIndex: -1 }}
           aria-hidden
         >
@@ -1105,7 +1107,7 @@ export function MusicRoomProvider({
         /* The browser blocked sound that started from somebody else's tap.
            This is the tap that fixes it — ours, with words, in the place
            the video tile used to be. */
-        <div className="fixed bottom-24 left-3 z-[80] animate-fade-in">
+        <div className="fixed bottom-24 start-3 z-[80] animate-fade-in">
           <button
             type="button"
             onClick={enableAudio}
@@ -1116,13 +1118,13 @@ export function MusicRoomProvider({
             }}
           >
             <Volume2 className="h-4 w-4 shrink-0" aria-hidden />
-            Tap to turn the sound on
+            {tx("Tap to turn the sound on")}
           </button>
         </div>
       )}
       {shouldMountSc && (
         <div
-          className="pointer-events-none fixed bottom-2 right-2"
+          className="pointer-events-none fixed bottom-2 end-2"
           style={{ width: 320, height: 180, opacity: 0.001, zIndex: -1 }}
           aria-hidden
         >
@@ -1136,6 +1138,7 @@ export function MusicRoomProvider({
 /* ───────────────────────── Stage: library / add ───────────────────────── */
 
 export function MusicLibrary() {
+  useLang();
   const m = useMusicRoom();
   const room = useRoomSession();
   const [url, setUrl] = useState("");
@@ -1169,7 +1172,7 @@ export function MusicLibrary() {
       void resolveSpotifyToYoutube(spotify)
         .then((hit) => {
           m.playId(hit.video_id);
-          toast.success(`Queued "${hit.yt_title}" for your Spotify link.`);
+          toast.success(tx("Queued \"{{yt_title}}\" for your Spotify link.", { yt_title: hit.yt_title }));
           setUrl("");
           setAdding(false);
         })
@@ -1177,8 +1180,8 @@ export function MusicLibrary() {
           const reason = err instanceof SpotifyResolveError ? err.reason : null;
           setUrlError(
             reason === "search-unavailable"
-              ? "Song lookup is down right now — paste the YouTube link for it instead."
-              : "Couldn't match that Spotify song. Paste its YouTube link instead.",
+              ? tx("Song lookup is down right now — paste the YouTube link for it instead.")
+              : tx("Couldn't match that Spotify song. Paste its YouTube link instead."),
           );
         })
         .finally(() => setResolving(false));
@@ -1187,8 +1190,8 @@ export function MusicLibrary() {
     if (!id && !sc) {
       setUrlError(
         isScShortLink(raw)
-          ? "That's a SoundCloud share link — open it and paste the full soundcloud.com track URL."
-          : "Drop a YouTube, SoundCloud or Spotify link.",
+          ? tx("That's a SoundCloud share link — open it and paste the full soundcloud.com track URL.")
+          : tx("Drop a YouTube, SoundCloud or Spotify link."),
       );
       return;
     }
@@ -1213,19 +1216,19 @@ export function MusicLibrary() {
           <button
             type="button"
             onClick={() => setAdding(false)}
-            className="absolute left-0 inline-flex items-center gap-1.5 text-body text-primary transition hover:opacity-80"
+            className="absolute start-0 inline-flex items-center gap-1.5 text-body text-primary transition hover:opacity-80"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back
+            {tx("Back")}
           </button>
-          <p className="text-body font-semibold text-cream">Add Song</p>
+          <p className="text-body font-semibold text-cream">{tx("Add Song")}</p>
         </div>
         <form onSubmit={submit} className="space-y-3">
           <Input
             autoFocus
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="Paste a YouTube, SoundCloud or Spotify link…"
+            placeholder={tx("Paste a YouTube, SoundCloud or Spotify link…")}
             className="focus-ring bg-secondary/60 border-white/[0.10] focus-visible:border-primary/40"
           />
           {urlError && <p className="px-1 text-label text-rose">{urlError}</p>}
@@ -1235,7 +1238,7 @@ export function MusicLibrary() {
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-body font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
             style={{ backgroundColor: "var(--room-accent)" }}
           >
-            <Plus className="h-4 w-4" /> {resolving ? "Finding it…" : "Add song"}
+            <Plus className="h-4 w-4" /> {resolving ? tx("Finding it…") : tx("Add song")}
           </button>
         </form>
       </div>
@@ -1247,22 +1250,22 @@ export function MusicLibrary() {
       {m.tracks.length > 0 ? (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between px-1">
-            <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              {m.tracks.length} song{m.tracks.length === 1 ? "" : "s"} · drag to reorder
+            <p className="text-label font-semibold text-muted-foreground">
+              {tx("{{count}} songs · drag to reorder", { count: m.tracks.length })}
             </p>
             <div className="flex items-center gap-3">
               <PlaylistShelf tracks={m.tracks} senderId={room.senderId} onLoad={m.loadPlaylist} />
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className="text-label uppercase tracking-[0.18em] text-muted-foreground transition hover:text-rose"
+                className="text-label text-muted-foreground transition hover:text-rose"
               >
-                Clear list
+                {tx("Clear list")}
               </button>
               <button
                 type="button"
                 onClick={() => setAdding(true)}
-                aria-label="Add song"
+                aria-label={tx("Add song")}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-foreground transition hover:opacity-90"
                 style={{ backgroundColor: "var(--room-accent)" }}
               >
@@ -1272,16 +1275,16 @@ export function MusicLibrary() {
           </div>
           <label className="relative mb-2 flex items-center px-1">
             <Search
-              className="pointer-events-none absolute left-4 h-3.5 w-3.5 text-muted-foreground"
+              className="pointer-events-none absolute start-4 h-3.5 w-3.5 text-muted-foreground"
               aria-hidden
             />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search the playlist"
-              aria-label="Search the playlist"
-              className="focus-ring h-9 w-full rounded-full border border-primary/[0.12] bg-primary/[0.04] pl-9 pr-3 text-label text-cream placeholder:text-muted-foreground"
+              placeholder={tx("Search the playlist")}
+              aria-label={tx("Search the playlist")}
+              className="focus-ring h-9 w-full rounded-full border border-primary/[0.12] bg-primary/[0.04] ps-9 pe-3 text-label text-cream placeholder:text-muted-foreground"
             />
           </label>
           <ul className="flex flex-col gap-1">
@@ -1351,16 +1354,16 @@ export function MusicLibrary() {
             {/* An empty room is exactly where a saved playlist matters most. */}
             <PlaylistShelf tracks={m.tracks} senderId={room.senderId} onLoad={m.loadPlaylist} />
           </div>
-          <EmptyState variant="music" title="Music" onAdd={() => setAdding(true)} addLabel="Add a song" />
+          <EmptyState variant="music" title={tx("Music")} subtitle={tx("Add the first song and it plays for everyone in the room.")} onAdd={() => setAdding(true)} addLabel={tx("Add a song")} />
         </div>
       )}
 
       {confirmClear && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
           <div className="w-full max-w-xs rounded-2xl border border-white/10 bg-card p-5 text-center shadow-2xl">
-            <p className="text-title text-cream">Clear the list?</p>
+            <p className="text-title text-cream">{tx("Clear the list?")}</p>
             <p className="mt-1 text-body text-muted-foreground">
-              This removes the current song and everything queued, for both of you.
+              {tx("This removes the current song and everything queued, for both of you.")}
             </p>
             <div className="mt-4 flex gap-2">
               <button
@@ -1368,7 +1371,7 @@ export function MusicLibrary() {
                 onClick={() => setConfirmClear(false)}
                 className="flex-1 rounded-full border border-white/10 py-2 text-body text-cream transition hover:bg-white/5"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="button"
@@ -1378,7 +1381,7 @@ export function MusicLibrary() {
                 }}
                 className="flex-1 rounded-full bg-rose py-2 text-body font-semibold text-white transition hover:opacity-90"
               >
-                Clear
+                {tx("Clear")}
               </button>
             </div>
           </div>
@@ -1397,11 +1400,10 @@ export function MusicLibrary() {
             aria-labelledby="music-confirm"
           >
             <p id="music-confirm" className="font-serif text-title text-cream">
-              Play now?
+              {tx("Play now?")}
             </p>
             <p className="mt-1.5 text-body text-muted-foreground">
-              This stops what the room is listening to and starts “{asking.title}” for
-              everyone.
+              {tx("This stops what the room is listening to and starts “{{title}}” for everyone.", { title: asking.title })}
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <button
@@ -1413,14 +1415,14 @@ export function MusicLibrary() {
                 className="focus-ring w-full rounded-full py-2.5 text-body font-semibold text-primary-foreground transition hover:opacity-90"
                 style={{ backgroundColor: "var(--room-accent)" }}
               >
-                Play now
+                {tx("Play now")}
               </button>
               <button
                 type="button"
                 onClick={() => setAsking(null)}
                 className="focus-ring w-full rounded-full border border-white/20 py-2 text-body text-muted-foreground transition hover:bg-white/5 hover:text-cream"
               >
-                Keep listening
+                {tx("Keep listening")}
               </button>
             </div>
           </div>
@@ -1431,8 +1433,9 @@ export function MusicLibrary() {
 }
 
 function EqualizerBars() {
+  useLang();
   return (
-    <span className="flex h-4 items-end gap-[2px]" aria-label="Playing">
+    <span className="flex h-4 items-end gap-[2px]" aria-label={tx("Playing")}>
       {[0, 1, 2].map((i) => (
         <span
           key={i}
@@ -1458,6 +1461,7 @@ function LibraryRow({
   onPlay?: () => void;
   onRemove?: () => void;
 }) {
+  useLang();
   const thumb =
     track.thumb_url ??
     (track.video_id ? `https://i.ytimg.com/vi/${track.video_id}/mqdefault.jpg` : null);
@@ -1469,11 +1473,11 @@ function LibraryRow({
       )}
     >
       {draggable && (
-        <span className="shrink-0 cursor-grab text-muted-foreground/50 active:cursor-grabbing" aria-hidden>
+        <span className="shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing" aria-hidden>
           <GripVertical className="h-4 w-4" />
         </span>
       )}
-      <button type="button" onClick={onPlay} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+      <button type="button" onClick={onPlay} className="flex min-w-0 flex-1 items-center gap-3 text-start">
         <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-secondary">
           {thumb ? (
             <img alt="" src={thumb} className="h-full w-full object-cover" />
@@ -1482,7 +1486,7 @@ function LibraryRow({
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body text-cream">{track.title || "Track"}</span>
+          <span className="block truncate text-body text-cream">{tx(track.title) || tx("Track")}</span>
           {track.channel_title && (
             <span className="block truncate text-label text-muted-foreground">{track.channel_title}</span>
           )}
@@ -1502,7 +1506,7 @@ function LibraryRow({
           <button
             type="button"
             onClick={onRemove}
-            aria-label="Remove from list"
+            aria-label={tx("Remove from list")}
             className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition hover:text-cream"
           >
             <X className="h-4 w-4" />
@@ -1517,6 +1521,7 @@ function LibraryRow({
 /* ───────────────────────── Bottom: player bar ───────────────────────── */
 
 export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
+  useLang();
   const m = useMusicRoom();
   const visible = m.hasContent && !m.closed;
   const barRef = useReportBottomBarHeight("music", visible);
@@ -1533,7 +1538,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
       {/* Edge-to-edge progress / seek bar */}
       <button
         type="button"
-        aria-label="Seek"
+        aria-label={tx("Seek")}
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           m.seekFraction((e.clientX - rect.left) / rect.width);
@@ -1541,7 +1546,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
         className="group relative block h-1.5 w-full cursor-pointer bg-white/10"
       >
         <div
-          className="absolute inset-y-0 left-0 bg-fill transition-[width] duration-500 ease-linear group-hover:brightness-110"
+          className="absolute inset-y-0 start-0 bg-fill transition-[width] duration-500 ease-linear group-hover:brightness-110"
           style={{ width: `${pct}%` }}
         />
       </button>
@@ -1558,7 +1563,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
           ))}
         </div>
       )}
-      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-1.5 pr-12">
+      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-1.5 pe-12">
         <div
           className="h-9 w-9 shrink-0 overflow-hidden rounded-lg"
           style={{
@@ -1581,15 +1586,15 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-body font-semibold text-cream">
-            {m.trackTitle ?? "Nothing playing yet"}
+            {m.trackTitle ?? tx("Nothing playing yet")}
           </p>
           <p className="truncate text-label text-muted-foreground">
             {m.trackChannel ??
               (m.upcomingCount > 0
-                ? `${m.upcomingCount} up next`
+                ? tx("{{upcomingCount}} up next", { upcomingCount: m.upcomingCount })
                 : m.pendingCount > 0
-                  ? "Queued. It starts when your date arrives"
-                  : "Add a song to start")}
+                  ? tx("Queued. It starts when your date arrives")
+                  : tx("Add a song to start"))}
           </p>
         </div>
 
@@ -1598,7 +1603,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
             type="button"
             onClick={m.previous}
             disabled={!m.nowPlaying}
-            aria-label="Previous / restart"
+            aria-label={tx("Previous / restart")}
             className="flex h-9 w-9 items-center justify-center rounded-full text-cream transition hover:bg-white/10 disabled:opacity-40"
           >
             <SkipBack className="h-[18px] w-[18px]" />
@@ -1607,7 +1612,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
             type="button"
             onClick={m.togglePlayPause}
             disabled={!m.nowPlaying}
-            aria-label={m.playing ? "Pause" : "Play"}
+            aria-label={m.playing ? tx("Pause") : tx("Play")}
             className="flex h-9 w-9 items-center justify-center rounded-full text-primary-foreground transition hover:brightness-105 active:scale-95 disabled:opacity-40"
             style={{ backgroundColor: "var(--room-accent)" }}
           >
@@ -1617,7 +1622,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
             type="button"
             onClick={m.next}
             disabled={!m.nowPlaying}
-            aria-label="Next"
+            aria-label={tx("Next")}
             className="flex h-9 w-9 items-center justify-center rounded-full text-cream transition hover:bg-white/10 disabled:opacity-40"
           >
             <SkipForward className="h-[18px] w-[18px]" />
@@ -1628,8 +1633,8 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
         <button
           type="button"
           onClick={m.cycleRepeat}
-          aria-label={`Repeat: ${m.repeat}`}
-          title={m.repeat === "one" ? "Repeat one" : m.repeat === "all" ? "Repeat all" : "Repeat off"}
+          aria-label={tx("Repeat: {{repeat}}", { repeat: m.repeat })}
+          title={m.repeat === "one" ? tx("Repeat one") : m.repeat === "all" ? tx("Repeat all") : tx("Repeat off")}
           className={cn(
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition",
             m.repeat === "none" ? "text-muted-foreground hover:text-cream" : "text-primary",
@@ -1639,7 +1644,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
         </button>
 
         {m.nowPlaying && (
-          <div className="hidden shrink-0 items-center gap-2 pl-1 sm:flex">
+          <div className="hidden shrink-0 items-center gap-2 ps-1 sm:flex">
             <Volume2 className="h-4 w-4 text-muted-foreground" />
             <input
               type="range"
@@ -1647,7 +1652,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
               max={100}
               value={m.volume}
               onChange={(e) => m.setVolume(Number(e.target.value))}
-              aria-label="Volume"
+              aria-label={tx("Volume")}
               className="w-24"
               style={{ accentColor: "var(--room-accent)" }}
             />
@@ -1659,7 +1664,7 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
           <button
             type="button"
             onClick={onOpenList}
-            aria-label="Open song list"
+            aria-label={tx("Open song list")}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:text-cream"
           >
             <ListMusic className="h-[18px] w-[18px]" />
@@ -1673,8 +1678,8 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
       <button
         type="button"
         onClick={m.close}
-        aria-label="Close player"
-        className="absolute right-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:text-cream"
+        aria-label={tx("Close player")}
+        className="absolute end-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:text-cream"
       >
         <X className="h-[18px] w-[18px]" />
       </button>
@@ -1686,14 +1691,14 @@ export function MusicPlayerBar({ onOpenList }: { onOpenList?: () => void }) {
             className="mt-1.5 w-full rounded-full py-1.5 text-label font-medium text-primary-foreground hover:opacity-90"
             style={{ backgroundColor: "var(--room-accent)" }}
           >
-            Tap to enable audio
+            {tx("Tap to enable audio")}
           </button>
         ) : (
           <p
             className="mt-1.5 w-full rounded-full py-1.5 text-center text-label font-medium"
             style={{ backgroundColor: "color-mix(in srgb, var(--room-accent) 18%, transparent)", color: "var(--room-accent)" }}
           >
-            Sound is blocked — unmute the small video, bottom left ↙
+            {tx("Sound is blocked — unmute the small video, bottom left ↙")}
           </p>
         )
       )}

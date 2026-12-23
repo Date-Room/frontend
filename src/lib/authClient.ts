@@ -171,7 +171,8 @@ class AuthClient {
   async requestOtp(email: string, referralCode?: string | null): Promise<void> {
     const response = await fetch(`${API_BASE}/v1/auth/request-otp`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      // The code's email arrives in the language of this page.
+      headers: { "Content-Type": "application/json", "Accept-Language": document.documentElement.lang || "en" },
       body: JSON.stringify({
         email,
         client: "web",

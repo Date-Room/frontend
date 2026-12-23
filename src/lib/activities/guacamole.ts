@@ -15,28 +15,30 @@
  * and the coarse facts (throttled progress pulses, steals, peeks, results);
  * the moment-to-moment cooking loop is local to each client.
  */
+import { tx, txMark } from "@/i18n/tx";
+
 
 export type GuacAction = "chop" | "smash" | "squeeze" | "stir";
 
 export const GUAC_ACTIONS: { id: GuacAction; emoji: string; label: string }[] = [
-  { id: "chop", emoji: "🔪", label: "Chop" },
-  { id: "smash", emoji: "👊", label: "Smash" },
-  { id: "squeeze", emoji: "🍋", label: "Squeeze" },
-  { id: "stir", emoji: "🥄", label: "Stir" },
+  { id: "chop", emoji: "🔪", label: txMark("Chop") },
+  { id: "smash", emoji: "👊", label: txMark("Smash") },
+  { id: "squeeze", emoji: "🍋", label: txMark("Squeeze") },
+  { id: "stir", emoji: "🥄", label: txMark("Stir") },
 ];
 
 export type GuacIngredient = { emoji: string; name: string; action: GuacAction };
 
 export const GUAC_INGREDIENTS: GuacIngredient[] = [
-  { emoji: "🥑", name: "Avocado", action: "smash" },
-  { emoji: "🧅", name: "Onion", action: "chop" },
-  { emoji: "🍅", name: "Tomato", action: "chop" },
-  { emoji: "🌶️", name: "Jalapeño", action: "chop" },
-  { emoji: "🌿", name: "Cilantro", action: "chop" },
-  { emoji: "🍋", name: "Lime", action: "squeeze" },
-  { emoji: "🧄", name: "Garlic", action: "smash" },
-  { emoji: "🧂", name: "Salt", action: "stir" },
-  { emoji: "🥣", name: "The mix", action: "stir" },
+  { emoji: "🥑", name: txMark("Avocado"), action: "smash" },
+  { emoji: "🧅", name: txMark("Onion"), action: "chop" },
+  { emoji: "🍅", name: txMark("Tomato"), action: "chop" },
+  { emoji: "🌶️", name: txMark("Jalapeño"), action: "chop" },
+  { emoji: "🌿", name: txMark("Cilantro"), action: "chop" },
+  { emoji: "🍋", name: txMark("Lime"), action: "squeeze" },
+  { emoji: "🧄", name: txMark("Garlic"), action: "smash" },
+  { emoji: "🧂", name: txMark("Salt"), action: "stir" },
+  { emoji: "🥣", name: txMark("The mix"), action: "stir" },
 ];
 
 export const GUAC_ROUND_MS = 75_000;
@@ -109,13 +111,13 @@ export type GuacResult = { score: number; made: number; splats: number };
  */
 export function guacTaste(r: GuacResult | undefined): string {
   const tried = r ? r.made + r.splats : 0;
-  if (!r || tried === 0) return "An empty bowl 🫙";
+  if (!r || tried === 0) return tx("An empty bowl 🫙");
   const acc = r.made / tried;
-  if (acc >= 0.9) return "Chef's kiss 🤌";
-  if (acc >= 0.75) return "Genuinely good guac 😌";
-  if (acc >= 0.6) return "Edible 😅";
-  if (acc >= 0.4) return "Crunchy… why is it crunchy? 🥴";
-  return "A salsa crime scene 🚨";
+  if (acc >= 0.9) return tx("Chef's kiss 🤌");
+  if (acc >= 0.75) return tx("Genuinely good guac 😌");
+  if (acc >= 0.6) return tx("Edible 😅");
+  if (acc >= 0.4) return tx("Crunchy… why is it crunchy? 🥴");
+  return tx("A salsa crime scene 🚨");
 }
 
 export type GuacState = {

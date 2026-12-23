@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useMemo } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { useActivitySession } from "@/hooks/useActivitySession";
@@ -68,6 +69,7 @@ type Props = {
 
 /** Vision board preview on the permanent-room home — tap to open full editor. */
 export function VisionBoardWallPreview({ onOpen }: Props) {
+  useLang();
   const { state: durable, ready } = useActivitySession("vision_board");
   const board = useMemo(() => parseVisionBoard(durable), [durable]);
   const items = board.items;
@@ -76,15 +78,15 @@ export function VisionBoardWallPreview({ onOpen }: Props) {
     <button
       type="button"
       onClick={onOpen}
-      className="perm-wall-frame group w-full text-left transition hover:border-amber/25 hover:shadow-[0_28px_70px_rgba(0,0,0,0.45)]"
+      className="perm-wall-frame group w-full text-start transition hover:border-amber/25 hover:shadow-[0_28px_70px_rgba(0,0,0,0.45)]"
     >
       <div className="perm-wall-header">
         <div>
-          <p className="perm-wall-kicker">Our wall</p>
-          <p className="perm-wall-title">The life we&apos;re building</p>
+          <p className="perm-wall-kicker">{tx("Our wall")}</p>
+          <p className="perm-wall-title">{tx("The life we're building")}</p>
         </div>
         <span className="perm-wall-open">
-          Open &amp; edit
+          {tx("Open & edit")}
           <ChevronRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
         </span>
       </div>
@@ -95,8 +97,8 @@ export function VisionBoardWallPreview({ onOpen }: Props) {
           </div>
         ) : items.length === 0 ? (
           <div className="flex h-full min-h-[240px] flex-col items-center justify-center px-6 text-center">
-            <p className="text-body italic text-cream/55">Pin your first dream together</p>
-            <p className="mt-2 text-label text-cream/40">Tap to add photos, words, and goals</p>
+            <p className="text-body italic text-cream/75">{tx("Pin your first dream together")}</p>
+            <p className="mt-2 text-label text-cream/75">{tx("Tap to add photos, words, and goals")}</p>
           </div>
         ) : (
           items

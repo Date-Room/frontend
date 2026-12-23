@@ -3,6 +3,7 @@
  * `invites` / `room_state` tables. Shapes mirror the FastAPI Pydantic models
  * in `backend/app/schemas/room.py`.
  */
+import { tx } from "@/i18n/tx";
 import { ApiError, api, apiFetch } from "@/lib/api";
 
 export type RoomPersistence = "session" | "persistent";
@@ -222,7 +223,7 @@ export function joinRoom(roomId: string, body: JoinRoomRequest): Promise<JoinRoo
  *  that was right all along. */
 export function joinErrorMessage(err: unknown): string {
   if (!(err instanceof ApiError)) {
-    return "Couldn't reach DateRoom. Check your connection and try again.";
+    return tx("Couldn't reach DateRoom. Check your connection and try again.");
   }
   const detail = (err.body as { detail?: unknown } | null)?.detail;
   const code =
@@ -230,12 +231,12 @@ export function joinErrorMessage(err: unknown): string {
       ? String((detail as { error: unknown }).error)
       : null;
   if (err.status === 403 && /pin/i.test(err.message)) {
-    return "That PIN doesn't match this room. Check it with your host and try again.";
+    return tx("That PIN doesn't match this room. Check it with your host and try again.");
   }
-  if (code === "room_resting") return "This room is resting right now, so it can't take new guests.";
-  if (err.status === 410) return "This room has ended.";
-  if (err.status === 409) return `${err.message} Ask your host to free a seat.`;
-  return err.message || "Could not join.";
+  if (code === "room_resting") return tx("This room is resting right now, so it can't take new guests.");
+  if (err.status === 410) return tx("This room has ended.");
+  if (err.status === 409) return tx("{{message}} Ask your host to free a seat.", { message: err.message });
+  return err.message || tx("Could not join.");
 }
 
 export function getRoomExperienceApi(
@@ -366,9 +367,9 @@ export function mutedNotice(
   const by = typeof payload.by === "string" && payload.by ? payload.by : "Someone";
   const mic = muted.includes("microphone");
   const cam = muted.includes("camera");
-  if (mic && cam) return `${by} muted your microphone and turned off your camera. Tap them to turn them back on.`;
-  if (mic) return `${by} muted your microphone. Tap the mic to talk again.`;
-  if (cam) return `${by} turned off your camera. Tap the camera to turn it back on.`;
+  if (mic && cam) return tx("{{by}} muted your microphone and turned off your camera. Tap them to turn them back on.", { by });
+  if (mic) return tx("{{by}} muted your microphone. Tap the mic to talk again.", { by });
+  if (cam) return tx("{{by}} turned off your camera. Tap the camera to turn it back on.", { by });
   return null;
 }
 

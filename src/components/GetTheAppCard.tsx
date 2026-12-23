@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { Smartphone } from "lucide-react";
 import { mobilePlatform, storeNameFor, storeUrlFor } from "@/lib/appStores";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
  * claiming the web app is bad.
  */
 export function GetTheAppCard({ className }: { className?: string }) {
+  useLang();
   const platform = mobilePlatform();
   if (!platform) return null;
   return (
@@ -20,18 +22,17 @@ export function GetTheAppCard({ className }: { className?: string }) {
       href={storeUrlFor(platform)}
       target="_blank"
       rel="noreferrer noopener"
-      className={cn("editorial-card hover-lift focus-ring block p-5 text-left", className)}
+      className={cn("editorial-card hover-lift focus-ring block p-5 text-start", className)}
     >
       <p className="flex items-center gap-2 text-title text-cream">
         <Smartphone className="h-4 w-4 text-primary" />
-        Better on your phone
+        {tx("Better on your phone")}
       </p>
       <p className="mt-1.5 text-label leading-relaxed text-muted-foreground">
-        The app plays video, music and games natively, without the browser getting in the
-        way. Same rooms, same six-digit codes.
+        {tx("The app plays video, music and games natively, without the browser getting in the way. Same rooms, same six-digit codes.")}
       </p>
-      <p className="mt-2 text-label uppercase tracking-[0.2em] text-primary">
-        Get it on {storeNameFor(platform)}
+      <p className="mt-2 text-label text-primary">
+        {tx("Get it on {{storeNameFor}}", { storeNameFor: storeNameFor(platform) })}
       </p>
     </a>
   );

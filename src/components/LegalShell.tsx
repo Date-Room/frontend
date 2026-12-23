@@ -11,6 +11,7 @@
  * — small, dependency-free.
  */
 
+import { tx, txRich, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -26,6 +27,8 @@ type LegalShellProps = {
   eyebrow: string;
   title: string;
   intro: React.ReactNode;
+  /** The legal text itself stays in English; readers in another language are told so. */
+  englishOnly?: boolean;
   lastUpdated: string;
   sections: LegalSection[];
   /** Footer cross-link target: `/privacy` from Terms, `/terms` from Privacy. */
@@ -39,7 +42,10 @@ export function LegalShell({
   lastUpdated,
   sections,
   crossLink,
+  englishOnly = false,
 }: LegalShellProps) {
+  const lang = useLang();
+  const english = englishOnly ? ({ lang: "en", dir: "ltr" } as const) : {};
   const [activeId, setActiveId] = useState<string>(sections[0]?.id ?? "");
 
   useEffect(() => {
@@ -74,37 +80,42 @@ export function LegalShell({
 
   return (
     <PageShell>
-      <main className="max-w-6xl mx-auto px-5 sm:px-8 pt-10 sm:pt-12 pb-28 relative z-10 animate-fade-in">
+      <main {...english} className="max-w-6xl mx-auto px-5 sm:px-8 pt-10 sm:pt-12 pb-28 relative z-10 animate-fade-in">
         <Link
           to="/"
           className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-muted-foreground hover:text-cream hover:bg-white/[0.06] transition-colors mb-8 text-body border border-transparent hover:border-white/[0.08]"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden />
-          Back
+          {tx("Back")}
         </Link>
 
         <header className="mb-10 lg:mb-12 max-w-3xl">
-          <p className="text-label uppercase tracking-[0.35em] text-muted-foreground mb-4 flex items-center gap-3">
+          <p className="text-label text-muted-foreground mb-4 flex items-center gap-3">
             <span
               className="h-px w-8 bg-gradient-to-r from-transparent via-primary/55 to-primary rounded-full shrink-0"
               aria-hidden
             />
             {eyebrow}
           </p>
-          <h1 className="font-serif font-semibold text-display md:text-4xl lg:text-[2.75rem] text-cream mb-3 tracking-tight">
+          {englishOnly && lang !== "en" && (
+            <p lang={lang} dir="auto" className="mb-5 max-w-xl rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-body text-cream">
+              {tx("This page is only available in English. The English text is the one that applies.")}
+            </p>
+          )}
+          <h1 className="font-serif font-medium text-display md:text-4xl lg:text-[2.75rem] text-cream mb-3">
             {title}
           </h1>
           <p className="text-body text-muted-foreground leading-relaxed">{intro}</p>
-          <p className="mt-4 text-label uppercase tracking-[0.28em] text-muted-foreground/80">
-            Last updated &middot; <span className="text-cream/85">{lastUpdated}</span>
+          <p className="mt-4 text-label text-muted-foreground">
+            {txRich("Last updated · <s>{{lastUpdated}}</s>", { s: (c) => <span className="text-cream/85">{c}</span>, lastUpdated: lastUpdated })}
           </p>
         </header>
 
         <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[16rem_minmax(0,1fr)] xl:gap-16">
           {/* Mobile / tablet: inline collapsible ToC */}
           <details className="group lg:hidden mb-8 rounded-2xl border border-white/[0.08] bg-white/[0.025] backdrop-blur-sm">
-            <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between text-label uppercase tracking-[0.3em] text-muted-foreground hover:text-cream transition-colors">
-              <span>Contents</span>
+            <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between text-label text-muted-foreground hover:text-cream transition-colors">
+              <span>{tx("Contents")}</span>
               <span className="text-cream/60 group-open:rotate-180 transition-transform" aria-hidden>
                 v
               </span>
@@ -117,7 +128,7 @@ export function LegalShell({
                       href={`#${s.id}`}
                       className="block py-1 text-muted-foreground hover:text-cream transition-colors"
                     >
-                      <span className="text-muted-foreground/60 tabular-nums mr-2">
+                      <span className="text-muted-foreground tabular-nums me-2">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       {s.title}
@@ -131,13 +142,13 @@ export function LegalShell({
           {/* Desktop: sticky left-rail ToC */}
           <aside className="hidden lg:block">
             <nav
-              aria-label="Table of contents"
+              aria-label={tx("Table of contents")}
               className="lg:sticky lg:top-24 lg:self-start"
             >
-              <p className="text-label uppercase tracking-[0.3em] text-muted-foreground/80 mb-4">
-                Contents
+              <p className="text-label text-muted-foreground mb-4">
+                {tx("Contents")}
               </p>
-              <ol className="space-y-0.5 border-l border-white/[0.07]">
+              <ol className="space-y-0.5 border-s border-white/[0.07]">
                 {sections.map((s) => {
                   const active = s.id === activeId;
                   return (
@@ -145,9 +156,9 @@ export function LegalShell({
                       <a
                         href={`#${s.id}`}
                         className={[
-                          "block pl-4 pr-2 py-1.5 -ml-px border-l text-body leading-snug transition-colors",
+                          "block ps-4 pe-2 py-1.5 -ms-px border-s text-body leading-snug transition-colors",
                           active
-                            ? "border-rosegold/80 text-cream"
+                            ? "border-primary/80 text-cream"
                             : "border-transparent text-muted-foreground hover:text-cream/90 hover:border-white/20",
                         ].join(" ")}
                       >
@@ -171,10 +182,10 @@ export function LegalShell({
                   i === 0 ? "" : "pt-8 mt-8 border-t border-white/[0.06]",
                 ].join(" ")}
               >
-                <p className="text-label uppercase tracking-[0.32em] text-muted-foreground/70 mb-2 tabular-nums">
+                <p className="text-label text-muted-foreground mb-2 tabular-nums">
                   {String(i + 1).padStart(2, "0")}
                 </p>
-                <h2 className="font-serif font-semibold text-cream text-title tracking-tight mb-4">
+                <h2 className="font-serif font-medium text-cream text-title mb-4">
                   {s.title}
                 </h2>
                 <div className="space-y-3 text-muted-foreground">{s.body}</div>
@@ -183,7 +194,7 @@ export function LegalShell({
           </article>
         </div>
 
-        <footer className="mt-16 pt-8 border-t border-white/[0.06] flex items-center justify-between text-label uppercase tracking-[0.28em] text-muted-foreground/70 max-w-prose lg:ml-[calc(14rem+3rem)] xl:ml-[calc(16rem+4rem)]">
+        <footer className="mt-16 pt-8 border-t border-white/[0.06] flex items-center justify-between text-label text-muted-foreground max-w-prose lg:ms-[calc(14rem+3rem)] xl:ms-[calc(16rem+4rem)]">
           <span>{lastUpdated}</span>
           <Link to={crossLink.to} className="hover:text-cream transition-colors">
             {crossLink.label} &rarr;

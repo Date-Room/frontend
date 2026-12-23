@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -106,14 +107,15 @@ function CodeCopyTile({
   loading?: boolean;
   hero?: boolean;
 }) {
+  useLang();
   return (
     <button
       type="button"
       onClick={onCopy}
-      aria-label={`Copy ${label}`}
+      aria-label={tx("Copy {{label}}", { label })}
       disabled={loading}
       className={cn(
-        "group rounded-2xl border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        "group rounded-2xl border text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
         hero
           ? "border-primary/25 bg-black/35 px-5 py-4 hover:border-primary/45 hover:bg-black/45"
           : "border-primary/20 bg-black/25 px-4 py-2 hover:bg-black/35 hover:border-primary/40",
@@ -123,8 +125,8 @@ function CodeCopyTile({
       <div className="flex items-center justify-between gap-2">
         <p
           className={cn(
-            "font-semibold uppercase tracking-[0.18em] text-muted-foreground",
-            hero ? "text-[11px]" : "text-[10px]",
+            "font-semibold text-muted-foreground",
+            hero ? "text-[11px]" : "text-xs",
           )}
         >
           {label}
@@ -132,7 +134,7 @@ function CodeCopyTile({
         {copied ? (
           <Check className={cn("text-emerald-300", hero ? "h-4 w-4" : "h-3 w-3")} aria-hidden />
         ) : (
-          <Copy className={cn("text-muted-foreground/70", hero ? "h-4 w-4" : "h-3 w-3")} aria-hidden />
+          <Copy className={cn("text-muted-foreground", hero ? "h-4 w-4" : "h-3 w-3")} aria-hidden />
         )}
       </div>
       {loading ? (
@@ -166,6 +168,7 @@ function CodeCopyTile({
  * the screen always feels warm.
  */
 export default function PreRoom() {
+  useLang();
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -390,7 +393,7 @@ export default function PreRoom() {
   // participants). Drives the avatar pair + 'Room with X' header.
   const { data: card } = useQuery({
     queryKey: ["invite-card", room?.code],
-    queryFn: () => (room ? getRoomByCode(room.code) : Promise.reject("no room")),
+    queryFn: () => (room ? getRoomByCode(room.code) : Promise.reject(tx("no room"))),
     enabled: !!room?.code,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
@@ -486,7 +489,7 @@ export default function PreRoom() {
     if (card) {
       for (const p of card.participants as ParticipantInfo[]) {
         if (p.user_id && p.user_id === me.id) continue; // skip self
-        return { participantId: p.participant_id, name: p.display_name || "Guest" };
+        return { participantId: p.participant_id, name: p.display_name || tx("Guest") };
       }
     }
     // No InviteCard partner yet — fall back to a guest presence row.
@@ -496,14 +499,14 @@ export default function PreRoom() {
       const pid = typeof p.participant_id === "string" ? p.participant_id : null;
       if (!pid) continue;
       const name = (p.display_name ?? p.name) as string | undefined;
-      return { participantId: pid, name: name ?? "Guest" };
+      return { participantId: pid, name: name ?? tx("Guest") };
     }
     return null;
   }, [card, presence, me, room?.persistence]);
 
   async function onKickPartner() {
     if (!room || !kickableGuest) return;
-    if (!window.confirm(`Remove ${kickableGuest.name} from the room?`)) return;
+    if (!window.confirm(tx("Remove {{name}} from the room?", { name: kickableGuest.name }))) return;
     try {
       await kickParticipant(room.id, kickableGuest.participantId);
       // Broadcast on the room channel so the kicked partner's client
@@ -519,23 +522,23 @@ export default function PreRoom() {
       void queryClient.invalidateQueries({ queryKey: ["recap", room.id] });
       void queryClient.invalidateQueries({ queryKey: ["invite-card", room.code] });
       void queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
-      toast.success(`${kickableGuest.name} removed.`);
+      toast.success(tx("{{name}} removed.", { name: kickableGuest.name }));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't remove that participant.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't remove that participant."));
     }
   }
 
   async function onRotatePin() {
     if (!room) return;
-    if (!window.confirm("Rotate the PIN? The current invite link will stop working.")) return;
+    if (!window.confirm(tx("Rotate the PIN? The current invite link will stop working."))) return;
     try {
       await rotateRoomPin(room.id);
       // Invalidate the rooms list so the new PIN lands in the UI
       // immediately. The InviteCard query (keyed by code) is unaffected.
       await queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
-      toast.success("PIN rotated. Re-share the new link.");
+      toast.success(tx("PIN rotated. Re-share the new link."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't rotate the PIN.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't rotate the PIN."));
     }
   }
 
@@ -549,17 +552,17 @@ export default function PreRoom() {
   const statusLine = (() => {
     if (partnerPresent) {
       const name = (effectivePartnerName ?? "").trim();
-      return name ? `${name} is in the room` : "Your partner is in the room";
+      return name ? tx("{{name}} is in the room", { name }) : tx("Your partner is in the room");
     }
     if (effectivePartnerName && effectivePartnerName.trim()) {
-      return "Waiting for them to arrive";
+      return tx("Waiting for them to arrive");
     }
-    return "No one in the room yet — share the link above";
+    return tx("No one in the room yet — share the link above");
   })();
 
   const headerTitle = effectivePartnerName?.trim()
-    ? `Room with ${effectivePartnerName.trim()}`
-    : "Our room";
+    ? tx("Room with {{trim}}", { trim: effectivePartnerName.trim() })
+    : tx("Our room");
 
   // Share URL: `/i/CODE/PIN`. Deliberately no `#k=<recap-invite>` tail —
   // the public by-code card already carries the same token (the Lobby
@@ -574,24 +577,22 @@ export default function PreRoom() {
       setCopiedKey(key);
       window.setTimeout(() => setCopiedKey((k) => (k === key ? null : k)), 2000);
     } catch {
-      toast.error("Couldn't copy — long-press to select.");
+      toast.error(tx("Couldn't copy — long-press to select."));
     }
   }
 
   async function share() {
     if (!room) return;
-    const msg = `${
-      room.greeting_headline ? `${room.greeting_headline}\n\n` : ""
-    }Join me on DateRoom: ${inviteUrl}\n\nRoom ID: ${room.code}   PIN: ${room.pin}`;
+    const msg = room.greeting_headline ? tx("{{greeting_headline}}\n\nJoin me on DateRoom: {{inviteUrl}}\n\nRoom ID: {{code}}   PIN: {{pin}}", { greeting_headline: tx(room.greeting_headline), inviteUrl, code: room.code, pin: room.pin }) : tx("Join me on DateRoom: {{inviteUrl}}\n\nRoom ID: {{code}}   PIN: {{pin}}", { inviteUrl, code: room.code, pin: room.pin });
     if (navigator.share) {
       try {
-        await navigator.share({ title: "DateRoom invite", text: msg });
+        await navigator.share({ title: tx("DateRoom invite"), text: msg });
         return;
       } catch { /* fall through */ }
     }
     await navigator.clipboard.writeText(msg).then(
-      () => toast.success("Invite copied."),
-      () => toast.error("Couldn't share."),
+      () => toast.success(tx("Invite copied.")),
+      () => toast.error(tx("Couldn't share.")),
     );
   }
 
@@ -615,7 +616,7 @@ export default function PreRoom() {
       });
       navigate(`/room/${room.id}?slot=a${exp}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not start the session.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Could not start the session."));
       setStarting(false);
     }
   }
@@ -629,11 +630,11 @@ export default function PreRoom() {
       await renewRoom(room.id);
       await queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
       await queryClient.invalidateQueries({ queryKey: ["entitlement"] });
-      toast.success(isResting(room) ? "The room is back." : "Room kept — 30 more days.");
+      toast.success(isResting(room) ? tx("The room is back.") : tx("Room kept — 30 more days."));
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Couldn't renew the room.";
+      const msg = e instanceof Error ? e.message : tx("Couldn't renew the room.");
       if (/subscription|credit|402/i.test(msg)) {
-        toast.message("No Together credits left — buy one to renew.");
+        toast.message(tx("No Together credits left — buy one to renew."));
         navigate("/home?tab=profile");
         return;
       }
@@ -646,9 +647,9 @@ export default function PreRoom() {
     try {
       const blob = await exportRoom(room.id);
       downloadBlob(blob, `dateroom-${room.code}.zip`);
-      toast.success("Your copy is downloading.");
+      toast.success(tx("Your copy is downloading."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't save a copy.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't save a copy."));
     }
   }
 
@@ -658,9 +659,9 @@ export default function PreRoom() {
     try {
       await updateRoom(room.id, { background_id: id });
       await queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
-      toast.success("Theme updated.");
+      toast.success(tx("Theme updated."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't change the theme.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't change the theme."));
     }
   }
 
@@ -670,9 +671,9 @@ export default function PreRoom() {
     try {
       await requestRoomDestroyOtp(room.id);
       setDestroyStep("code");
-      toast.success("Confirmation code sent to your email.");
+      toast.success(tx("Confirmation code sent to your email."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't send the code.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't send the code."));
     } finally {
       setDestroyBusy(false);
     }
@@ -685,14 +686,14 @@ export default function PreRoom() {
       await confirmRoomDestroy(room.id, destroyCode.trim());
       if (room.persistence === "persistent") {
         await queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
-        toast.success("We've told your partner. The room closes in 72 hours unless one of you keeps it.");
+        toast.success(tx("We've told your partner. The room closes in 72 hours unless one of you keeps it."));
         setDestroyOpen(false);
       } else {
-        toast.success("Room destroyed.");
+        toast.success(tx("Room destroyed."));
         navigate("/home");
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not destroy the room.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Could not destroy the room."));
     } finally {
       setDestroyBusy(false);
     }
@@ -703,23 +704,23 @@ export default function PreRoom() {
     return (
       <PreRoomShell>
         <div className="pr-pre-room mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-[min(1320px,97vw)] flex-col px-2 pb-3 sm:px-3">
-          <div className="pr-pre-room__card relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-[1.35rem] border border-white/[0.1] bg-[#100e14]/85 px-6 py-16 text-center shadow-[0_32px_100px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+          <div className="pr-pre-room__card relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-[1.35rem] border border-white/[0.1] bg-background/85 px-6 py-16 text-center shadow-[0_32px_100px_rgba(0,0,0,0.55)] backdrop-blur-xl">
             <span className="pr-pre-room__glow" aria-hidden />
-            <p className="relative z-10 text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
-              Closed door
+            <p className="relative z-10 text-xs text-muted-foreground">
+              {tx("Closed door")}
             </p>
-            <p className="relative z-10 mt-3 font-serif text-2xl italic text-cream sm:text-3xl">
-              This room isn&apos;t here anymore
+            <p className="relative z-10 mt-3 font-serif font-medium text-2xl text-cream sm:text-3xl">
+              {tx("This room isn't here anymore")}
             </p>
             <p className="relative z-10 mt-2 max-w-sm text-sm text-muted-foreground">
-              It may have been deleted, expired, or you might not have access.
+              {tx("It may have been deleted, expired, or you might not have access.")}
             </p>
             <button
               type="button"
               className="btn-primary relative z-10 mt-8 rounded-full px-8 py-3 text-sm font-semibold"
               onClick={() => navigate("/home")}
             >
-              Back to home
+              {tx("Back to home")}
             </button>
           </div>
         </div>
@@ -732,7 +733,7 @@ export default function PreRoom() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="Room actions"
+          aria-label={tx("Room actions")}
           className="focus-ring rounded-full p-2 text-muted-foreground transition hover:bg-white/[0.04] hover:text-cream"
         >
           <MoreVertical className="h-4 w-4" />
@@ -744,25 +745,25 @@ export default function PreRoom() {
             onClick={() => void onKickPartner()}
             className="gap-2 text-destructive focus:text-destructive"
           >
-            <UserMinus className="h-4 w-4" /> Remove {kickableGuest.name}
+            <UserMinus className="h-4 w-4" /> {" "}{tx("Remove {{name}}", { name: kickableGuest.name })}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={() => void onRotatePin()} className="gap-2">
-          <KeyRound className="h-4 w-4" /> Rotate PIN
+          <KeyRound className="h-4 w-4" /> {" "}{tx("Rotate PIN")}
         </DropdownMenuItem>
         {room.persistence === "persistent" && (
           <DropdownMenuItem onClick={() => void onRenew()} className="gap-2">
-            <RefreshCw className="h-4 w-4" /> Keep the room
+            <RefreshCw className="h-4 w-4" /> {" "}{tx("Keep the room")}
           </DropdownMenuItem>
         )}
         {room.persistence === "persistent" && roomCapabilities(room).can_export && (
           <DropdownMenuItem onClick={() => void onSaveCopy()} className="gap-2">
-            <Download className="h-4 w-4" /> Save a copy
+            <Download className="h-4 w-4" /> {" "}{tx("Save a copy")}
           </DropdownMenuItem>
         )}
         {room.persistence === "persistent" && (
           <DropdownMenuItem onClick={() => setThemeOpen(true)} className="gap-2">
-            <Sparkles className="h-4 w-4" /> Change theme
+            <Sparkles className="h-4 w-4" /> {" "}{tx("Change theme")}
           </DropdownMenuItem>
         )}
         {room.persistence === "persistent" && (
@@ -776,7 +777,7 @@ export default function PreRoom() {
               }}
               className="gap-2 text-destructive focus:text-destructive"
             >
-              <Trash2 className="h-4 w-4" /> Close this room
+              <Trash2 className="h-4 w-4" /> {" "}{tx("Close this room")}
             </DropdownMenuItem>
           </>
         )}
@@ -789,30 +790,30 @@ export default function PreRoom() {
       mood={room?.persistence === "persistent" ? currentMood : undefined}
     >
       <div className="pr-pre-room mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-[min(1320px,97vw)] flex-col px-2 pb-3 sm:px-3">
-        <div className="pr-pre-room__card relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.35rem] border border-white/[0.1] bg-[#100e14]/85 shadow-[0_32px_100px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+        <div className="pr-pre-room__card relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.35rem] border border-white/[0.1] bg-background/85 shadow-[0_32px_100px_rgba(0,0,0,0.55)] backdrop-blur-xl">
           <span className="pr-pre-room__glow" aria-hidden />
 
           <header className="relative z-10 flex shrink-0 items-center gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-6">
             <button
               type="button"
               onClick={() => navigate("/home")}
-              aria-label="Back"
-              className="focus-ring -ml-1 rounded-full p-2 text-muted-foreground transition hover:bg-white/[0.04] hover:text-cream"
+              aria-label={tx("Back")}
+              className="focus-ring -ms-1 rounded-full p-2 text-muted-foreground transition hover:bg-white/[0.04] hover:text-cream"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-serif text-xl italic text-cream sm:text-2xl">
-                {room?.greeting_headline?.trim() || (room ? room.code : "Your room")}
+              <p className="truncate font-serif font-medium text-xl text-cream sm:text-2xl">
+                {room?.greeting_headline?.trim() || (room ? room.code : tx("Your room"))}
               </p>
-              <p className="truncate text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                {live ? "Session in progress" : "Before you walk in"}
+              <p className="truncate text-xs text-muted-foreground">
+                {live ? tx("Session in progress") : tx("Before you walk in")}
               </p>
             </div>
             {partnerPresent && (
-              <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-primary/35 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary sm:inline-flex">
+              <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-primary/35 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary sm:inline-flex">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-fill" aria-hidden />
-                Partner online
+                {tx("Partner online")}
               </span>
             )}
             {room?.persistence === "persistent" && (
@@ -837,7 +838,7 @@ export default function PreRoom() {
 
           <div className="relative z-10 grid min-h-0 flex-1 lg:grid-cols-[1.08fr_0.92fr]">
             {/* Left — mirror check fills the column height */}
-            <section className="pr-pre-room__stage flex min-h-[min(52vh,28rem)] flex-col border-b border-white/[0.06] lg:min-h-0 lg:border-b-0 lg:border-r">
+            <section className="pr-pre-room__stage flex min-h-[min(52vh,28rem)] flex-col border-b border-white/[0.06] lg:min-h-0 lg:border-b-0 lg:border-e">
               <div className="relative min-h-0 flex-1 overflow-hidden bg-black/50">
                 {cameraEnabled ? (
                   <video
@@ -850,33 +851,33 @@ export default function PreRoom() {
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-muted-foreground">
                     <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/[0.04]">
-                      <VideoOff className="h-6 w-6 text-muted-foreground/60" />
+                      <VideoOff className="h-6 w-6 text-muted-foreground" />
                     </div>
-                    <p className="text-sm font-medium">Camera is turned off</p>
-                    <p className="max-w-xs text-xs text-muted-foreground/80">
-                      You can still enter — toggle video anytime in the room.
+                    <p className="text-sm font-medium">{tx("Camera is turned off")}</p>
+                    <p className="max-w-xs text-xs text-muted-foreground">
+                      {tx("You can still enter — toggle video anytime in the room.")}
                     </p>
                   </div>
                 )}
                 <span className="pr-pre-room__vignette" aria-hidden />
-                <div className="absolute left-4 top-4 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-ondark/80 backdrop-blur-md">
-                  Mirror check
+                <div className="absolute start-4 top-4 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-xs font-semibold text-ondark/80 backdrop-blur-md">
+                  {tx("Mirror check")}
                 </div>
                 <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
                   <div
                     className={cn(
-                      "flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider backdrop-blur-md",
+                      "flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1.5 text-xs font-semibold backdrop-blur-md",
                       micEnabled ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300",
                     )}
                   >
                     {micEnabled ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
-                    {micEnabled ? "Mic ready" : "Muted"}
+                    {micEnabled ? tx("Mic ready") : tx("Muted")}
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setMicEnabled(!micEnabled)}
-                      aria-label={micEnabled ? "Mute microphone" : "Unmute microphone"}
+                      aria-label={micEnabled ? tx("Mute microphone") : tx("Unmute microphone")}
                       className={cn(
                         "focus-ring flex h-11 w-11 items-center justify-center rounded-full border shadow-lg backdrop-blur-md transition",
                         micEnabled
@@ -899,7 +900,7 @@ export default function PreRoom() {
                     <button
                       type="button"
                       onClick={() => setCameraEnabled(!cameraEnabled)}
-                      aria-label={cameraEnabled ? "Turn off camera" : "Turn on camera"}
+                      aria-label={cameraEnabled ? tx("Turn off camera") : tx("Turn on camera")}
                       className={cn(
                         "focus-ring flex h-11 w-11 items-center justify-center rounded-full border shadow-lg backdrop-blur-md transition",
                         cameraEnabled
@@ -918,17 +919,17 @@ export default function PreRoom() {
                 <div className="shrink-0 border-t border-white/[0.06] bg-black/20 px-4 py-3 sm:px-5">
                   <div className="grid gap-2 sm:grid-cols-2">
                     {groupedDevices.audioinput.length > 0 && (
-                      <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                      <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
                         <span className="flex items-center justify-between gap-2">
-                          Microphone
+                          {tx("Microphone")}
                           {micEnabled && micTrack && <MicLevelMeter track={micTrack} className="text-primary" />}
                         </span>
                         <select
                           value={shownMic}
                           onChange={(e) => pickMic(e.target.value)}
-                          className="w-full rounded-xl border border-white/10 bg-black/35 px-3 py-2.5 text-sm normal-case tracking-normal text-ondark focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                          className="w-full rounded-xl border border-white/10 bg-black/35 px-3 py-2.5 text-sm text-ondark focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/30"
                         >
-                          <option value="">System default</option>
+                          <option value="">{tx("System default")}</option>
                           {groupedDevices.audioinput.map((d, i) => (
                             <option key={d.deviceId || i} value={d.deviceId}>
                               {deviceLabel(d, i, "audioinput")}
@@ -938,14 +939,14 @@ export default function PreRoom() {
                       </label>
                     )}
                     {!flipCamera && groupedDevices.videoinput.length > 0 && (
-                      <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                        Camera
+                      <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+                        {tx("Camera")}
                         <select
                           value={shownCam}
                           onChange={(e) => pickCam(e.target.value)}
-                          className="w-full rounded-xl border border-white/10 bg-black/35 px-3 py-2.5 text-sm normal-case tracking-normal text-ondark focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                          className="w-full rounded-xl border border-white/10 bg-black/35 px-3 py-2.5 text-sm text-ondark focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/30"
                         >
-                          <option value="">System default</option>
+                          <option value="">{tx("System default")}</option>
                           {groupedDevices.videoinput.map((d, i) => (
                             <option key={d.deviceId || i} value={d.deviceId}>
                               {deviceLabel(d, i, "videoinput")}
@@ -956,7 +957,7 @@ export default function PreRoom() {
                     )}
                   </div>
                   <p className="mt-2 text-[11px] text-muted-foreground">
-                    These settings carry over when you enter the room.
+                    {tx("These settings carry over when you enter the room.")}
                   </p>
                 </div>
               )}
@@ -992,7 +993,7 @@ export default function PreRoom() {
                       </div>
                     ) : (
                       <>
-                        <p className="font-serif text-xl italic text-cream sm:text-2xl">{headerTitle}</p>
+                        <p className="font-serif font-medium text-xl text-cream sm:text-2xl">{headerTitle}</p>
                         <p
                           className={cn(
                             "mt-1 text-sm transition-colors",
@@ -1010,16 +1011,16 @@ export default function PreRoom() {
               <div className="pr-pre-room__invite relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/[0.08] via-black/20 to-black/30 p-4 sm:p-5">
                 <span className="pr-pre-room__invite-glow" aria-hidden />
                 <div className="relative z-10 mb-3 flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
-                    Door code
+                  <p className="text-xs text-muted-foreground">
+                    {tx("Door code")}
                   </p>
-                  <span className="rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-primary">
-                    Share to invite
+                  <span className="rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                    {tx("Share to invite")}
                   </span>
                 </div>
                 <div className="relative z-10 grid gap-3 sm:grid-cols-2">
                   <CodeCopyTile
-                    label="Meeting ID"
+                    label={tx("Meeting ID")}
                     value={room?.code ?? ""}
                     copied={copiedKey === "room-id"}
                     loading={!room}
@@ -1027,7 +1028,7 @@ export default function PreRoom() {
                     onCopy={() => room && void copyValue(room.code, "room-id")}
                   />
                   <CodeCopyTile
-                    label="Passcode"
+                    label={tx("Passcode")}
                     value={room?.pin ?? ""}
                     copied={copiedKey === "pin"}
                     loading={!room}
@@ -1047,11 +1048,11 @@ export default function PreRoom() {
                   >
                     {copiedKey === "link" ? (
                       <>
-                        <Check className="h-4 w-4" aria-hidden /> Copied
+                        <Check className="h-4 w-4" aria-hidden /> {" "}{tx("Copied")}
                       </>
                     ) : (
                       <>
-                        <Copy className="h-4 w-4" aria-hidden /> Copy link
+                        <Copy className="h-4 w-4" aria-hidden /> {" "}{tx("Copy link")}
                       </>
                     )}
                   </button>
@@ -1059,9 +1060,9 @@ export default function PreRoom() {
                     type="button"
                     onClick={share}
                     disabled={!room}
-                    className="flex items-center justify-center gap-2 rounded-full bg-amber py-3 text-sm font-semibold text-primary-foreground shadow-md transition hover:bg-amber/90 disabled:opacity-50"
+                    className="flex items-center justify-center gap-2 rounded-full bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110 disabled:opacity-50"
                   >
-                    <Share2 className="h-4 w-4" aria-hidden /> Invite
+                    <Share2 className="h-4 w-4" aria-hidden /> {" "}{tx("Invite")}
                   </button>
                 </div>
               </div>
@@ -1078,14 +1079,14 @@ export default function PreRoom() {
                   }}
                   disabled={!room || starting}
                   aria-disabled={room ? !roomCapabilities(room).can_call : undefined}
-                  className="btn-primary flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold tracking-wide shadow-[0_16px_40px_rgba(232,166,83,0.25)] transition hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+                  className="btn-primary flex w-full items-center justify-center gap-2 rounded-full py-4 text-base transition"
                 >
                   {starting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
                   {room && !roomCapabilities(room).can_call
-                    ? "Room is resting"
+                    ? tx("Room is resting")
                     : live
-                      ? "Rejoin room"
-                      : "Enter room"}
+                      ? tx("Rejoin room")
+                      : tx("Enter room")}
                 </button>
                 {chaperonAvailable && (
                   <button
@@ -1094,7 +1095,7 @@ export default function PreRoom() {
                     className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/[0.06] py-3 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/[0.12]"
                   >
                     <ShieldCheck className="h-4 w-4" />
-                    Set up chaperon
+                    {tx("Set up chaperon")}
                   </button>
                 )}
               </div>
@@ -1121,16 +1122,16 @@ export default function PreRoom() {
       <Dialog open={destroyOpen} onOpenChange={(o) => !destroyBusy && setDestroyOpen(o)}>
         <DialogContent className="border-white/10 bg-card/95 text-cream sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl font-semibold">
-              {room?.persistence === "persistent" ? "Close this room?" : "Destroy this room?"}
+            <DialogTitle className="font-serif font-medium text-xl">
+              {room?.persistence === "persistent" ? tx("Close this room?") : tx("Destroy this room?")}
             </DialogTitle>
           </DialogHeader>
           {destroyStep === "request" ? (
             <div className="space-y-5">
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {room?.persistence === "persistent"
-                  ? `${effectivePartnerName || "Your partner"} will be told and can save a copy. The room closes in 72 hours unless one of you keeps it. To confirm, we'll email a code to your address.`
-                  : "This permanently deletes the room and everything in it — vision board, notes, captures, recap. It can't be undone. To confirm, we'll email a code to your address."}
+                  ? tx("{{effectivePartnerName}} will be told and can save a copy. The room closes in 72 hours unless one of you keeps it. To confirm, we'll email a code to your address.", { effectivePartnerName: effectivePartnerName || tx("Your partner") })
+                  : tx("This permanently deletes the room and everything in it — vision board, notes, captures, recap. It can't be undone. To confirm, we'll email a code to your address.")}
               </p>
               <button
                 type="button"
@@ -1138,15 +1139,15 @@ export default function PreRoom() {
                 disabled={destroyBusy}
                 className="w-full rounded-[1.15rem] bg-destructive py-3.5 text-sm font-semibold text-cream transition hover:bg-destructive/80 disabled:opacity-50"
               >
-                {destroyBusy ? "Sending…" : "Email me a code"}
+                {destroyBusy ? tx("Sending…") : tx("Email me a code")}
               </button>
             </div>
           ) : (
             <div className="space-y-5">
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {room?.persistence === "persistent"
-                  ? "Enter the 6-digit code we emailed you to start closing this room."
-                  : "Enter the 6-digit code we emailed you to permanently destroy this room."}
+                  ? tx("Enter the 6-digit code we emailed you to start closing this room.")
+                  : tx("Enter the 6-digit code we emailed you to permanently destroy this room.")}
               </p>
               <Input
                 inputMode="numeric"
@@ -1164,10 +1165,10 @@ export default function PreRoom() {
                 className="w-full rounded-[1.15rem] bg-destructive py-3.5 text-sm font-semibold text-cream transition hover:bg-destructive/80 disabled:opacity-50"
               >
                 {destroyBusy
-                  ? "Working…"
+                  ? tx("Working…")
                   : room?.persistence === "persistent"
-                    ? "Close the room"
-                    : "Destroy room permanently"}
+                    ? tx("Close the room")
+                    : tx("Destroy room permanently")}
               </button>
               <button
                 type="button"
@@ -1175,7 +1176,7 @@ export default function PreRoom() {
                 disabled={destroyBusy}
                 className="w-full text-center text-xs text-muted-foreground transition hover:text-cream disabled:opacity-50"
               >
-                Resend code
+                {tx("Resend code")}
               </button>
             </div>
           )}
@@ -1185,8 +1186,7 @@ export default function PreRoom() {
   );
 }
 
-/** Outer shell — dark amber-tinted gradient backdrop, never transparent.
- *  Keeps the screen warm even while the InviteCard is still loading. */
+/** Outer shell: the room's own mood when it has one, else the candlelit room. */
 function PreRoomShell({
   children,
   mood,
@@ -1197,7 +1197,7 @@ function PreRoomShell({
   const shellStyle = mood ? ambianceAccentStyle(mood) : undefined;
   const lowPower = useLowPowerMode();
   return (
-    <PageShell tone="dark" className="overflow-hidden" style={shellStyle}>
+    <PageShell ownBackdrop={Boolean(mood)} className="overflow-hidden" style={shellStyle}>
       {mood ? (
         <>
           <AmbientSceneStack
@@ -1216,16 +1216,7 @@ function PreRoomShell({
           )}
           <div className="live-room-soft-vignette pointer-events-none fixed inset-0 z-[2]" aria-hidden />
         </>
-      ) : (
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-0 z-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 120% 80% at 50% 100%, rgba(155, 95, 50, 0.42) 0%, transparent 55%), radial-gradient(circle at 12% 20%, rgba(245, 166, 35, 0.14) 0%, transparent 38%), radial-gradient(circle at 88% 15%, rgba(232,166,83, 0.12) 0%, transparent 36%)",
-          }}
-        />
-      )}
+      ) : null}
       <div className="relative z-10 mx-auto min-h-[100dvh] w-full py-2 sm:py-3">
         {children}
       </div>

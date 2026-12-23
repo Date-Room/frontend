@@ -7,6 +7,7 @@
  * as the third label the learning loop reads (judge → reaction → review).
  * Per-viewer private: the other person has their own, or none.
  */
+import { tx, txMark, useLang } from "@/i18n/tx";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Compass, Lightbulb, ShieldCheck } from "lucide-react";
@@ -26,21 +27,21 @@ export function protectSummary(
   safety: "all_clear" | "flagged",
   probeCaught: boolean,
 ): { pill: string; tone: "clear" | "flagged"; test: string | null } {
-  const test = probeCaught ? "I caught your test and set it aside." : null;
+  const test = probeCaught ? tx("I caught your test and set it aside.") : null;
   if (safety === "flagged") {
     return {
-      pill: `${counts.protect} flag${counts.protect === 1 ? "" : "s"}`,
+      pill: tx("{{count}} flags", { count: counts.protect }),
       tone: "flagged",
       test,
     };
   }
-  return { pill: "All clear", tone: "clear", test };
+  return { pill: tx("All clear"), tone: "clear", test };
 }
 
 const RATINGS: { id: DebriefRating; label: string }[] = [
-  { id: "fair", label: "Yes" },
-  { id: "mostly", label: "Mostly" },
-  { id: "unfair", label: "No" },
+  { id: "fair", label: txMark("Yes") },
+  { id: "mostly", label: txMark("Mostly") },
+  { id: "unfair", label: txMark("No") },
 ];
 
 export function ChaperonReview({
@@ -52,6 +53,7 @@ export function ChaperonReview({
   res: ChaperonDebriefResponse;
   partnerName: string | null;
 }) {
+  useLang();
   const qc = useQueryClient();
   const debrief = res.debrief;
   const coached = res.mode === "coached" || res.mode === "wing";
@@ -69,17 +71,17 @@ export function ChaperonReview({
 
   if (!debrief) return null;
   const p = protectSummary(res.counts, debrief.safety, res.probe_caught);
-  const them = partnerName?.trim() || "your date";
+  const them = partnerName?.trim() || tx("your date");
   const pill = protectPill(protect);
 
   return (
-    <section className="mb-8 animate-float-up" aria-label="From your chaperon">
-      <p className="mb-2 flex items-center gap-1.5 px-1 text-label uppercase tracking-[0.28em] text-emerald-300/80">
+    <section className="mb-8 animate-float-up" aria-label={tx("From your chaperon")}>
+      <p className="mb-2 flex items-center gap-1.5 px-1 text-label text-emerald-300/80">
         <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-        Private review · only you
+        {tx("Private review · only you")}
       </p>
-      <h2 className="mb-4 px-1 font-serif text-display italic leading-snug text-cream">
-        {debrief.headline}
+      <h2 className="mb-4 px-1 font-serif text-display leading-snug text-cream">
+        {tx(debrief.headline)}
       </h2>
 
       <div className="space-y-3">
@@ -97,19 +99,19 @@ export function ChaperonReview({
               className={cn("h-4 w-4", p.tone === "flagged" ? "text-rose-300" : "text-emerald-400")}
               aria-hidden
             />
-            <p className="text-body font-semibold text-cream">Protect</p>
+            <p className="text-body font-semibold text-cream">{tx("Protect")}</p>
             <span
               className={cn(
-                "ml-auto rounded-full px-2 py-0.5 text-label font-semibold uppercase tracking-wide",
+                "ms-auto rounded-full px-2 py-0.5 text-label font-semibold",
                 p.tone === "flagged"
                   ? "bg-rose-500/15 text-rose-300"
                   : "bg-emerald-500/15 text-emerald-300",
               )}
             >
-              {p.pill}
+              {tx(p.pill)}
             </span>
           </div>
-          {p.test && <p className="mt-1.5 text-body text-cream/85">{p.test}</p>}
+          {p.test && <p className="mt-1.5 text-body text-cream/85">{tx(p.test)}</p>}
           {debrief.moments.length > 0 ? (
             <ul className="mt-2 space-y-1.5">
               {debrief.moments.map((m) => (
@@ -121,8 +123,7 @@ export function ChaperonReview({
             </ul>
           ) : (
             <p className="mt-1.5 text-body text-muted-foreground">
-              Nothing to flag with {them}: no pressure, no push to move off DateRoom, no money
-              talk.
+              {tx("Nothing to flag with {{them}}: no pressure, no push to move off DateRoom, no money talk.", { them })}
             </p>
           )}
         </div>
@@ -132,32 +133,32 @@ export function ChaperonReview({
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.05] px-4 py-3">
             <div className="flex items-center gap-2">
               <Compass className="h-4 w-4 text-amber-400" aria-hidden />
-              <p className="text-body font-semibold text-cream">Coach</p>
-              <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-label font-semibold uppercase tracking-wide text-amber-300">
-                {res.counts.coach} nudge{res.counts.coach === 1 ? "" : "s"}
+              <p className="text-body font-semibold text-cream">{tx("Coach")}</p>
+              <span className="ms-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-label font-semibold text-amber-300">
+                {tx("{{count}} nudges", { count: res.counts.coach })}
               </span>
             </div>
             {debrief.tip ? (
               <p className="mt-1.5 flex items-start gap-2 text-body text-cream/85">
                 <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-300/80" aria-hidden />
-                {debrief.tip}
+                {tx(debrief.tip)}
               </p>
             ) : (
-              <p className="mt-1.5 text-body text-muted-foreground">Nothing to add this time.</p>
+              <p className="mt-1.5 text-body text-muted-foreground">{tx("Nothing to add this time.")}</p>
             )}
           </div>
         )}
         {!coached && debrief.tip && (
           <p className="flex items-start gap-2 px-1 text-body text-muted-foreground">
-            <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-cream/50" aria-hidden />
-            {debrief.tip}
+            <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-cream/75" aria-hidden />
+            {tx(debrief.tip)}
           </p>
         )}
 
         {/* The third label */}
         <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3">
-          <p className="text-body text-cream">Was this review fair?</p>
-          <div className="mt-2 flex gap-2" role="group" aria-label="Was this review fair?">
+          <p className="text-body text-cream">{tx("Was this review fair?")}</p>
+          <div className="mt-2 flex gap-2" role="group" aria-label={tx("Was this review fair?")}>
             {RATINGS.map((r) => (
               <button
                 key={r.id}
@@ -172,28 +173,25 @@ export function ChaperonReview({
                     : "border-white/15 bg-white/[0.04] text-cream/85 hover:bg-white/10",
                 )}
               >
-                {r.label}
+                {tx(r.label)}
               </button>
             ))}
-            {rating && <span className="self-center text-label text-muted-foreground">Thanks.</span>}
+            {rating && <span className="self-center text-label text-muted-foreground">{tx("Thanks.")}</span>}
           </div>
         </div>
 
         {/* Next date */}
         <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3">
           <div className="flex items-center gap-2">
-            <p className="text-body text-cream">Next date</p>
-            <span className="ml-auto rounded-full bg-white/[0.06] px-2 py-0.5 text-label font-semibold uppercase tracking-wide text-cream/70">
-              Protect · {pill.label}
-              {coach && coach.calls_remaining > 0
-                ? ` · Coach · ${coach.calls_remaining} call${coach.calls_remaining === 1 ? "" : "s"}`
-                : ""}
+            <p className="text-body text-cream">{tx("Next date")}</p>
+            <span className="ms-auto rounded-full bg-white/[0.06] px-2 py-0.5 text-label font-semibold text-cream/70">
+              {coach && coach.calls_remaining > 0 ? tx("Protect · {{label}} · Coach · {{count}} calls", { label: tx(pill.label), count: coach.calls_remaining }) : tx("Protect · {{label}}", { label: tx(pill.label) })}
             </span>
           </div>
           <p className="mt-1 text-label text-muted-foreground">
             {pill.tone === "empty"
-              ? "Your free Protect date is used. Protect comes with the Chaperoned Datepack."
-              : "Turn it on from the room before your next date."}
+              ? tx("Your free Protect date is used. Protect comes with the Chaperoned Datepack.")
+              : tx("Turn it on from the room before your next date.")}
           </p>
         </div>
       </div>

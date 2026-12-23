@@ -1,3 +1,4 @@
+import { tx, txMark, useLang } from "@/i18n/tx";
 import { useEffect, useMemo, useState, useCallback, useRef, type ReactNode } from "react";
 import { TAB_DEVICE_ID } from "@/lib/deviceId";
 import { rememberCall, shouldAutoStartCall, wasOnCall } from "@/lib/callMemory";
@@ -91,10 +92,9 @@ import { ArrivalNoticeBanner, PrivateRoomToggle } from "@/components/PrivateRoom
 
 function Loading({ label }: { label: string }) {
   return (
-    <PageShell tone="dark" className="flex items-center justify-center">
+    <PageShell className="flex items-center justify-center">
       <div className="text-center relative z-10 animate-fade-in">
-        <div className="w-2 h-2 rounded-full bg-rosegold mx-auto mb-4 animate-pulse-glow" />
-        <p className="font-serif italic text-cream text-xl">{label}</p>
+        <p className="font-serif font-medium text-cream text-xl">{label}</p>
       </div>
     </PageShell>
   );
@@ -161,6 +161,7 @@ const ADD_TIME_SECONDS = 600;
 const CRITICAL_SECONDS = 300;
 
 function SessionCountdown({ expiryMs, onAddTime }: { expiryMs: number; onAddTime: () => void }) {
+  useLang();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
@@ -174,7 +175,7 @@ function SessionCountdown({ expiryMs, onAddTime }: { expiryMs: number; onAddTime
   const expired = remaining <= 0;
   return (
     <div className="flex items-center gap-2">
-      <div className={cn("flex items-center gap-1.5 text-[10px] sm:text-xs", expired && "text-destructive")}>
+      <div className={cn("flex items-center gap-1.5 text-xs sm:text-xs", expired && "text-destructive")}>
         <Clock className={cn("h-3 w-3 shrink-0", criticalTime ? "text-rose-400" : "text-muted-foreground")} />
         <span
           className={cn(
@@ -193,13 +194,13 @@ function SessionCountdown({ expiryMs, onAddTime }: { expiryMs: number; onAddTime
           type="button"
           onClick={onAddTime}
           className={cn(
-            "shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] transition",
+            "shrink-0 rounded-full border px-2.5 py-1 text-xs transition",
             criticalTime
               ? "border-rose-400/45 bg-rose-500/15 text-rose-300 hover:border-rose-400/60 hover:bg-rose-500/25"
               : "border-primary/45 bg-primary/15 text-primary hover:border-primary/60 hover:bg-primary/25",
           )}
         >
-          Add time
+          {tx("Add time")}
         </button>
       )}
     </div>
@@ -234,29 +235,29 @@ type TabDef = {
 };
 
 const WALL_TABS: TabDef[] = [
-  { id: "vision_board", label: "Vision Board", icon: "✨", curatableId: "vision_board" },
-  { id: "fridge_notes", label: "Sticky Notes", icon: "📝", curatableId: null },
-  { id: "bookshelf", label: "Bookshelf", icon: "📚", curatableId: "fridge" },
+  { id: "vision_board", label: txMark("Vision Board"), icon: "✨", curatableId: "vision_board" },
+  { id: "fridge_notes", label: txMark("Sticky Notes"), icon: "📝", curatableId: null },
+  { id: "bookshelf", label: txMark("Bookshelf"), icon: "📚", curatableId: "fridge" },
 ];
 
 const ACTIVITY_TABS: TabDef[] = [
-  { id: "questions", label: "Open Book", icon: "📖", curatableId: "questions" },
-  { id: "this_or_that", label: "This or That", icon: "⚖️", curatableId: "this_or_that" },
-  { id: "the_36", label: "Closer", icon: "🫶", curatableId: "the_36" },
-  { id: "2_truths", label: "2 Truths", icon: "🎭", curatableId: "2_truths" },
-  { id: "truth_or_dare", label: "Truth or Dare", icon: "🔥", curatableId: "truth_or_dare" },
-  { id: "one_has_to_go", label: "One Has To Go", icon: "🗑️", curatableId: "one_has_to_go" },
-  { id: "pick_a_door", label: "Pick a Door", icon: "🚪", curatableId: "pick_a_door" },
-  { id: "rank_it", label: "Rank It", icon: "📊", curatableId: "rank_it" },
-  { id: "guacamole", label: "Guacamole Panic", icon: "🥑", curatableId: "guacamole" },
+  { id: "questions", label: txMark("Open Book"), icon: "📖", curatableId: "questions" },
+  { id: "this_or_that", label: txMark("This or That"), icon: "⚖️", curatableId: "this_or_that" },
+  { id: "the_36", label: txMark("Closer"), icon: "🫶", curatableId: "the_36" },
+  { id: "2_truths", label: txMark("2 Truths"), icon: "🎭", curatableId: "2_truths" },
+  { id: "truth_or_dare", label: txMark("Truth or Dare"), icon: "🔥", curatableId: "truth_or_dare" },
+  { id: "one_has_to_go", label: txMark("One Has To Go"), icon: "🗑️", curatableId: "one_has_to_go" },
+  { id: "pick_a_door", label: txMark("Pick a Door"), icon: "🚪", curatableId: "pick_a_door" },
+  { id: "rank_it", label: txMark("Rank It"), icon: "📊", curatableId: "rank_it" },
+  { id: "guacamole", label: txMark("Guacamole Panic"), icon: "🥑", curatableId: "guacamole" },
   // Squad games: squad rooms only, and they replace the date games there.
   { id: "most_likely", label: SQUAD_GAMES.most_likely.label, icon: "👉", curatableId: null },
   { id: "who_said_it", label: SQUAD_GAMES.who_said_it.label, icon: "🗣️", curatableId: null },
   { id: "imposter", label: SQUAD_GAMES.imposter.label, icon: "🕵️", curatableId: null },
   { id: "spill_tea", label: SQUAD_GAMES.spill_tea.label, icon: "🫖", curatableId: null },
   { id: "heads_up", label: SQUAD_GAMES.heads_up.label, icon: "🤔", curatableId: null },
-  { id: "watch", label: "Watch", icon: "📺", curatableId: "watch" },
-  { id: "dj", label: "Music", icon: "🎵", curatableId: "dj" },
+  { id: "watch", label: txMark("Watch"), icon: "📺", curatableId: "watch" },
+  { id: "dj", label: txMark("Music"), icon: "🎵", curatableId: "dj" },
 ];
 
 const ALL_TABS: TabDef[] = [...WALL_TABS, ...ACTIVITY_TABS];
@@ -283,6 +284,7 @@ function RoomShell({
   roomPackage: RoomPackage | null;
   curatedActivityIds: CuratableActivityId[];
 }) {
+  useLang();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -369,7 +371,7 @@ function RoomShell({
       (presenceName && presenceName !== fallback ? presenceName : "") ||
       peer?.name ||
       presenceName ||
-      "Your partner";
+      tx("Your partner");
     return {
       name,
       photoUrl: typeof p?.photo_url === "string" && p.photo_url ? p.photo_url : null,
@@ -378,6 +380,12 @@ function RoomShell({
     };
   }, [session.presence, session.senderId, callPeers, t]);
   const partnerPresent = partnerInfo.inRoom;
+  const partnerNamed = partnerInfo.name !== t("room.yourPartner") && partnerInfo.name !== "Your partner";
+  const roomTitle = squadRoom
+    ? room?.greeting_headline?.trim() || null
+    : partnerNamed
+      ? t("room.youAnd", { name: partnerInfo.name })
+      : null;
 
   // ── Arrival + private room (issue #4; rules in lib/togetherArrival) ──
   //
@@ -503,10 +511,10 @@ function RoomShell({
       if (e.payload.from === session.senderId) return;
       // Never force a call on the other party — just invite them. They also see
       // the persistent "Join the call" CTA on the stage.
-      const who = partnerDisplayName(partnerPresenceEntry(session.presence, session.senderId)) || "Your partner";
-      toast(`${who} started the call`, {
+      const who = partnerDisplayName(partnerPresenceEntry(session.presence, session.senderId)) || tx("Your partner");
+      toast(tx("{{who}} started the call", { who }), {
         action: {
-          label: "Join",
+          label: tx("Join"),
           onClick: () => {
             if (privateHoldRef.current) {
               toast.message(t("room.privateBlocksCall"));
@@ -574,7 +582,7 @@ function RoomShell({
           toast(t("room.partnerJoinedWatch", { name }), {
             description: t("room.partnerJoinedWatchDesc"),
             duration: 4000,
-            position: "top-center",
+            position: "top-left",
             className: "perm-partner-join-toast",
           });
         }
@@ -594,7 +602,7 @@ function RoomShell({
       toast(t(onWatch ? "room.partnerJoinedWatch" : "room.partnerJoinedRoom", { name }), {
         description: t(onWatch ? "room.partnerJoinedWatchDesc" : "room.partnerJoinedRoomDesc"),
         duration: onWatch ? 4000 : 5000,
-        position: "top-center",
+        position: "top-left",
         className: "perm-partner-join-toast",
       });
     } else if (
@@ -609,7 +617,7 @@ function RoomShell({
       toast(t(onWatch ? "room.partnerJoinedWatch" : "room.partnerJoinedCall", { name }), {
         description: t(onWatch ? "room.partnerJoinedWatchDesc" : "room.partnerJoinedCallDesc"),
         duration: onWatch ? 4000 : 5000,
-        position: "top-center",
+        position: "top-left",
         className: "perm-partner-join-toast",
       });
     }
@@ -704,8 +712,8 @@ function RoomShell({
   const planLabel = useMemo(() => {
     if (isPersistent) return "Together";
     if (roomPackage && isTryPackage(roomPackage)) return "Try";
-    if (roomPackage === "date_pack") return "Date Pack";
-    if (roomPackage === "long_pack") return "Long Pack";
+    if (roomPackage === "date_pack") return tx("Date Pack");
+    if (roomPackage === "long_pack") return tx("Long Pack");
     return "Try";
   }, [isPersistent, roomPackage]);
 
@@ -760,7 +768,7 @@ function RoomShell({
   // Together-room stage — one big surface that mounts the chosen activity.
   const canvasItems: StageItem[] = [
     // The lobby is the neutral default stage: choose, don't presume.
-    { id: "lobby", title: "Lobby", icon: "🏛️", isWall: false },
+    { id: "lobby", title: tx("Lobby"), icon: "🏛️", isWall: false },
     ...visibleTabs.map((tb) => ({
       id: tb.id,
       title: tb.label,
@@ -768,7 +776,7 @@ function RoomShell({
       isWall: WALL_TABS.some((w) => w.id === tb.id),
     })),
     // Room info + customization, reachable from the Room menu.
-    { id: "room_details", title: "Room info", icon: "⚙️", isWall: false },
+    { id: "room_details", title: tx("Room info"), icon: "⚙️", isWall: false },
   ];
   const renderRoomActivity = (id: string, launch: (id: string) => void): ReactNode => {
     if (id === "lobby") return <ActivityLobby tabs={visibleTabs} onPick={launch} wallRoom={wallRoom} />;
@@ -822,9 +830,7 @@ function RoomShell({
   // the call auto-starts (above) and they keep their countdown + expiry (below).
   return (
       <PageShell
-        tone="dark"
-        orbs={false}
-        vignette={false}
+        ownBackdrop
         data-room-scope
         className="min-h-0 h-[100dvh] flex flex-col overflow-hidden"
         style={shellStyle}
@@ -845,8 +851,15 @@ function RoomShell({
 
         <header className="relative z-30 flex shrink-0 items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <div className="min-w-0">
-            <h1 className="font-serif text-2xl italic text-cream sm:text-3xl">{BRAND_NAME}</h1>
+            <h1 className="font-serif font-medium text-2xl text-cream sm:text-3xl">{BRAND_NAME}</h1>
           </div>
+          {/* Whose room this is. A phone has no width for it; the bar under
+              the header names them there. */}
+          {roomTitle && (
+            <p className="me-auto ms-4 hidden min-w-0 truncate border-s border-primary/30 ps-4 text-[15px] text-cream/85 sm:block">
+              {roomTitle}
+            </p>
+          )}
           <div className="flex items-center gap-3 sm:gap-4">
             {/* Session (time-limited) rooms keep their countdown + add-time. */}
             {expiryMs != null && (
@@ -857,9 +870,9 @@ function RoomShell({
               <button
                 type="button"
                 onClick={() => openSheet("upgrade")}
-                className="shrink-0 rounded-full border border-primary/45 bg-primary/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-primary transition hover:bg-primary/25"
+                className="shrink-0 rounded-full border border-primary/45 bg-primary/15 px-2.5 py-1 text-xs text-primary transition hover:bg-primary/25"
               >
-                Upgrade
+                {tx("Upgrade")}
               </button>
             )}
             {/* Desktop call layout — in the top bar so it is reachable in
@@ -868,16 +881,16 @@ function RoomShell({
             <button
               type="button"
               onClick={() => setTellUsOpen(true)}
-              aria-label="Send feedback"
-              title="Send feedback"
+              aria-label={tx("Send feedback")}
+              title={tx("Send feedback")}
               className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-cream/80 transition hover:border-primary/40 hover:bg-primary/10 hover:text-cream"
             >
               <MessageSquareText className="h-3.5 w-3.5 text-primary" aria-hidden />
-              <span className="hidden sm:inline">Feedback</span>
+              <span className="hidden sm:inline">{tx("Feedback")}</span>
             </button>
             <button
               onClick={() => setShowLeaveConfirm(true)}
-              className="text-xs uppercase tracking-[0.2em] text-muted-foreground transition hover:text-cream"
+              className="text-xs text-muted-foreground transition hover:text-cream"
             >
               {t("common.leave")}
             </button>
@@ -946,7 +959,7 @@ function RoomShell({
         {showLeaveConfirm && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm animate-fade-in pointer-events-auto">
             <div className="w-full max-w-sm mx-4 editorial-card p-8 text-center animate-scale-in">
-              <h2 className="font-serif font-semibold text-cream text-xl mb-3">{t("room.leaveConfirmTitle")}</h2>
+              <h2 className="font-serif font-medium text-cream text-xl mb-3">{t("room.leaveConfirmTitle")}</h2>
               <p className="text-sm text-muted-foreground mb-6">{t("room.leaveConfirmBody")}</p>
               <div className="flex flex-col gap-3">
                 <button
@@ -958,7 +971,7 @@ function RoomShell({
                 </button>
                 <button
                   type="button"
-                  className="text-xs uppercase tracking-[0.22em] text-muted-foreground hover:text-cream transition py-2"
+                  className="text-xs text-muted-foreground hover:text-cream transition py-2"
                   onClick={() => setShowLeaveConfirm(false)}
                 >
                   {t("room.stay")}
@@ -980,16 +993,16 @@ function RoomShell({
           <Dialog open={upgradeOpen} onOpenChange={setUpgradeOpen}>
             <DialogContent className="max-h-[85vh] overflow-y-auto border-white/10 bg-card/95 text-cream sm:max-w-md">
               <DialogHeader>
-                <DialogTitle className="font-serif font-semibold text-xl">
-                  {sheetMode === "upgrade" ? "Upgrade this date" : "Add more time"}
+                <DialogTitle className="font-serif font-medium text-xl">
+                  {sheetMode === "upgrade" ? tx("Upgrade this date") : tx("Add more time")}
                 </DialogTitle>
               </DialogHeader>
               <p className="text-sm text-muted-foreground">
                 {sheetMode === "upgrade"
-                  ? "Every game opens the moment you pay: The 36, Truth or Dare, Guacamole Panic and the rest."
+                  ? tx("Every game opens the moment you pay: The 36, Truth or Dare, Guacamole Panic and the rest.")
                   : tryRoom
-                    ? "Keep the evening going. Any time you add also unlocks every game."
-                    : "Keep the evening going: add more minutes."}
+                    ? tx("Keep the evening going. Any time you add also unlocks every game.")
+                    : tx("Keep the evening going: add more minutes.")}
               </p>
               <AddMoreTimeCheckout
                 mode={sheetMode}
@@ -1010,28 +1023,28 @@ function RoomShell({
           <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/90 backdrop-blur-md animate-fade-in pointer-events-auto">
             <div className="w-full max-w-md mx-4 editorial-card p-8 text-center animate-scale-in">
               <Sparkles className="w-8 h-8 text-primary mx-auto mb-4 opacity-90" aria-hidden />
-              <h2 className="font-serif font-semibold text-cream text-2xl mb-3">Your window closed</h2>
+              <h2 className="font-serif font-medium text-cream text-2xl mb-3">{tx("Your window closed")}</h2>
               <p className="text-sm text-muted-foreground mb-8 leading-relaxed">
-                Time&apos;s up — add more minutes to keep the date going.
+                {tx("Time's up — add more minutes to keep the date going.")}
               </p>
               <div className="flex flex-col gap-3">
                 {tryRoom && (
                   <button type="button" className="btn-primary w-full py-3 rounded-full" onClick={() => openSheet("upgrade")}>
-                    Upgrade this date
+                    {tx("Upgrade this date")}
                   </button>
                 )}
                 <button type="button" className="btn-primary w-full py-3 rounded-full" onClick={() => openSheet("time")}>
-                  Add more time
+                  {tx("Add more time")}
                 </button>
                 <button type="button" className="btn-primary w-full py-3 rounded-full" onClick={() => navigate(`/room/${roomId}/recap`)}>
-                  View recap
+                  {tx("View recap")}
                 </button>
                 <button
                   type="button"
-                  className="text-xs uppercase tracking-[0.22em] text-muted-foreground hover:text-cream transition py-2"
+                  className="text-xs text-muted-foreground hover:text-cream transition py-2"
                   onClick={() => navigate(leaveTo)}
                 >
-                  Back to rooms
+                  {tx("Back to rooms")}
                 </button>
               </div>
             </div>
@@ -1042,6 +1055,7 @@ function RoomShell({
 }
 
 export default function LiveRoom() {
+  useLang();
   const { id: roomId } = useParams<{ id: string }>();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -1178,7 +1192,7 @@ export default function LiveRoom() {
           const plan = saveRoomPlanFromServer(roomId, exp);
           const was = packageRef.current;
           if (was && isTryPackage(was) && !isTryPackage(plan.package)) {
-            toast.success("You've unlocked the full room. Every game is open.");
+            toast.success(tx("You've unlocked the full room. Every game is open."));
           }
           packageRef.current = plan.package;
           setRoomPackage(plan.package);
@@ -1205,7 +1219,7 @@ export default function LiveRoom() {
         if (cancelled) return;
         if (exp.expires_at) {
           setSessionExpiresAt(exp.expires_at);
-          toast.success("Extra time added — enjoy your date.");
+          toast.success(tx("Extra time added — enjoy your date."));
         }
       } catch {
         /* webhook may still be processing */
@@ -1216,8 +1230,8 @@ export default function LiveRoom() {
     };
   }, [roomId, participantId, timePurchased]);
 
-  if (!roomId) return <Loading label="Reconnecting…" />;
-  if (resolving || !identity) return <Loading label="Opening the door…" />;
+  if (!roomId) return <Loading label={tx("Reconnecting…")} />;
+  if (resolving || !identity) return <Loading label={tx("Opening the door…")} />;
 
   return (
     <RoomSessionProvider

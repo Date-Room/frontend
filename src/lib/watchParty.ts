@@ -3,6 +3,8 @@
  * Together is a couples product (2). Capacity is server-authoritative:
  * pass the room's `max_participants` and these helpers reflect it.
  */
+import { tx } from "@/i18n/tx";
+
 export const CREW_CAPACITY = 5;
 export const COUPLE_CAPACITY = 2;
 
@@ -14,7 +16,7 @@ export function isWatchPartyRoom(maxParticipants?: number | null): boolean {
 
 export function watchPartyLabel(maxParticipants?: number | null): string {
   if (!isWatchPartyRoom(maxParticipants)) return "";
-  return `Watch party · up to ${maxParticipants ?? CREW_CAPACITY} people`;
+  return tx("Watch party · up to {{maxParticipants}} people", { maxParticipants: maxParticipants ?? CREW_CAPACITY });
 }
 
 export function tierSupportsWatchParty(tier: string | null | undefined): boolean {

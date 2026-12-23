@@ -10,6 +10,7 @@
  *
  * The twin of mobile's `activity_parties.dart`.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { type ActivityParty, partyLine } from "@/lib/activityParties";
@@ -49,7 +50,7 @@ export function PartyFaces({ party, Icon }: { party: ActivityParty; Icon: Lucide
   const shown = party.people.slice(0, MAX_FACES);
   const extra = party.people.length - shown.length;
   return (
-    <div className="relative shrink-0 pb-1 pr-1">
+    <div className="relative shrink-0 pb-1 pe-1">
       <div className="flex -space-x-2">
         {shown.map((p) => (
           <Face key={p.userId} name={p.displayName} photoUrl={p.photoUrl} />
@@ -60,7 +61,7 @@ export function PartyFaces({ party, Icon }: { party: ActivityParty; Icon: Lucide
           </span>
         )}
       </div>
-      <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary ring-2 ring-card">
+      <span className="absolute -bottom-0.5 -end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary ring-2 ring-card">
         <Icon className="h-2.5 w-2.5 text-primary-foreground" />
       </span>
     </div>
@@ -130,6 +131,7 @@ export function PartyRow({
   amIn: boolean;
   onJoin: () => void;
 }) {
+  useLang();
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-card/40 p-3">
       <PartyFaces party={party} Icon={Icon} />
@@ -138,14 +140,14 @@ export function PartyRow({
         <ScrollingLine text={partyLine(party)} className="text-xs text-muted-foreground" />
       </div>
       {amIn ? (
-        <span className="shrink-0 text-xs text-muted-foreground">You're in</span>
+        <span className="shrink-0 text-xs text-muted-foreground">{tx("You're in")}</span>
       ) : (
         <button
           type="button"
           onClick={onJoin}
           className="btn-primary focus-ring shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold"
         >
-          Join in
+          {tx("Join in")}
         </button>
       )}
     </div>

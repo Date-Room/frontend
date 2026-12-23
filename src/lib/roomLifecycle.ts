@@ -8,6 +8,7 @@
  * "non-payment", one warm ramp losing light, one renew verb.
  */
 
+import { tx, uiLocale } from "@/i18n/tx";
 import { ALL_CAPABILITIES, type Room, type RoomCapabilities } from "@/lib/rooms";
 
 export type LifecycleTone = "notice" | "quiet" | "keepsake" | "closing" | "closed";
@@ -42,7 +43,7 @@ export function isResting(room: Room | undefined): boolean {
 }
 
 export function roomLabel(room: Pick<Room, "greeting_headline" | "code">): string {
-  return room.greeting_headline?.trim() || `your room ${room.code}`;
+  return room.greeting_headline?.trim() || tx("your room {{code}}", { code: room.code });
 }
 
 /** "Friday nights'" not "Friday nights's". */
@@ -54,7 +55,7 @@ function possessive(label: string): string {
 export function shortDate(iso: string | null | undefined): string {
   if (!iso) return "soon";
   const d = new Date(iso);
-  return `${d.getDate()} ${d.toLocaleString(undefined, { month: "short" })}`;
+  return `${d.getDate()} ${d.toLocaleString(uiLocale(), { month: "short" })}`;
 }
 
 function daysUntil(iso: string | null | undefined, now: number): number | null {
@@ -64,7 +65,7 @@ function daysUntil(iso: string | null | undefined, now: number): number | null {
 
 function firstName(name: string | null | undefined): string {
   const n = (name ?? "").trim();
-  return n ? n.split(/\s+/)[0] : "Your partner";
+  return n ? n.split(/\s+/)[0] : tx("Your partner");
 }
 
 /**
@@ -93,9 +94,9 @@ export function lifecycleView(
   if (room.state === "purged") {
     return {
       tone: "closed",
-      eyebrow: "Closed",
-      headline: `${label} closed on ${closeDate}`,
-      body: "Thanks for the nights you spent here. If you'd like a new room, it's one tap away.",
+      eyebrow: tx("Closed"),
+      headline: tx("{{label}} closed on {{closeDate}}", { label, closeDate }),
+      body: tx("Thanks for the nights you spent here. If you'd like a new room, it's one tap away."),
       progress: null,
       closesAt,
       showKeep: false,
@@ -107,17 +108,17 @@ export function lifecycleView(
 
   if (room.state === "closing" && room.closing) {
     const requestedByMe = !!opts.meId && room.closing.requested_by === opts.meId;
-    const who = requestedByMe ? "You" : firstName(opts.partnerName);
+    const who = requestedByMe ? tx("You") : firstName(opts.partnerName);
     const hours = room.closing.ends_at
       ? Math.max(0, Math.round((new Date(room.closing.ends_at).getTime() - now) / 3_600_000))
       : null;
     return {
       tone: "closing",
-      eyebrow: hours === null ? "Closing" : `Closing · ${hours}h left`,
-      headline: `${who} asked to close ${label}`,
+      eyebrow: hours === null ? tx("Closing") : tx("Closing · {{hours}}h left", { hours }),
+      headline: tx("{{who}} asked to close {{label}}", { who, label }),
       body: requestedByMe
-        ? "It closes in 72 hours unless one of you keeps it. Your partner can save a copy first."
-        : "It closes in 72 hours unless one of you keeps it. You can save a copy first.",
+        ? tx("It closes in 72 hours unless one of you keeps it. Your partner can save a copy first.")
+        : tx("It closes in 72 hours unless one of you keeps it. You can save a copy first."),
       progress: room.closing.ends_at && room.lapsed_at ? progress : null,
       closesAt: room.closing.ends_at ? new Date(room.closing.ends_at) : closesAt,
       showKeep: true,
@@ -130,14 +131,14 @@ export function lifecycleView(
   if (room.state !== "sub_lapsed") return null;
   const stage = room.lapse_stage ?? "notice";
   const left = daysUntil(room.closes_at, now);
-  const leftLine = left === null ? "" : ` · ${left} day${left === 1 ? "" : "s"} left`;
+  const leftLine = left === null ? "" : tx(" · {{count}} days left", { count: left });
 
   if (stage === "notice") {
     return {
       tone: "notice",
-      eyebrow: `Month ended${leftLine}`,
-      headline: `${possessive(label)} month has ended`,
-      body: "Nothing changes for the next 7 days. Either of you can keep it going.",
+      eyebrow: tx("Month ended{{leftLine}}", { leftLine }),
+      headline: uiLocale() ? tx("The month has ended for {{label}}", { label }) : `${possessive(label)} month has ended`,
+      body: tx("Nothing changes for the next 7 days. Either of you can keep it going."),
       progress,
       closesAt,
       showKeep: true,
@@ -149,10 +150,10 @@ export function lifecycleView(
   if (stage === "quiet") {
     return {
       tone: "quiet",
-      eyebrow: `Resting · closes ${closeDate}`,
-      headline: `${label} has gone quiet`,
+      eyebrow: tx("Resting · closes {{closeDate}}", { closeDate }),
+      headline: tx("{{label}} has gone quiet", { label }),
       body:
-        "Your wall, journal and photos are all here. Calls and games are resting until one of you picks the room back up.",
+        tx("Your wall, journal and photos are all here. Calls and games are resting until one of you picks the room back up."),
       progress,
       closesAt,
       showKeep: true,
@@ -163,9 +164,9 @@ export function lifecycleView(
   }
   return {
     tone: "keepsake",
-    eyebrow: `Read only · closes ${closeDate}`,
-    headline: `We're keeping ${label} safe until ${closeDate}`,
-    body: "You can look back, but not add to it. After that date the room closes and what's inside goes with it.",
+    eyebrow: tx("Read only · closes {{closeDate}}", { closeDate }),
+    headline: tx("We're keeping {{label}} safe until {{closeDate}}", { label, closeDate }),
+    body: tx("You can look back, but not add to it. After that date the room closes and what's inside goes with it."),
     progress,
     closesAt,
     showKeep: true,
@@ -177,18 +178,18 @@ export function lifecycleView(
 
 /** What a resting control says when tapped. */
 export function restingReason(cap: keyof RoomCapabilities, room: Room | undefined): string {
-  const label = room ? roomLabel(room) : "This room";
+  const label = room ? roomLabel(room) : tx("This room");
   switch (cap) {
     case "can_call":
-      return `${label} is resting, so calls are paused. Keep the room to pick up where you left off.`;
+      return tx("{{label}} is resting, so calls are paused. Keep the room to pick up where you left off.", { label });
     case "can_play":
-      return `${label} is resting, so games are paused. Keep the room to play again.`;
+      return tx("{{label}} is resting, so games are paused. Keep the room to play again.", { label });
     case "can_write":
-      return `${label} is read only for now. Keep the room to add to it.`;
+      return tx("{{label}} is read only for now. Keep the room to add to it.", { label });
     case "can_invite":
-      return `${label} isn't taking new people while it rests.`;
+      return tx("{{label}} isn't taking new people while it rests.", { label });
     default:
-      return `${label} is resting.`;
+      return tx("{{label}} is resting.", { label });
   }
 }
 

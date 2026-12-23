@@ -5,10 +5,12 @@
  */
 
 /** "8:30 PM" in a member's zone, or null when we don't know their zone. */
+import { tx, uiLocale } from "@/i18n/tx";
+
 export function localClock(tz: string | null | undefined, now: Date = new Date()): string | null {
   if (!tz) return null;
   try {
-    return now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
+    return now.toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit", timeZone: tz });
   } catch {
     return null;
   }
@@ -23,10 +25,10 @@ export function placeLine(city: string | null | undefined, tz: string | null | u
 export function timeLeft(endsAt: string | null | undefined, now: Date = new Date()): string | null {
   if (!endsAt) return null;
   const mins = Math.ceil((new Date(endsAt).getTime() - now.getTime()) / 60000);
-  if (mins <= 0) return "Time's up";
+  if (mins <= 0) return tx("Time's up");
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return h ? `${h}h ${String(m).padStart(2, "0")}m left` : `${m}m left`;
+  return h ? tx("{{hValue}}h {{padStart}}m left", { hValue: h, padStart: String(m).padStart(2, "0") }) : tx("{{mValue}}m left", { mValue: m });
 }
 
 /** Ten minutes or less: time to offer "extend the night". */
@@ -134,13 +136,13 @@ export function gridColumnsFor(n: number, w: number, h: number): number {
 export function joinNames(names: string[]): string {
   const n = names.filter(Boolean);
   if (n.length <= 1) return n[0] ?? "";
-  return `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;
+  return tx("{{join}} and {{nValue}}", { join: n.slice(0, -1).join(", "), nValue: n[n.length - 1] });
 }
 
 /** The squad's line in the room's top bar: who's here, or who we're waiting for. */
 export function squadHereLine(names: string[]): string {
-  if (names.length === 0) return "Waiting for the squad…";
-  return `${joinNames(names)} ${names.length === 1 ? "is" : "are"} here`;
+  if (names.length === 0) return tx("Waiting for the squad…");
+  return tx("{{joinNames}} are here", { count: names.length, joinNames: joinNames(names) });
 }
 
 /**

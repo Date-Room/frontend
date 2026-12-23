@@ -1,3 +1,4 @@
+import { tx } from "@/i18n/tx";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -24,7 +25,7 @@ export function useRoomThemePicker() {
 
   async function pick(id: LobbyMood) {
     if (!session.canPersist) {
-      toast.error("Only members can change the room theme.");
+      toast.error(tx("Only members can change the room theme."));
       return;
     }
     setBusy(true);
@@ -37,10 +38,10 @@ export function useRoomThemePicker() {
         from: session.senderId,
         by: session.displayName,
       });
-      toast.success(`Room set to ${backgroundMoodLabel(id)}.`);
+      toast.success(tx("Room set to {{backgroundMoodLabel}}.", { backgroundMoodLabel: backgroundMoodLabel(id) }));
       setOpen(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't change the theme.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't change the theme."));
     } finally {
       setBusy(false);
     }

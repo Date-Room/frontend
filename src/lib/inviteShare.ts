@@ -1,3 +1,4 @@
+import { tx } from "@/i18n/tx";
 import { BRAND_NAME } from "@/lib/constants";
 
 /** Display invite ID like Zoom meeting IDs (spaced groups for easy reading). */
@@ -13,18 +14,18 @@ export function buildInvitationShareText(opts: {
   shareLink: string;
   meetingIdFormatted: string;
 }): string {
-  const who = opts.recipientFirstName.trim() || "your guest";
+  const who = opts.recipientFirstName.trim() || tx("your guest");
   return [
-    `${BRAND_NAME} — invitation`,
+    tx("{{BRAND_NAME}} — invitation", { BRAND_NAME }),
     "",
-    `${who}, you're invited.`,
+    tx("{{who}}, you're invited.", { who }),
     "",
-    `Join link:`,
+    tx("Join link:"),
     opts.shareLink,
     "",
-    `Meeting ID:`,
+    tx("Meeting ID:"),
     opts.meetingIdFormatted,
     "",
-    "Open the link on any device to enter the lobby.",
+    tx("Open the link on any device to enter the lobby."),
   ].join("\n");
 }

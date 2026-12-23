@@ -4,6 +4,7 @@
  * stage you're on, then the reveal and "Next round". The server holds the
  * secrets; this only ever draws the public round plus my own card.
  */
+import { tx, txRich, useLang } from "@/i18n/tx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Timer } from "lucide-react";
@@ -67,6 +68,7 @@ import { cn } from "@/lib/utils";
 type Names = (pid: string) => string;
 
 export function SquadGame({ game }: { game: SquadGameId }) {
+  useLang();
   const room = useRoomSession();
   const qc = useQueryClient();
   const key = useMemo(() => ["squad-game", room.roomId, game], [room.roomId, game]);
@@ -159,28 +161,28 @@ export function SquadGame({ game }: { game: SquadGameId }) {
   // this as "join theirs" all along (see onBusy below); this is the same
   // reading for the actions taken once a round is open.
   const fail = (fallback: string) => (e: unknown) => {
-    if (isRoundConflict(e)) toast.message("The round moved on — here it is.");
+    if (isRoundConflict(e)) toast.message(tx("The round moved on — here it is."));
     else toast.error(squadErrorText(e, fallback));
     void qc.invalidateQueries({ queryKey: key });
   };
   const move = useMutation({
     mutationFn: (value: unknown) => makeMove(room.roomId, game, value),
     onSuccess: put,
-    onError: fail("That didn't go through. Try again."),
+    onError: fail(tx("That didn't go through. Try again.")),
   });
   const skipThis = useMutation({
     mutationFn: () => skipCard(room.roomId, game),
     onSuccess: (s) => {
       put(s);
       join(s);
-      toast.message("New card dealt.");
+      toast.message(tx("New card dealt."));
     },
-    onError: fail("That card's already in play."),
+    onError: fail(tx("That card's already in play.")),
   });
   const skip = useMutation({
     mutationFn: () => closeStage(room.roomId, game),
     onSuccess: put,
-    onError: fail("Couldn't move on just now."),
+    onError: fail(tx("Couldn't move on just now.")),
   });
 
   const info = SQUAD_GAMES[game];
@@ -300,7 +302,7 @@ export function SquadGame({ game }: { game: SquadGameId }) {
     }) };
     const others = readingPids.filter((pid) => pid !== me);
     if (others.length && (p.mode === "deciding" || p.mode === "waiting")) {
-      p.hint = `${listNames(others.map(nameOf))} ${others.length > 1 ? "are" : "is"} reading the rules.`;
+      p.hint = tx("{{listNames}} are reading the rules.", { count: others.length, listNames: listNames(others.map(nameOf)) });
     }
     return p;
     // nameOf and readingPids follow members.data and readers.
@@ -389,7 +391,7 @@ export function SquadGame({ game }: { game: SquadGameId }) {
             return next;
           });
         } else if (e.kind === "squad_poke" && Array.isArray(e.payload.to) && e.payload.to.includes(room.senderId)) {
-          toast(`👀 ${String(e.payload.name || "Your squad")} is waiting on you`);
+          toast(tx("👀 {{String}} is waiting on you", { String: String(e.payload.name || tx("Your squad")) }));
           navigator.vibrate?.(200);
         }
       }),
@@ -404,7 +406,7 @@ export function SquadGame({ game }: { game: SquadGameId }) {
   if (state.isLoading || members.isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Loading" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label={tx("Loading")} />
       </div>
     );
   }
@@ -420,18 +422,17 @@ export function SquadGame({ game }: { game: SquadGameId }) {
       <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-3 sm:gap-5">
         <header className="shrink-0 space-y-0.5 text-center sm:space-y-1">
           <p className="dr-eyebrow text-primary/85">
-            {round && !setup ? `Round ${round.number} · ${info.mood}` : info.mood}
+            {round && !setup ? tx("Round {{number}} · {{mood}}", { number: round.number, mood: tx(info.mood) }) : tx(info.mood)}
           </p>
-          {plan.mode !== "hero" && <h2 className="font-serif text-2xl text-cream sm:text-3xl">{info.label}</h2>}
+          {plan.mode !== "hero" && <h2 className="font-serif font-medium text-2xl text-cream sm:text-3xl">{tx(info.label)}</h2>}
           {energy && round && !setup && plan.mode !== "hero" && (
             <button
               type="button"
               onClick={() => setEnergy(energy === "spicy" ? "mild" : "spicy")}
-              title="Changes the next card"
+              title={tx("Changes the next card")}
               className="focus-ring mx-auto mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] px-2.5 py-0.5 text-[11px] text-muted-foreground hover:text-cream"
             >
-              Next card: <span className="font-semibold text-cream">{energy === "spicy" ? "🌶️ Spicy" : "Mild"}</span>
-              <span aria-hidden>⇄</span>
+              {txRich("Next card: <s>{{value}}</s><s2>⇄</s2>", { s: (c) => <span className="font-semibold text-cream">{c}</span>, value: energy === "spicy" ? tx("🌶️ Spicy") : tx("Mild"), s2: (c) => <span aria-hidden>{c}</span> })}
             </button>
           )}
         </header>
@@ -480,7 +481,7 @@ export function SquadGame({ game }: { game: SquadGameId }) {
                     }}
                     className="btn-primary focus-ring w-full rounded-full py-3.5 font-semibold"
                   >
-                    Next round
+                    {tx("Next round")}
                   </button>
                 </>
               ) : (
@@ -490,7 +491,7 @@ export function SquadGame({ game }: { game: SquadGameId }) {
                     onClick={skipReveal}
                     className="focus-ring rounded-full px-3 py-1 text-sm text-muted-foreground hover:text-cream"
                   >
-                    {round.game === "who_said_it" ? "Show them all ›" : "Skip ›"}
+                    {round.game === "who_said_it" ? tx("Show them all ›") : tx("Skip ›")}
                   </button>
                 </div>
               )
@@ -522,14 +523,14 @@ export function SquadGame({ game }: { game: SquadGameId }) {
                     type="button"
                     disabled={!submit.ready || move.isPending}
                     onClick={() => move.mutate(submit.value)}
-                    className="btn-primary focus-ring w-full rounded-full py-3.5 font-semibold disabled:opacity-40"
+                    className="btn-primary focus-ring w-full rounded-full py-3.5 font-semibold"
                   >
-                    {submit.label}
+                    {tx(submit.label)}
                   </button>
                 )}
                 {table && (plan.vote || plan.guess) && plan.hint && (
                   <p className="mt-2 text-center text-sm text-muted-foreground">
-                    {plan.hint.replace("Tap a face", "Tap a seat")}
+                    {tx(plan.hint)?.replace(tx("Tap a face"), tx("Tap a seat"))}
                   </p>
                 )}
                 {canSkip(round, me) && (
@@ -540,7 +541,7 @@ export function SquadGame({ game }: { game: SquadGameId }) {
                       onClick={() => skipThis.mutate()}
                       className="focus-ring rounded-full px-3 py-1 text-sm text-muted-foreground underline-offset-2 hover:text-cream hover:underline disabled:opacity-40"
                     >
-                      Skip this card
+                      {tx("Skip this card")}
                     </button>
                   </div>
                 )}
@@ -658,30 +659,31 @@ function GameLayout({
  *  the stage's own ? just above it (a second ? here would sit right under
  *  it, and a sheet opened from inside the stage gets clipped by it). */
 function FirstTimeCard({ card, onGotIt }: { card: RoleCard; onGotIt: () => void }) {
+  useLang();
   return (
     <div className="absolute inset-0 z-20 flex overflow-y-auto bg-background/80 p-2 backdrop-blur-sm animate-fade-in sm:p-6">
       <div
         role="dialog"
-        aria-label={card.title}
+        aria-label={tx(card.title)}
         className="relative m-auto w-full max-w-sm rounded-3xl border border-primary/25 bg-card px-4 pb-3 pt-4 shadow-2xl sm:px-5 sm:pb-4 sm:pt-5"
       >
-        <p className="dr-eyebrow text-primary/85">Your first round</p>
-        <h3 className="mt-0.5 font-serif text-xl text-cream sm:mt-1 sm:text-2xl">{card.title}</h3>
+        <p className="dr-eyebrow text-primary/85">{tx("Your first round")}</p>
+        <h3 className="mt-0.5 font-serif font-medium text-xl text-cream sm:mt-1 sm:text-2xl">{tx(card.title)}</h3>
         <ol className="mt-2 space-y-1.5 sm:mt-3 sm:space-y-2">
           {card.steps.map((st) => (
             <li key={st.text} className="flex items-start gap-3 text-sm leading-snug text-cream/85 sm:text-[15px]">
               <span className="w-6 shrink-0 text-center text-lg leading-none" aria-hidden>
                 {st.glyph}
               </span>
-              <span>{st.text}</span>
+              <span>{tx(st.text)}</span>
             </li>
           ))}
         </ol>
         <p className="mt-2.5 rounded-xl bg-primary/[0.1] px-3 py-1.5 sm:mt-3 sm:py-2 text-center text-sm font-semibold text-cream">{card.score}</p>
         <button type="button" onClick={onGotIt} className="btn-primary focus-ring mt-2.5 w-full rounded-full py-2.5 font-semibold sm:mt-3 sm:py-3">
-          Got it
+          {tx("Got it")}
         </button>
-        <p className="mt-1.5 text-center text-xs text-muted-foreground sm:mt-2">All the rules are under ? at the top.</p>
+        <p className="mt-1.5 text-center text-xs text-muted-foreground sm:mt-2">{tx("All the rules are under ? at the top.")}</p>
       </div>
     </div>
   );
@@ -723,6 +725,7 @@ function Dealer({
   onDealt: (s: RoundState) => void;
   onBusy: () => void;
 }) {
+  useLang();
   const room = useRoomSession();
   const [count, setCount] = useState<number | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -767,8 +770,8 @@ function Dealer({
       else if (code === "not_enough_players") {
         // The squad really is short — the server counts its own members,
         // so this is the answer rather than a guess from presence.
-        toast.message(squadErrorText(e, `${info.label} needs ${info.min} players.`));
-      } else toast.error(squadErrorText(e, "The round didn't start. Try again."));
+        toast.message(squadErrorText(e, tx("{{label}} needs {{min}} players.", { label: tx(info.label), min: info.min })));
+      } else toast.error(squadErrorText(e, tx("The round didn't start. Try again.")));
     },
   });
 
@@ -800,7 +803,7 @@ function Dealer({
   if (!energy) {
     return (
       <div className="space-y-4 text-center">
-        <p className="font-serif text-2xl text-cream">Tonight's energy?</p>
+        <p className="font-serif font-medium text-2xl text-cream">{tx("Tonight's energy?")}</p>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -808,8 +811,8 @@ function Dealer({
             className="focus-ring rounded-2xl border border-white/[0.1] bg-card/30 px-3 py-5 text-cream hover:border-primary/40"
           >
             <span className="block text-2xl" aria-hidden>😇</span>
-            <span className="mt-1 block font-semibold">Mild</span>
-            <span className="block text-xs text-muted-foreground">Everyone's comfortable</span>
+            <span className="mt-1 block font-semibold">{tx("Mild")}</span>
+            <span className="block text-xs text-muted-foreground">{tx("Everyone's comfortable")}</span>
           </button>
           <button
             type="button"
@@ -817,11 +820,11 @@ function Dealer({
             className="focus-ring rounded-2xl border border-white/[0.1] bg-card/30 px-3 py-5 text-cream hover:border-primary/40"
           >
             <span className="block text-2xl" aria-hidden>🌶️</span>
-            <span className="mt-1 block font-semibold">Spicy</span>
-            <span className="block text-xs text-muted-foreground">No mercy tonight</span>
+            <span className="mt-1 block font-semibold">{tx("Spicy")}</span>
+            <span className="block text-xs text-muted-foreground">{tx("No mercy tonight")}</span>
           </button>
         </div>
-        <p className="text-xs text-muted-foreground">We'll remember it for tonight. Switch any time on the card.</p>
+        <p className="text-xs text-muted-foreground">{tx("We'll remember it for tonight. Switch any time on the card.")}</p>
       </div>
     );
   }
@@ -832,14 +835,14 @@ function Dealer({
       onClick={() => setChoosing(true)}
       className="focus-ring rounded text-sm text-muted-foreground underline-offset-2 hover:text-cream hover:underline"
     >
-      Players · {players.length}
+      {tx("Players · {{players}}", { players: players.length })}
     </button>
   );
 
   if (choosing) {
     return (
       <div className="space-y-3">
-        <p className="text-center text-sm text-muted-foreground">Who's playing this round?</p>
+        <p className="text-center text-sm text-muted-foreground">{tx("Who's playing this round?")}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {onCall.map((pid) => {
             const on = !sitOut.has(pid);
@@ -870,7 +873,7 @@ function Dealer({
           onClick={() => setChoosing(false)}
           className="btn-primary focus-ring w-full rounded-full py-3 font-semibold"
         >
-          Deal
+          {tx("Deal")}
         </button>
       </div>
     );
@@ -880,9 +883,9 @@ function Dealer({
     return (
       <div className="space-y-2 text-center">
         <p className="text-sm text-cream">
-          {info.label} needs {info.min} players. {players.length === 1 ? "1 is" : `${players.length} are`} here.
+          {tx("{{label}} needs {{min}} players. {{count}} are here.", { count: players.length, label: tx(info.label), min: info.min })}
         </p>
-        <p className="text-xs text-muted-foreground">Invite someone from the squad sheet, or pick another game.</p>
+        <p className="text-xs text-muted-foreground">{tx("Invite someone from the squad sheet, or pick another game.")}</p>
         {sitOut.size > 0 && playersLink}
       </div>
     );
@@ -891,13 +894,13 @@ function Dealer({
   return (
     <div className="space-y-2 text-center" aria-live="polite">
       {count !== null ? (
-        <p className="font-serif text-7xl text-primary" aria-label={`Dealing in ${count}`}>
+        <p className="font-serif font-medium text-7xl text-primary" aria-label={tx("Dealing in {{countValue}}", { countValue: count })}>
           {count}
         </p>
       ) : (
-        <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" aria-label="Dealing" />
+        <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" aria-label={tx("Dealing")} />
       )}
-      <p className="text-sm text-muted-foreground">{info.how}</p>
+      <p className="text-sm text-muted-foreground">{tx(info.how)}</p>
       {playersLink}
     </div>
   );
@@ -913,7 +916,7 @@ function Prompt({ text }: { text?: string }) {
   return (
     <p
       key={text}
-      className="animate-float-up rounded-3xl border border-primary/25 bg-primary/[0.08] px-5 py-6 text-center font-serif text-2xl leading-snug text-cream"
+      className="animate-float-up rounded-3xl border border-primary/25 bg-primary/[0.08] px-5 py-6 text-center font-serif font-medium text-2xl leading-snug text-cream"
     >
       {text}
     </p>
@@ -929,7 +932,7 @@ function Face({ photo, name }: { photo: string | null; name: string }) {
         alt=""
         className="h-full w-full object-cover"
         fallback={
-          <span className="font-serif text-lg font-semibold text-cream/80">
+          <span className="font-serif font-medium text-lg text-cream/80">
             <FaceMark name={name} />
           </span>
         }
@@ -979,6 +982,7 @@ function Ballot({
   disabled?: boolean;
   onPick: (pid: string) => void;
 }) {
+  useLang();
   return (
     <div className="stagger-children space-y-2">
       {players.map((pid) => {
@@ -991,7 +995,7 @@ function Ballot({
             disabled={disabled}
             onClick={() => onPick(pid)}
             className={cn(
-              "focus-ring flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors disabled:opacity-60",
+              "focus-ring flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-start transition-colors disabled:opacity-60",
               on
                 ? "border-primary/60 bg-primary/20"
                 : "border-white/[0.08] bg-card/30 hover:border-primary/30",
@@ -1002,8 +1006,8 @@ function Ballot({
               <PersonLabel name={nameOf(pid)} isMe={pid === me} />
             </span>
             {on && sent === pid && (
-              <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-primary/80">
-                In
+              <span className="shrink-0 text-[13px] font-semibold text-primary/80">
+                {tx("In")}
               </span>
             )}
             {on && <Check className="h-5 w-5 shrink-0 text-primary" aria-hidden />}
@@ -1027,6 +1031,7 @@ function AnswerBox({
   sent: string | null;
   placeholder: string;
 }) {
+  useLang();
   return (
     <div className="space-y-2">
       <textarea
@@ -1036,11 +1041,11 @@ function AnswerBox({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="auth-input focus-ring w-full resize-none"
-        aria-label="Your answer"
+        aria-label={tx("Your answer")}
       />
       {sent && (
         <p className="text-center text-xs text-muted-foreground">
-          Sent. You can change it until everyone's in.
+          {tx("Sent. You can change it until everyone's in.")}
         </p>
       )}
     </div>
@@ -1085,6 +1090,7 @@ function Play({
   onReady: () => void;
   guessing: Guessing;
 }) {
+  useLang();
   const turn = myTurn(round, me);
   const playing = Boolean(mine?.playing);
   const text = round.prompt?.text;
@@ -1106,19 +1112,19 @@ function Play({
             )}
           >
             <p className="dr-eyebrow text-muted-foreground">
-              {round.prompt?.category}
-              {mine?.card?.imposter ? "" : " · your word"}
+              {tx(round.prompt?.category)}
+              {mine?.card?.imposter ? "" : tx(" · your word")}
             </p>
             {mine?.card?.imposter ? (
               <>
-                <p className={cn("mt-1 font-serif text-cream", voting ? "text-2xl" : "text-4xl sm:text-5xl")}>
-                  You're the imposter 🤫
+                <p className={cn("mt-1 font-serif font-medium text-cream", voting ? "text-2xl" : "text-4xl sm:text-5xl")}>
+                  {tx("You're the imposter 🤫")}
                 </p>
-                {!voting && <p className="mt-2 text-sm text-muted-foreground">Listen, then blend in.</p>}
+                {!voting && <p className="mt-2 text-sm text-muted-foreground">{tx("Listen, then blend in.")}</p>}
               </>
             ) : (
-              <p className={cn("mt-1 font-serif text-cream", voting ? "text-3xl" : "text-5xl sm:text-6xl")}>
-                {mine?.card?.word}
+              <p className={cn("mt-1 font-serif font-medium text-cream", voting ? "text-3xl" : "text-5xl sm:text-6xl")}>
+                {tx(mine?.card?.word)}
               </p>
             )}
           </div>
@@ -1126,7 +1132,7 @@ function Play({
         {order.length > 0 && !voting && (
           <p className="text-center text-sm text-muted-foreground">
             {/* With three the server sends the order twice: two clues each. */}
-            {order.length > round.players.length ? "Two clues each, round twice: " : "One word each: "}
+            {order.length > round.players.length ? tx("Two clues each, round twice: ") : tx("One word each: ")}
             <span className="text-cream">
               {order.slice(0, round.players.length).map((p, i) => (
                 <span key={`${p}-${i}`}>
@@ -1139,7 +1145,7 @@ function Play({
         )}
         {turn && !voting && (
           <button type="button" onClick={onReady} className="btn-primary focus-ring w-full rounded-full py-3 font-semibold">
-            Ready to vote
+            {tx("Ready to vote")}
           </button>
         )}
         {voting && (
@@ -1183,7 +1189,7 @@ function Play({
         value={answerText}
         onChange={onAnswerText}
         sent={typeof mine?.my_move === "string" ? mine.my_move : null}
-        placeholder={round.game === "spill_tea" ? "Fill the blank…" : "Finish the line…"}
+        placeholder={round.game === "spill_tea" ? tx("Fill the blank…") : tx("Finish the line…")}
       />
     ) : null;
   }
@@ -1194,7 +1200,7 @@ function Play({
     return (
       <div className="space-y-4">
         <p className="text-center text-sm text-muted-foreground">
-          {turn ? "Pick your favourite. Nobody knows who wrote what." : `${nameOf(round.lead_id ?? "")} is picking…`}
+          {turn ? tx("Pick your favourite. Nobody knows who wrote what.") : tx("{{nameOf}} is picking…", { nameOf: nameOf(round.lead_id ?? "") })}
         </p>
         <div className="stagger-children space-y-2">
           {answers.map((a) => (
@@ -1205,7 +1211,7 @@ function Play({
               aria-pressed={chosen === a.key}
               onClick={() => onPickOne(a.key)}
               className={cn(
-                "focus-ring w-full rounded-2xl border px-4 py-3.5 text-left text-[15px] text-cream transition-colors disabled:cursor-default",
+                "focus-ring w-full rounded-2xl border px-4 py-3.5 text-start text-[15px] text-cream transition-colors disabled:cursor-default",
                 chosen === a.key ? "border-primary/60 bg-primary/20" : "border-white/[0.08] bg-card/30",
                 turn && "hover:border-primary/30",
               )}
@@ -1267,6 +1273,7 @@ function Guesses({
   guessing: Guessing;
   onMove: (value: unknown) => void;
 }) {
+  useLang();
   const { answers, draft, at, onPick, onJump } = guessing;
   const suspects = round.players.filter((p) => p !== me);
   const current = answers[at];
@@ -1274,20 +1281,20 @@ function Guesses({
   if (!turn) {
     return (
       <div className="space-y-3">
-        <Prompt text={round.prompt?.text} />
-        <p className="text-center text-sm text-muted-foreground">The squad is guessing who wrote what.</p>
+        <Prompt text={tx(round.prompt?.text)} />
+        <p className="text-center text-sm text-muted-foreground">{tx("The squad is guessing who wrote what.")}</p>
       </div>
     );
   }
 
   const dots = (
-    <div className="flex justify-center gap-1.5" aria-label="Answers">
+    <div className="flex justify-center gap-1.5" aria-label={tx("Answers")}>
       {answers.map((a, i) => (
         <button
           key={a.key}
           type="button"
           onClick={() => onJump(i)}
-          aria-label={`Answer ${i + 1}${draft[a.key] ? `, you said ${nameOf(draft[a.key])}` : ""}`}
+          aria-label={draft[a.key] ? tx("Answer {{iValue}}, you said {{nameOf}}", { iValue: i + 1, nameOf: nameOf(draft[a.key]) }) : tx("Answer {{iValue}}", { iValue: i + 1 })}
           className={cn(
             "focus-ring h-2.5 rounded-full transition-all",
             i === at ? "w-6 bg-fill" : draft[a.key] ? "w-2.5 bg-primary/60" : "w-2.5 bg-white/20",
@@ -1301,9 +1308,9 @@ function Guesses({
     return (
       <div className="space-y-3 text-center sm:space-y-4">
         <p className="dr-eyebrow text-muted-foreground">
-          Who wrote this? · {at + 1} of {answers.length}
+          {tx("Who wrote this? · {{at}} of {{answers}}", { at: at + 1, answers: answers.length })}
         </p>
-        <p key={current.key} className="animate-fade-in font-serif text-2xl leading-snug text-cream sm:text-3xl">
+        <p key={current.key} className="animate-fade-in font-serif font-medium text-2xl leading-snug text-cream sm:text-3xl">
           “{current.text}”
         </p>
         <Ballot
@@ -1323,13 +1330,13 @@ function Guesses({
   // All guessed: check them, change any, lock in.
   return (
     <div className="space-y-3">
-      <p className="text-center text-sm text-muted-foreground">Your guesses. Tap one to change it.</p>
+      <p className="text-center text-sm text-muted-foreground">{tx("Your guesses. Tap one to change it.")}</p>
       {answers.map((a, i) => (
         <button
           key={a.key}
           type="button"
           onClick={() => onJump(i)}
-          className="focus-ring flex w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-card/30 px-3.5 py-2.5 text-left hover:border-primary/30"
+          className="focus-ring flex w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-card/30 px-3.5 py-2.5 text-start hover:border-primary/30"
         >
           <span className="min-w-0 flex-1 truncate text-[15px] text-cream">“{a.text}”</span>
           <span className="shrink-0 text-sm font-semibold text-primary">{draft[a.key] ? nameOf(draft[a.key]) : "?"}</span>
@@ -1339,9 +1346,9 @@ function Guesses({
         type="button"
         disabled={busy || answers.some((a) => !draft[a.key])}
         onClick={() => onMove(draft)}
-        className="btn-primary focus-ring w-full rounded-full py-3 font-semibold disabled:opacity-40"
+        className="btn-primary focus-ring w-full rounded-full py-3 font-semibold"
       >
-        Lock in my guesses
+        {tx("Lock in my guesses")}
       </button>
     </div>
   );
@@ -1360,6 +1367,7 @@ function HeadsUp({
   nameOf: Names;
   onMove: (value: unknown) => void;
 }) {
+  useLang();
   const room = useRoomSession();
   const qc = useQueryClient();
   const [now, setNow] = useState(() => Date.now());
@@ -1375,7 +1383,7 @@ function HeadsUp({
   }, [left, qc, room.roomId]);
 
   const guesser = round.lead_id;
-  const progress = round.heads_up ? `${Math.min(round.heads_up.index + 1, round.heads_up.total)} of ${round.heads_up.total}` : "";
+  const progress = round.heads_up ? tx("{{min}} of {{total}}", { min: Math.min(round.heads_up.index + 1, round.heads_up.total), total: round.heads_up.total }) : "";
   const card = mine?.card;
   const clock = (
     <span
@@ -1394,7 +1402,7 @@ function HeadsUp({
       <div className="space-y-2 text-center">
         <div className="flex items-center justify-center gap-2">
           {clock}
-          <span className="dr-eyebrow text-muted-foreground">word {progress}</span>
+          <span className="dr-eyebrow text-muted-foreground">{tx("Word {{progress}}", { progress })}</span>
         </div>
       </div>
     );
@@ -1403,7 +1411,7 @@ function HeadsUp({
     return (
       <div className="space-y-2 text-center">
         {clock}
-        <p className="text-sm text-muted-foreground">{nameOf(guesser ?? "")} is guessing.</p>
+        <p className="text-sm text-muted-foreground">{tx("{{nameOf}} is guessing.", { nameOf: nameOf(guesser ?? "") })}</p>
       </div>
     );
   }
@@ -1411,10 +1419,10 @@ function HeadsUp({
     <div className="space-y-3 text-center">
       <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
         {clock}
-        <span>Describe it · don't say it</span>
+        <span>{tx("Describe it · don't say it")}</span>
       </div>
-      <p key={card.word} className="animate-in font-serif text-4xl leading-tight text-cream fade-in duration-300 sm:text-5xl">
-        {card.word}
+      <p key={card.word} className="animate-in font-serif font-medium text-4xl leading-tight text-cream fade-in duration-300 sm:text-5xl">
+        {tx(card.word)}
       </p>
       <div className="grid grid-cols-2 gap-3">
         <button
@@ -1422,14 +1430,14 @@ function HeadsUp({
           onClick={() => onMove({ result: "pass", index: card.index })}
           className="focus-ring h-16 rounded-2xl border border-white/[0.14] text-lg font-semibold text-cream hover:bg-white/[0.06] sm:h-20"
         >
-          Pass
+          {tx("Pass")}
         </button>
         <button
           type="button"
           onClick={() => onMove({ result: "got", index: card.index })}
           className="btn-primary focus-ring h-16 rounded-2xl text-lg font-semibold sm:h-20"
         >
-          Got it
+          {tx("Got it")}
         </button>
       </div>
     </div>
@@ -1454,6 +1462,7 @@ function WaitPanel({
   onReveal: () => void;
   onPoke: (pids: string[]) => void;
 }) {
+  useLang();
   const total = softClockFor(round);
   const [left, setLeft] = useState(total);
   const [poked, setPoked] = useState<string | null>(null);
@@ -1484,7 +1493,7 @@ function WaitPanel({
     <div className="space-y-3">
       <div className="flex items-center justify-center gap-3">
         <p className="text-sm text-cream">
-          <span className="font-semibold">{judging ? "👑 You're judging" : "✓ You're in"}</span>
+          <span className="font-semibold">{judging ? tx("👑 You're judging") : tx("✓ You're in")}</span>
           {" · "}
           <span className="text-muted-foreground">{waitingLine(round)}</span>
         </p>
@@ -1493,7 +1502,7 @@ function WaitPanel({
             "inline-flex h-8 min-w-8 items-center justify-center rounded-full border px-2 text-sm font-semibold tabular-nums",
             out ? "border-primary/60 text-primary" : "border-white/15 text-cream/80",
           )}
-          aria-label={out ? "Time's up" : `${left} seconds`}
+          aria-label={out ? tx("Time's up") : tx("{{left}} seconds", { left })}
         >
           {out ? <Timer className="h-4 w-4" aria-hidden /> : left}
         </span>
@@ -1505,7 +1514,7 @@ function WaitPanel({
             disabled={Boolean(poked)}
             onClick={() => {
               onPoke(target.pids);
-              setPoked(`${listNames(target.pids.map(nameOf))} got a nudge`);
+              setPoked(tx("{{listNames}} got a nudge", { listNames: listNames(target.pids.map(nameOf)) }));
             }}
             className="focus-ring rounded-full border border-white/[0.12] px-3.5 py-2.5 text-sm font-semibold text-cream hover:bg-white/[0.06] disabled:opacity-60"
           >
@@ -1522,7 +1531,7 @@ function WaitPanel({
               out ? "btn-primary animate-pulse" : "border border-white/[0.12] text-cream/80 hover:bg-white/[0.06]",
             )}
           >
-            {round.stage === "answer" ? "Show answers" : "Reveal now"}
+            {round.stage === "answer" ? tx("Show answers") : tx("Reveal now")}
           </button>
         )}
       </div>
@@ -1570,15 +1579,16 @@ function Reveal({
   beat: Beat | null;
   done: boolean;
 }) {
+  useLang();
   const r = (round.public.results ?? {}) as Record<string, unknown>;
-  const you = (pid: string) => (pid === me ? "You" : nameOf(pid));
+  const you = (pid: string) => (pid === me ? tx("You") : nameOf(pid));
   /** Mid-sentence: "spotted by you". */
   const youLower = (pid: string) => (pid === me ? "you" : nameOf(pid));
   // In the spotlight the caption rides on the face; the panel only says it
   // when no face is forward (the drumroll, a tie, nobody voted).
   const caption = beat?.caption && beat.mode !== "spotlight" ? (
-    <p key={beat.caption} className="animate-in text-center font-serif text-3xl text-primary fade-in zoom-in-95 duration-500 sm:text-4xl">
-      {beat.caption}
+    <p key={beat.caption} className="animate-in text-center font-serif font-medium text-3xl text-primary fade-in zoom-in-95 duration-500 sm:text-4xl">
+      {tx(beat.caption)}
     </p>
   ) : null;
 
@@ -1587,7 +1597,7 @@ function Reveal({
     const rows = tallyRows((r.tally ?? {}) as Record<string, number>, nameOf);
     return (
       <div className="space-y-3 sm:space-y-4">
-        <Prompt text={round.prompt?.text} />
+        <Prompt text={tx(round.prompt?.text)} />
         {caption}
         {done && rows.length > 0 && (
           <div className="stagger-children space-y-2">
@@ -1611,7 +1621,7 @@ function Reveal({
                       won ? "text-primary" : "text-muted-foreground",
                     )}
                   >
-                    {row.votes} {row.votes === 1 ? "vote" : "votes"}
+                    {row.votes} {row.votes === 1 ? tx("vote") : tx("votes")}
                   </span>
                 </div>
               );
@@ -1619,7 +1629,7 @@ function Reveal({
           </div>
         )}
         {done && top.length ? (
-          <p className="text-center text-sm text-muted-foreground">Everyone who agreed scores a point.</p>
+          <p className="text-center text-sm text-muted-foreground">{tx("Everyone who agreed scores a point.")}</p>
         ) : null}
       </div>
     );
@@ -1633,21 +1643,20 @@ function Reveal({
         {/* Who it was, in the panel's own words: the face carrying it is
             on the call, which is not always on screen. */}
         {done && imp && (
-          <div className="mx-auto flex max-w-xs items-center gap-3 rounded-2xl border border-primary/50 bg-primary/15 px-3 py-2.5 text-left">
+          <div className="mx-auto flex max-w-xs items-center gap-3 rounded-2xl border border-primary/50 bg-primary/15 px-3 py-2.5 text-start">
             <Face photo={photoOf(imp)} name={trueNameOf(imp)} />
             <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-cream">
-              <PersonLabel name={nameOf(imp)} isMe={imp === me} /> was the imposter
+              <PersonLabel name={nameOf(imp)} isMe={imp === me} /> {" "}{tx("was the imposter")}
             </span>
           </div>
         )}
         {done && (
           <p className="animate-in text-sm text-muted-foreground fade-in duration-700">
-            The word was <span className="font-serif text-lg text-cream">{String(r.word ?? "")}</span>.{" "}
-            {r.caught
-              ? "Everyone else scores a point."
+            {txRich("The word was <s>{{String}}</s>. {{value}}", { s: (c) => <span className="font-serif font-medium text-lg text-cream">{c}</span>, String: String(r.word ?? ""), value: r.caught
+              ? tx("Everyone else scores a point.")
               : r.imposter === me
-                ? "2 points to you."
-                : `2 points to ${nameOf(String(r.imposter ?? ""))}.`}
+                ? tx("2 points to you.")
+                : tx("2 points to {{nameOf}}.", { nameOf: nameOf(String(r.imposter ?? "")) }) })}
           </p>
         )}
       </div>
@@ -1683,10 +1692,10 @@ function Reveal({
     const pick = answers.find((a) => a.key === picked);
     return (
       <div className="space-y-3 sm:space-y-4">
-        <Prompt text={round.prompt?.text} />
+        <Prompt text={tx(round.prompt?.text)} />
         {caption}
         {pick && (
-          <p className="text-center font-serif text-xl text-cream">“{pick.text}”</p>
+          <p className="text-center font-serif font-medium text-xl text-cream">“{pick.text}”</p>
         )}
         {done && (
           <ul className="space-y-2">
@@ -1708,8 +1717,8 @@ function Reveal({
   const per = (r.answers ?? {}) as Record<string, { author: string; right: string[]; fooled: string[] }>;
   const line = (row: { right: string[]; fooled: string[] }) =>
     [
-      row.right.length ? `spotted by ${listNames(row.right.map(youLower))}` : "",
-      row.fooled.length ? `fooled ${listNames(row.fooled.map(youLower))}` : "",
+      row.right.length ? tx("spotted by {{listNames}}", { listNames: listNames(row.right.map(youLower)) }) : "",
+      row.fooled.length ? tx("fooled {{listNames}}", { listNames: listNames(row.fooled.map(youLower)) }) : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -1719,17 +1728,17 @@ function Reveal({
     return (
       <div key={now.key} className="animate-in space-y-3 text-center fade-in duration-500">
         <p className="dr-eyebrow text-muted-foreground">
-          {i + 1} of {answers.length}
+          {tx("{{iValue}} of {{answers}}", { iValue: i + 1, answers: answers.length })}
         </p>
-        <p className="font-serif text-2xl leading-snug text-cream sm:text-3xl">“{now.text}”</p>
+        <p className="font-serif font-medium text-2xl leading-snug text-cream sm:text-3xl">“{tx(now.text)}”</p>
         {caption}
-        <p className="text-sm text-muted-foreground">{line(per[now.key]) || "Nobody guessed it."}</p>
+        <p className="text-sm text-muted-foreground">{line(per[now.key]) || tx("Nobody guessed it.")}</p>
       </div>
     );
   }
   return (
     <div className="space-y-3 sm:space-y-4">
-      <Prompt text={round.prompt?.text} />
+      <Prompt text={tx(round.prompt?.text)} />
       <ul className="space-y-2">
         {answers.map((a) => {
           const row = per[a.key];

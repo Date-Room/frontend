@@ -1,3 +1,4 @@
+import { tx } from "@/i18n/tx";
 import { lazy, Suspense, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
@@ -45,6 +46,7 @@ const SquadNew = lazy(() => import("./pages/SquadNew"));
 const SquadRoom = lazy(() => import("./pages/SquadRoom"));
 const GuestLink = lazy(() => import("./pages/GuestLink"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminWorld = lazy(() => import("./pages/admin/AdminWorld"));
 const AdminGrowth = lazy(() => import("./pages/admin/AdminGrowth"));
 const AdminFeatures = lazy(() => import("./pages/admin/AdminFeatures"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
@@ -67,7 +69,7 @@ const queryClient = new QueryClient();
 // A payment that confirms after its panel closed: say so, and refresh
 // whatever it bought (plan, passes, room time, squad nights).
 setOnLateConfirm((label) => {
-  toast.success(`M-Pesa payment confirmed. Your ${label} has been added.`);
+  toast.success(tx("M-Pesa payment confirmed. Your {{label}} has been added.", { label }));
   void queryClient.invalidateQueries();
 });
 
@@ -78,7 +80,7 @@ function RouteLoading() {
   return (
     <PageShell className="flex items-center justify-center">
       <div className="relative z-10 animate-fade-in">
-        <div className="mx-auto h-2 w-2 rounded-full bg-rosegold animate-pulse-glow" />
+        <div className="mx-auto h-2 w-2 rounded-full bg-primary animate-pulse-glow" />
       </div>
     </PageShell>
   );
@@ -108,7 +110,7 @@ const App = () => {
           <Routes>
             {/* Public / Marketing */}
             <Route path="/" element={<AuthGuard requireAuth={false}><Landing /></AuthGuard>} />
-            <Route path="/auth" element={<AuthGuard requireAuth={false}><Auth /></AuthGuard>} />
+            <Route path="/auth" element={<AuthGuard requireAuth={false} leavesItself><Auth /></AuthGuard>} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
@@ -163,6 +165,7 @@ const App = () => {
               }
             >
               <Route index element={<AdminDashboard />} />
+              <Route path="world" element={<AdminWorld />} />
               <Route path="growth" element={<AdminGrowth />} />
               <Route path="features" element={<AdminFeatures />} />
               <Route path="users" element={<AdminUsers />} />

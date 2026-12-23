@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -26,6 +27,7 @@ export function openChat(): void {
  * its scroll position between openings.
  */
 export function ChatDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useLang();
   // This portals to <body>, outside the room shell that carries the accent —
   // so `var(--room-accent)` resolved to nothing and the sent bubbles rendered
   // with no background under dark-on-amber text, i.e. invisible.
@@ -93,21 +95,21 @@ export function ChatDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       />
       <aside
         role="dialog"
-        aria-label="Chat"
+        aria-label={tx("Chat")}
         aria-modal="false"
         style={accent}
         className={cn(
-          "fixed inset-y-0 right-0 z-[91] flex w-[min(28rem,94vw)] flex-col border-l border-white/10 bg-card/95 shadow-[0_0_60px_rgba(0,0,0,0.55)] backdrop-blur-xl",
+          "fixed inset-y-0 end-0 z-[91] flex w-[min(28rem,94vw)] flex-col border-s border-white/10 bg-card/95 shadow-[0_0_60px_rgba(0,0,0,0.55)] backdrop-blur-xl",
           "transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
           open ? "translate-x-0" : "translate-x-full",
         )}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3">
-          <span className="dr-eyebrow text-muted-foreground">Chat</span>
+          <span className="dr-eyebrow text-muted-foreground">{tx("Chat")}</span>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close chat"
+            aria-label={tx("Close chat")}
             className="focus-ring flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-white/5 hover:text-cream"
           >
             <X className="h-4 w-4" />

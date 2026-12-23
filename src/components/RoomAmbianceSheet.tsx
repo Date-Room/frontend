@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import {
@@ -23,6 +24,7 @@ export function RoomAmbianceSheet({
   current: LobbyMood;
   onPick: (id: LobbyMood) => void;
 }) {
+  useLang();
   const [previewId, setPreviewId] = useState<LobbyMood>(current);
 
   const preview = useMemo(
@@ -46,12 +48,12 @@ export function RoomAmbianceSheet({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-h-[min(92dvh,820px)] overflow-hidden border-white/10 bg-[#100e14]/95 p-0 text-ondark sm:max-w-[min(720px,94vw)]">
+      <DialogContent className="max-h-[min(92dvh,820px)] overflow-hidden border-white/10 bg-background/95 p-0 text-ondark sm:max-w-[min(720px,94vw)]">
         <div className="border-b border-white/[0.06] px-5 pb-4 pt-5 sm:px-6">
-          <DialogHeader className="space-y-1 text-left">
-            <DialogTitle className="font-serif text-display italic">Set the mood</DialogTitle>
+          <DialogHeader className="space-y-1 text-start">
+            <DialogTitle className="font-serif text-display">{tx("Set the mood")}</DialogTitle>
             <DialogDescription className="text-body text-muted-foreground">
-              Backdrop and accent colors update instantly for everyone in the room.
+              {tx("Backdrop and accent colors update instantly for everyone in the room.")}
             </DialogDescription>
           </DialogHeader>
 
@@ -90,16 +92,16 @@ export function RoomAmbianceSheet({
               )}
               <div className="dr-mood-hero__shimmer pointer-events-none absolute inset-0" aria-hidden />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 pb-4 pt-10 sm:px-5">
-                <p className="flex items-center gap-2 font-serif text-title italic text-cream">
+                <p className="flex items-center gap-2 font-serif text-title text-cream">
                   <span aria-hidden>{preview.emoji}</span>
-                  {preview.label}
+                  {tx(preview.label)}
                 </p>
-                <p className="mt-0.5 text-label text-cream/75">{preview.hint}</p>
+                <p className="mt-0.5 text-label text-cream/75">{tx(preview.hint)}</p>
               </div>
               {previewId === current && (
-                <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/20 px-2.5 py-1 text-label font-bold uppercase tracking-[0.14em] text-primary backdrop-blur-md">
+                <span className="absolute end-3 top-3 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/20 px-2.5 py-1 text-label text-primary backdrop-blur-md">
                   <Check className="h-3 w-3" aria-hidden />
-                  Active
+                  {tx("Active")}
                 </span>
               )}
             </div>
@@ -119,7 +121,7 @@ export function RoomAmbianceSheet({
                   onMouseEnter={() => setPreviewId(m.id)}
                   onFocus={() => setPreviewId(m.id)}
                   className={cn(
-                    "dr-mood-card group relative flex flex-col overflow-hidden rounded-xl border text-left transition duration-200",
+                    "dr-mood-card group relative flex flex-col overflow-hidden rounded-xl border text-start transition duration-200",
                     isCurrent
                       ? "border-primary/55 shadow-[0_0_0_1px_hsl(var(--primary)/0.35),0_12px_32px_rgba(0,0,0,0.35)]"
                       : isPreview
@@ -150,19 +152,19 @@ export function RoomAmbianceSheet({
                       className="absolute inset-0 opacity-80"
                       style={{ background: moodSwatchGradient(m.id) }}
                     />
-                    <span className="absolute left-2 top-2 text-title drop-shadow-md" aria-hidden>
+                    <span className="absolute start-2 top-2 text-title drop-shadow-md" aria-hidden>
                       {m.emoji}
                     </span>
                     {isCurrent && (
-                      <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-fill text-primary-foreground shadow-md">
+                      <span className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-fill text-primary-foreground shadow-md">
                         <Check className="h-3.5 w-3.5" aria-hidden />
                       </span>
                     )}
                   </span>
                   <span className="px-2.5 py-2 sm:px-3 sm:py-2.5">
-                    <span className="block text-label font-semibold text-cream">{m.label}</span>
+                    <span className="block text-label font-semibold text-cream">{tx(m.label)}</span>
                     <span className="mt-0.5 line-clamp-2 text-label leading-snug text-muted-foreground">
-                      {m.hint}
+                      {tx(m.hint)}
                     </span>
                   </span>
                 </button>

@@ -34,10 +34,10 @@ export function GameLanding({
         <div className="dr-game-landing__hero" style={{ backgroundImage: `url(${hero})` }} aria-hidden />
       )}
       <div className="dr-game-landing__content relative flex flex-col items-center gap-2">
-        <p className="dr-game-landing__title font-serif text-display italic text-cream">{title}</p>
+        <p className="dr-game-landing__title lp-serif text-3xl leading-tight text-cream">{title}</p>
         <p className="max-w-xs text-body leading-relaxed text-muted-foreground">{promise}</p>
         <p
-          className="flex items-center gap-1.5 text-label uppercase tracking-[0.22em]"
+          className="flex items-center gap-1.5 text-label"
           style={{ color: "var(--room-accent)" }}
         >
           <Clock className="h-3.5 w-3.5" aria-hidden /> {minutes}
@@ -47,7 +47,7 @@ export function GameLanding({
         {beats.map((b, i) => (
           <div
             key={i}
-            className="dr-game-landing__beat flex items-start gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3.5 text-left"
+            className="dr-game-landing__beat flex items-start gap-3.5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3.5 text-start"
             style={{ animationDelay: `${120 + i * 90}ms` }}
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 text-label text-cream/80">

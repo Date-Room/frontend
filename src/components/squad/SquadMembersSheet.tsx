@@ -4,6 +4,7 @@
  * remove people (quietly, for good) and make a new link; only the owner
  * picks co-hosts. The owner leaving hands the room over (server side).
  */
+import { tx, uiLocale, useLang } from "@/i18n/tx";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -45,6 +46,7 @@ import {
 } from "@/lib/squad";
 import { cn } from "@/lib/utils";
 import { InviteGuest } from "@/components/squad/InviteGuest";
+import { ShareRoom } from "@/components/squad/ShareRoom";
 import { FaceMark } from "@/components/FaceMark";
 
 /** Pure: what the viewer may do to someone else in the list. */
@@ -70,6 +72,7 @@ export function SquadMembersSheet({
   selfUserId: string | null;
   hereIds: Set<string>;
 }) {
+  useLang();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const roomId = room?.id ?? "";
@@ -90,33 +93,33 @@ export function SquadMembersSheet({
   const where = useMutation({
     mutationFn: () => setSquadWhere(roomId, { city: (city ?? "").trim() || null, tz: browserTimeZone() }),
     onSuccess: () => {
-      toast.success("Saved. The squad sees your city and your clock.");
+      toast.success(tx("Saved. The squad sees your city and your clock."));
       setCity(null);
       refreshMembers();
       void qc.invalidateQueries({ queryKey: ["squad-plan", roomId] });
     },
-    onError: fail("That didn't save."),
+    onError: fail(tx("That didn't save.")),
   });
   const cohost = useMutation({
     mutationFn: (v: { pid: string; on: boolean }) => setSquadCohost(roomId, v.pid, v.on),
     onSuccess: setMembers,
-    onError: fail("That didn't work."),
+    onError: fail(tx("That didn't work.")),
   });
   const remove = useMutation({
     mutationFn: (pid: string) => removeSquadMember(roomId, pid),
     onSuccess: () => {
-      toast.success("Removed. They won't be told.");
+      toast.success(tx("Removed. They won't be told."));
       refreshMembers();
     },
-    onError: fail("They couldn't be removed."),
+    onError: fail(tx("They couldn't be removed.")),
   });
   const lock = useMutation({
     mutationFn: (on: boolean) => lockSquad(roomId, on),
     onSuccess: (m) => {
       setMembers(m);
-      toast.success(m.locked_until ? "Locked. No one new can join for now." : "Unlocked.");
+      toast.success(m.locked_until ? tx("Locked. No one new can join for now.") : tx("Unlocked."));
     },
-    onError: fail("That didn't work."),
+    onError: fail(tx("That didn't work.")),
   });
   // The owner's choices about the squad itself.
   const settings = useMutation({
@@ -126,14 +129,14 @@ export function SquadMembersSheet({
       toast.success(
         body.members_manage !== undefined
           ? body.members_manage
-            ? "Everyone in the squad can run it now."
-            : "Only you and co-hosts run the squad now."
+            ? tx("Everyone in the squad can run it now.")
+            : tx("Only you and co-hosts run the squad now.")
           : body.open_join
-            ? "Anyone with the link can join."
-            : "New people need your OK to join.",
+            ? tx("Anyone with the link can join.")
+            : tx("New people need your OK to join."),
       );
     },
-    onError: fail("That didn't save."),
+    onError: fail(tx("That didn't save.")),
   });
   // Approval is only worth a switch when the server asks for it (it can be
   // switched off server-side while the screens are new).
@@ -143,27 +146,27 @@ export function SquadMembersSheet({
     mutationFn: (on: boolean) => setSquadNightEmails(roomId, on),
     onSuccess: (_, on) => {
       qc.setQueryData<SquadMembers>(["squad-members", roomId], (m) => (m ? { ...m, my_night_emails: on } : m));
-      toast.success(on ? "We'll email you about nights." : "No more night emails from this squad.");
+      toast.success(on ? tx("We'll email you about nights.") : tx("No more night emails from this squad."));
     },
-    onError: fail("That didn't save."),
+    onError: fail(tx("That didn't save.")),
   });
   const newLink = useMutation({
     mutationFn: () => rotateRoomPin(roomId),
     onSuccess: (r) => {
       qc.setQueryData<Room[]>(["my-rooms"], (rooms) => rooms?.map((x) => (x.id === r.id ? r : x)));
       void navigator.clipboard?.writeText(squadInviteUrl(r.code, r.pin));
-      toast.success("New link copied. The old one doesn't work anymore.");
+      toast.success(tx("New link copied. The old one doesn't work anymore."));
     },
-    onError: fail("A new link couldn't be made."),
+    onError: fail(tx("A new link couldn't be made.")),
   });
   const leave = useMutation({
     mutationFn: () => leaveSquad(roomId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["my-rooms"] });
-      toast.success("You've left the squad.");
+      toast.success(tx("You've left the squad."));
       navigate("/home", { replace: true });
     },
-    onError: fail("You couldn't leave just now."),
+    onError: fail(tx("You couldn't leave just now.")),
   });
 
   return (
@@ -173,15 +176,25 @@ export function SquadMembersSheet({
           type="button"
           className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] px-3 py-1.5 text-sm text-cream hover:bg-white/[0.06]"
         >
-          <Users className="h-3.5 w-3.5" aria-hidden /> Squad · {list.length}
+          <Users className="h-3.5 w-3.5" aria-hidden /> {" "}{tx("Squad · {{list}}", { list: list.length })}
         </button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+      {/* Radix focuses the first field on open: on a phone that threw the
+          keyboard up over the list you came to read. Focus the sheet itself. */}
+      <SheetContent
+        side="right"
+        className="w-full overflow-y-auto sm:max-w-md"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement | null)?.focus();
+        }}
+      >
         <SheetHeader>
-          <SheetTitle className="font-serif text-2xl text-cream">Your squad</SheetTitle>
+          <SheetTitle className="font-serif font-medium text-2xl text-cream">{tx("Your squad")}</SheetTitle>
           <SheetDescription>
-            Copy or share the invite from the room header. Seats only cap who&apos;s on camera on a night.
+            {tx("Send the link to add someone. Seats only limit who's on camera on a night.")}
           </SheetDescription>
+          <ShareRoom room={room} className="pt-2" />
         </SheetHeader>
 
         <div className="mt-6 space-y-7">
@@ -195,30 +208,30 @@ export function SquadMembersSheet({
                     <FaceMark name={m.display_name} />
                     {here && (
                       <span
-                        className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background bg-emerald-400"
-                        aria-label="Here now"
+                        className="absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-background bg-emerald-400"
+                        aria-label={tx("Here now")}
                       />
                     )}
                   </span>
                   <span className="min-w-0 flex-1 text-sm text-cream">
                     <span className="block truncate">
                       {m.display_name}
-                      {m.user_id === selfUserId && <span className="text-muted-foreground"> (you)</span>}
+                      {m.user_id === selfUserId && <span className="text-muted-foreground"> {" "}{tx("(you)")}</span>}
                     </span>
                     {m.city && <span className="block truncate text-xs text-muted-foreground">{m.city}</span>}
                   </span>
                   {m.role !== "member" && (
                     <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold text-primary">
-                      {m.role === "cohost" ? "Co-host" : "Owner"}
+                      {m.role === "cohost" ? tx("Co-host") : tx("Owner")}
                     </span>
                   )}
-                  {m.new && <span className="text-[11px] text-muted-foreground">New</span>}
+                  {m.new && <span className="text-[11px] text-muted-foreground">{tx("New")}</span>}
                   {acts && (acts.cohost || acts.remove) && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button
                           type="button"
-                          aria-label={`Options for ${m.display_name}`}
+                          aria-label={tx("Options for {{display_name}}", { display_name: m.display_name })}
                           className="focus-ring rounded-full p-1.5 text-muted-foreground hover:text-cream"
                         >
                           <MoreHorizontal className="h-4 w-4" aria-hidden />
@@ -229,12 +242,12 @@ export function SquadMembersSheet({
                           <DropdownMenuItem
                             onSelect={() => cohost.mutate({ pid: m.participant_id, on: m.role !== "cohost" })}
                           >
-                            {m.role === "cohost" ? "Stop being co-host" : "Make co-host"}
+                            {m.role === "cohost" ? tx("Stop being co-host") : tx("Make co-host")}
                           </DropdownMenuItem>
                         )}
                         {acts.remove && (
                           <DropdownMenuItem className="text-rose-300" onSelect={() => setRemoving(m)}>
-                            Remove from the squad
+                            {tx("Remove from the squad")}
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -246,8 +259,8 @@ export function SquadMembersSheet({
           </ul>
 
           <section className="space-y-2">
-            <label htmlFor="squad-city" className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <MapPin className="h-3 w-3" aria-hidden /> Where are you?
+            <label htmlFor="squad-city" className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <MapPin className="h-3 w-3" aria-hidden /> {" "}{tx("Where are you?")}
             </label>
             <div className="flex gap-2">
               <input
@@ -256,52 +269,52 @@ export function SquadMembersSheet({
                 maxLength={80}
                 value={city ?? me?.city ?? ""}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="Nairobi"
+                placeholder={tx("Nairobi")}
                 className="auth-input focus-ring flex-1"
               />
               <button
                 type="button"
                 disabled={where.isPending || city === null}
                 onClick={() => where.mutate()}
-                className="btn-primary focus-ring rounded-full px-4 text-sm font-semibold disabled:opacity-40"
+                className="btn-primary focus-ring rounded-full px-4 text-sm font-semibold"
               >
-                Save
+                {tx("Save")}
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Your city shows on your face, and planned times show in your clock for everyone.
+              {tx("Your city shows on your face, and planned times show in your clock for everyone.")}
             </p>
           </section>
 
           <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/[0.1] px-3 py-3 text-sm text-cream">
             <Mail className="h-4 w-4 text-primary" aria-hidden />
             <span className="flex-1">
-              Email me about nights
+              {tx("Email me about nights")}
               <span className="block text-xs text-muted-foreground">
-                When a time is set, 15 minutes before, and if a night starts without you.
+                {tx("When a time is set, 15 minutes before, and if a night starts without you.")}
               </span>
             </span>
             <Switch
               checked={nightEmails}
               disabled={emails.isPending}
               onCheckedChange={(on) => emails.mutate(on)}
-              aria-label="Email me about nights"
+              aria-label={tx("Email me about nights")}
             />
           </label>
 
           <section className="space-y-3">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">The door</p>
+            <p className="text-[13px] text-muted-foreground">{tx("The door")}</p>
             {canManage && (
               <button
                 type="button"
                 disabled={newLink.isPending}
                 onClick={() => newLink.mutate()}
-                className="focus-ring flex w-full items-center gap-2 rounded-xl border border-white/[0.1] px-3 py-3 text-left text-sm text-cream hover:bg-white/[0.04] disabled:opacity-40"
+                className="focus-ring flex w-full items-center gap-2 rounded-xl border border-white/[0.1] px-3 py-3 text-start text-sm text-cream hover:bg-white/[0.04] disabled:opacity-40"
               >
                 <Link2 className="h-4 w-4 text-primary" aria-hidden />
                 <span className="flex-1">
-                  Make a new link
-                  <span className="block text-xs text-muted-foreground">The old link stops working.</span>
+                  {tx("Make a new link")}
+                  <span className="block text-xs text-muted-foreground">{tx("The old link stops working.")}</span>
                 </span>
               </button>
             )}
@@ -309,11 +322,11 @@ export function SquadMembersSheet({
             <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/[0.1] px-3 py-3 text-sm text-cream">
               <Lock className="h-4 w-4 text-primary" aria-hidden />
               <span className="flex-1">
-                Lock the room
+                {tx("Lock the room")}
                 <span className="block text-xs text-muted-foreground">
                   {locked && members?.locked_until
-                    ? `No one new can join until ${new Date(members.locked_until).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.`
-                    : "No one new can join until the night ends (or for 12 hours)."}
+                    ? tx("No one new can join until {{toLocaleTimeString}}.", { toLocaleTimeString: new Date(members.locked_until).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" }) })
+                    : tx("No one new can join until the night ends (or for 12 hours).")}
                 </span>
               </span>
               <Switch checked={locked} disabled={lock.isPending} onCheckedChange={(on) => lock.mutate(on)} />
@@ -322,11 +335,11 @@ export function SquadMembersSheet({
               <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/[0.1] px-3 py-3 text-sm text-cream">
                 <UsersRound className="h-4 w-4 text-primary" aria-hidden />
                 <span className="flex-1">
-                  Everyone can run the squad
+                  {tx("Everyone can run the squad")}
                   <span className="block text-xs text-muted-foreground">
                     {members?.members_manage
-                      ? "Anyone in it can lend seats, change the night size and let people in."
-                      : "Only you and co-hosts lend seats, change the night size and let people in."}
+                      ? tx("Anyone in it can lend seats, change the night size and let people in.")
+                      : tx("Only you and co-hosts lend seats, change the night size and let people in.")}
                   </span>
                 </span>
                 <Switch
@@ -340,11 +353,11 @@ export function SquadMembersSheet({
               <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/[0.1] px-3 py-3 text-sm text-cream">
                 <DoorOpen className="h-4 w-4 text-primary" aria-hidden />
                 <span className="flex-1">
-                  New people need an OK
+                  {tx("New people need an OK")}
                   <span className="block text-xs text-muted-foreground">
                     {members?.open_join
-                      ? "Off: anyone with the link joins straight away."
-                      : "Someone new waits until you or a co-host lets them in."}
+                      ? tx("Off: anyone with the link joins straight away.")
+                      : tx("Someone new waits until you or a co-host lets them in.")}
                   </span>
                 </span>
                 <Switch
@@ -361,7 +374,7 @@ export function SquadMembersSheet({
             onClick={() => setLeaving(true)}
             className={cn("focus-ring w-full rounded-full border border-rose-400/30 py-3 text-sm text-rose-300 hover:bg-rose-400/10")}
           >
-            Leave the squad
+            {tx("Leave the squad")}
           </button>
         </div>
       </SheetContent>
@@ -369,14 +382,14 @@ export function SquadMembersSheet({
       <AlertDialog open={removing !== null} onOpenChange={(o) => !o && setRemoving(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {removing?.display_name}?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Remove {{display_name}}?", { display_name: removing?.display_name })}</AlertDialogTitle>
             <AlertDialogDescription>
-              They leave the squad and can't come back with the link. They won't be told.
+              {tx("They leave the squad and can't come back with the link. They won't be told.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep them</AlertDialogCancel>
-            <AlertDialogAction onClick={() => removing && remove.mutate(removing.participant_id)}>Remove</AlertDialogAction>
+            <AlertDialogCancel>{tx("Keep them")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => removing && remove.mutate(removing.participant_id)}>{tx("Remove")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -384,16 +397,16 @@ export function SquadMembersSheet({
       <AlertDialog open={leaving} onOpenChange={setLeaving}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Leave the squad?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Leave the squad?")}</AlertDialogTitle>
             <AlertDialogDescription>
               {myRole === "owner"
-                ? "The room and its nights stay with the squad. A co-host takes over, or whoever's been here longest."
-                : "The room and its nights stay with the squad. You can rejoin with the link unless you were removed."}
+                ? tx("The room and its nights stay with the squad. A co-host takes over, or whoever's been here longest.")
+                : tx("The room and its nights stay with the squad. You can rejoin with the link unless you were removed.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Stay</AlertDialogCancel>
-            <AlertDialogAction onClick={() => leave.mutate()}>Leave</AlertDialogAction>
+            <AlertDialogCancel>{tx("Stay")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => leave.mutate()}>{tx("Leave")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

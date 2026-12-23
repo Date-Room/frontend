@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -27,23 +28,26 @@ export function CardPage({
   maxWidth?: string;
   bodyClassName?: string;
 }) {
+  useLang();
   return (
     <PageShell>
       <div className={cn("relative z-10 mx-auto w-full px-0 sm:px-6 sm:py-12 lg:py-16", maxWidth)}>
-        <div className="flex flex-col sm:overflow-hidden sm:rounded-[2rem] sm:border sm:border-hairline sm:bg-card/55 elev-card-sm sm:backdrop-blur-xl">
+        <div
+          className="evening-panel flex flex-col sm:overflow-hidden"
+        >
           <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-white/[0.06] glass-subtle px-5 sm:px-6 backdrop-blur-xl sm:static sm:border-white/[0.06] sm:bg-transparent sm:backdrop-blur-none">
             {onBack && (
               <button
                 type="button"
                 onClick={onBack}
-                aria-label="Back"
-                className="focus-ring -ml-1 rounded-full p-1 text-muted-foreground transition hover:text-cream hover:bg-white/[0.04]"
+                aria-label={tx("Back")}
+                className="focus-ring -ms-1 rounded-full p-1 text-muted-foreground transition hover:text-cream hover:bg-white/[0.04]"
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
             )}
             {title && <h1 className="text-title text-cream truncate">{title}</h1>}
-            {headerRight && <div className="ml-auto">{headerRight}</div>}
+            {headerRight && <div className="ms-auto">{headerRight}</div>}
           </header>
           <div className={cn("px-5 sm:px-6 pb-12 pt-6", bodyClassName)}>{children}</div>
         </div>

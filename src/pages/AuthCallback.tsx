@@ -1,9 +1,12 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { authClient } from "@/lib/authClient";
 import { clearPendingReferral, getPendingReferral } from "@/lib/pendingReferral";
 import { clearSignupSource, getSignupSource } from "@/lib/signupSource";
-import { PageShell } from "@/components/PageShell";
+import { throughTheDoor } from "@/lib/throughTheDoor";
+import { AtTheDoor } from "@/components/AtTheDoor";
 
 const REDIRECT_KEY = "post_auth_redirect";
 
@@ -47,9 +50,12 @@ function looksLikeMobile(): boolean {
  * dispatch UL.
  */
 export default function AuthCallback() {
+  useLang();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const { t } = useTranslation();
   const [failed, setFailed] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +92,7 @@ export default function AuthCallback() {
       });
     }
 
-    function go() {
+    async function go() {
       let dest = "/home";
       // OAuth path carries the return target as `?next=` (or legacy
       // `?redirect=`); magic-link path stashes it in sessionStorage.
@@ -104,7 +110,9 @@ export default function AuthCallback() {
       }
       // Clear the fragment so a refresh doesn't try to re-ingest.
       window.history.replaceState(null, "", window.location.pathname);
-      navigate(dest, { replace: true });
+      setOpen(true);
+      await throughTheDoor();
+      if (!cancelled) navigate(dest, { replace: true });
     }
 
     void (async () => {
@@ -124,10 +132,10 @@ export default function AuthCallback() {
           clearPendingReferral();
           clearSignupSource();
           if (cancelled) return;
-          go();
+          void go();
         } catch (err) {
           if (cancelled) return;
-          setFailed(err instanceof Error ? err.message : "Sign-in link is invalid.");
+          setFailed(err instanceof Error ? err.message : tx("Sign-in link is invalid."));
         }
         return;
       }
@@ -137,10 +145,10 @@ export default function AuthCallback() {
         try {
           await authClient.ingestFragment(hash);
           if (cancelled) return;
-          go();
+          void go();
         } catch (err) {
           if (cancelled) return;
-          setFailed(err instanceof Error ? err.message : "Sign-in didn't complete.");
+          setFailed(err instanceof Error ? err.message : tx("Sign-in didn't complete."));
         }
         return;
       }
@@ -157,24 +165,18 @@ export default function AuthCallback() {
   }, [navigate, params]);
 
   return (
-    <PageShell className="flex items-center justify-center">
-      <div className="text-center relative z-10 animate-fade-in px-6">
-        <div className="w-2 h-2 rounded-full bg-rosegold mx-auto mb-4 animate-pulse-glow" />
-        {failed ? (
-          <div className="space-y-3 max-w-md">
-            <h1 className="font-serif font-semibold text-cream text-2xl">Sign-in didn't complete</h1>
-            <p className="text-muted-foreground text-sm">{failed}</p>
-            <Link
-              to="/auth"
-              className="inline-flex items-center justify-center mt-4 rounded-full bg-fill px-6 py-2.5 text-sm font-medium text-primary-foreground hover:scale-[1.03] transition-transform"
-            >
-              Try again
-            </Link>
-          </div>
-        ) : (
-          <p className="font-serif italic text-cream text-xl">Signing you in…</p>
-        )}
-      </div>
-    </PageShell>
+    <AtTheDoor open={open}>
+      {failed ? (
+        <>
+          <h1 className="lp-serif text-[1.95rem] font-medium leading-tight sm:text-[2.5rem]">{t("auth.failed")}</h1>
+          <p role="alert" className="mt-3 leading-relaxed text-[#e4d8ca]">{failed}</p>
+          <Link to="/auth" className="lp-btn mt-7">{t("auth.tryAgain")}</Link>
+        </>
+      ) : (
+        <p role="status" className="lp-serif text-[1.95rem] font-medium leading-tight sm:text-[2.5rem]">
+          {t("auth.signingIn")}
+        </p>
+      )}
+    </AtTheDoor>
   );
 }

@@ -13,6 +13,8 @@
  * straight into the app for anyone who has it, so these links are for
  * people who don't.
  */
+import { tx } from "@/i18n/tx";
+
 
 export const IOS_APP_ID = "6772538580";
 export const ANDROID_PACKAGE = "io.dateroom.dateroom";
@@ -42,5 +44,5 @@ export function storeUrlFor(platform: MobilePlatform | null): string {
 }
 
 export function storeNameFor(platform: MobilePlatform | null): string {
-  return platform === "android" ? "Google Play" : "the App Store";
+  return platform === "android" ? tx("Google Play") : tx("the App Store");
 }

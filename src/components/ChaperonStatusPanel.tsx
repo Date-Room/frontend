@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useState } from "react";
 import { Check, ChevronRight, ChevronUp, Loader2, Minus, X } from "lucide-react";
 import type { AgentStatus, ChaperonStatus, TrackStatus } from "@/hooks/useChaperon";
@@ -11,12 +12,13 @@ export const CHAPERON_STATUS_DEFAULT_OPEN = false;
 export type RowState = "ok" | "bad" | "pending" | "unknown";
 
 export function Indicator({ state }: { state: RowState }) {
+  useLang();
   if (state === "ok")
-    return <Check className="h-3.5 w-3.5 text-emerald-400" aria-label="working" />;
-  if (state === "bad") return <X className="h-3.5 w-3.5 text-rose-400" aria-label="not working" />;
+    return <Check className="h-3.5 w-3.5 text-emerald-400" aria-label={tx("working")} />;
+  if (state === "bad") return <X className="h-3.5 w-3.5 text-rose-400" aria-label={tx("not working")} />;
   if (state === "pending")
-    return <Loader2 className="h-3.5 w-3.5 animate-spin text-amber" aria-label="connecting" />;
-  return <Minus className="h-3.5 w-3.5 text-white/30" aria-label="unknown" />;
+    return <Loader2 className="h-3.5 w-3.5 animate-spin text-amber" aria-label={tx("connecting")} />;
+  return <Minus className="h-3.5 w-3.5 text-white/30" aria-label={tx("unknown")} />;
 }
 
 function Row({ label, state }: { label: string; state: RowState }) {
@@ -59,10 +61,10 @@ export function healthSummary(
   if (status === "off") return { healthy: true, states, sentence: "" };
   if (!agent.connected) return { healthy: false, states, sentence: "Connecting…" };
   if (them === "bad" && you === "bad")
-    return { healthy: false, states, sentence: "Not hearing either of you yet." };
-  if (them === "bad") return { healthy: false, states, sentence: `Not hearing ${remoteName} yet.` };
-  if (you === "bad") return { healthy: false, states, sentence: "Not hearing you yet." };
-  if (judge === "bad") return { healthy: false, states, sentence: "Coaching paused. Retrying." };
+    return { healthy: false, states, sentence: tx("Not hearing either of you yet.") };
+  if (them === "bad") return { healthy: false, states, sentence: tx("Not hearing {{remoteName}} yet.", { remoteName }) };
+  if (you === "bad") return { healthy: false, states, sentence: tx("Not hearing you yet.") };
+  if (judge === "bad") return { healthy: false, states, sentence: tx("Coaching paused. Retrying.") };
   return { healthy: true, states, sentence: "" };
 }
 
@@ -90,6 +92,7 @@ export function ChaperonStatusPanel({
   open: boolean;
   onToggle: () => void;
 }) {
+  useLang();
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const agentState: RowState = agent.connected ? "ok" : "pending";
@@ -104,8 +107,8 @@ export function ChaperonStatusPanel({
       <button
         type="button"
         onClick={onToggle}
-        aria-label="Expand chaperon status"
-        title="Agent · hearing you · hearing them · coaching"
+        aria-label={tx("Expand chaperon status")}
+        title={tx("Agent · hearing you · hearing them · coaching")}
         className="flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-black/70 px-2.5 py-1 backdrop-blur transition hover:bg-black/80"
       >
         <Indicator state={agentState} />
@@ -123,21 +126,21 @@ export function ChaperonStatusPanel({
       <button
         type="button"
         onClick={onToggle}
-        aria-label="Collapse chaperon status"
-        className="mb-0.5 flex w-full items-center justify-between text-label font-semibold uppercase tracking-[0.16em] text-white/40 transition hover:text-white/70"
+        aria-label={tx("Collapse chaperon status")}
+        className="mb-0.5 flex w-full items-center justify-between text-label font-semibold text-white/40 transition hover:text-white/70"
       >
-        How I'm doing
+        {tx("How I'm doing")}
         <ChevronUp className="h-3 w-3" aria-hidden />
       </button>
       {summary.sentence && (
         <p className="mb-1 text-body italic leading-snug text-cream">
-          {summary.sentence}
+          {tx(summary.sentence)}
         </p>
       )}
-      <Row label={agent.connected ? "Agent connected" : "Connecting to agent…"} state={agentState} />
-      <Row label="Hearing you" state={trackState(agent.you, agent.connected)} />
-      <Row label={`Hearing ${remoteName}`} state={trackState(agent.them, agent.connected)} />
-      <Row label="Coaching" state={judgeState} />
+      <Row label={agent.connected ? tx("Agent connected") : tx("Connecting to agent…")} state={agentState} />
+      <Row label={tx("Hearing you")} state={trackState(agent.you, agent.connected)} />
+      <Row label={tx("Hearing {{remoteName}}", { remoteName })} state={trackState(agent.them, agent.connected)} />
+      <Row label={tx("Coaching")} state={judgeState} />
 
       <button
         type="button"
@@ -145,18 +148,18 @@ export function ChaperonStatusPanel({
         className="mt-1 flex w-full items-center gap-1 border-t border-white/10 pt-1 text-label text-white/40 transition hover:text-white/70"
       >
         <ChevronRight className={cn("h-3 w-3 transition-transform", detailsOpen && "rotate-90")} />
-        Details
+        {tx("Details")}
       </button>
 
       {detailsOpen && (
         <div className="mt-1 space-y-0.5 text-label leading-relaxed text-white/45">
-          <DetailLine label="you" track={agent.you} />
+          <DetailLine label={tx("you")} track={agent.you} />
           <DetailLine label={remoteName} track={agent.them} />
           {status === "connecting" && !agent.connected && (
-            <div className="text-amber/80">Waiting for the agent to join…</div>
+            <div className="text-amber/80">{tx("Waiting for the agent to join…")}</div>
           )}
           {agent.lastError && (
-            <div className="text-rose-300/80">Last judge error: {agent.lastError}</div>
+            <div className="text-rose-300/80">{tx("Last judge error: {{lastError}}", { lastError: agent.lastError })}</div>
           )}
         </div>
       )}
@@ -165,10 +168,11 @@ export function ChaperonStatusPanel({
 }
 
 function DetailLine({ label, track }: { label: string; track: TrackStatus }) {
-  if (track === null) return <div>{label}: no report yet</div>;
-  const audio = track.receivingAudio ? "audio ✓" : track.subscribed ? "no audio" : "not subscribed";
-  const turns = `${track.turns} turn${track.turns === 1 ? "" : "s"}`;
-  const last = track.lastTurnSecAgo === null ? "" : ` · last ${track.lastTurnSecAgo}s ago`;
+  useLang();
+  if (track === null) return <div>{tx("{{label}}: no report yet", { label })}</div>;
+  const audio = track.receivingAudio ? tx("audio ✓") : track.subscribed ? tx("no audio") : tx("not subscribed");
+  const turns = tx("{{count}} turns", { count: track.turns });
+  const last = track.lastTurnSecAgo === null ? "" : tx(" · last {{lastTurnSecAgo}}s ago", { lastTurnSecAgo: track.lastTurnSecAgo });
   return (
     <div>
       {label}: {audio} · {turns}

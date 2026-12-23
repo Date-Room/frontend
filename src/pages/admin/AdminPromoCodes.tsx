@@ -22,6 +22,7 @@ import {
   updatePromoCode,
   type PromoCode,
 } from "@/lib/admin";
+import { PageHeader, TableScroll } from "@/components/admin/AdminUI";
 import { cn } from "@/lib/utils";
 
 type PromoKind = "tier_grant" | "percent_off" | "fixed_off";
@@ -391,21 +392,16 @@ export default function AdminPromoCodes() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Promo codes</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Mint a batch from a preset, or write one code by hand.
-        </p>
-      </div>
+      <PageHeader title="Promo codes">Make a batch from a preset, or write one code by hand.</PageHeader>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
       <div className="space-y-4">
       <form
         onSubmit={(e) => void submitGenerate(e)}
-        className="space-y-4 rounded-xl border border-border bg-card p-5"
+        className="admin-panel space-y-4 p-5"
       >
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Generate codes</h3>
+          <h2 className="text-sm font-semibold text-foreground">Generate codes</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Each code is unique and single-use unless you raise the redemption cap.
           </p>
@@ -492,11 +488,11 @@ export default function AdminPromoCodes() {
       </form>
 
       {generatedCodes.length > 0 && (
-        <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+        <div className="space-y-3 rounded-xl border border-good/30 bg-good/10 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-sm font-medium text-emerald-200">
+            <h2 className="text-sm font-medium text-good">
               Latest batch · {generatedCodes.length} code{generatedCodes.length === 1 ? "" : "s"}
-            </h3>
+            </h2>
             <button
               type="button"
               onClick={() =>
@@ -515,7 +511,7 @@ export default function AdminPromoCodes() {
             readOnly
             value={generatedCodesText}
             rows={Math.min(8, Math.max(3, generatedCodes.length))}
-            className="w-full rounded-lg border border-white/[0.14] bg-background/80 px-3 py-2 font-mono text-sm text-cream/90"
+            className="w-full rounded-lg border border-border bg-background/80 px-3 py-2 font-mono text-sm text-cream/90"
           />
         </div>
       )}
@@ -563,17 +559,18 @@ export default function AdminPromoCodes() {
       </details>
 
       </div>
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="admin-panel min-w-0 overflow-hidden">
         <div className="border-b border-border px-4 py-3">
           <input
             value={labelFilter}
             onChange={(e) => setLabelFilter(e.target.value)}
             placeholder="Filter by campaign label"
-            className="h-9 w-full rounded-lg border border-border bg-input px-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary/50 focus:outline-none"
+            aria-label="Filter by campaign label"
+            className="h-9 w-full rounded-lg border border-border bg-input px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none"
           />
         </div>
-        <table className="w-full text-sm">
-          <thead className="bg-card/80 text-muted-foreground/70 text-left">
+        <TableScroll><table className="w-full min-w-[480px] text-sm">
+          <thead className="text-muted-foreground text-left">
             <tr>
               <th className="px-4 py-3">Code</th>
               <th className="px-4 py-3">Benefit</th>
@@ -585,13 +582,13 @@ export default function AdminPromoCodes() {
             {isLoading && <SkeletonTableRows rows={6} cols={4} />}
             {!isLoading && data?.items.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground/70">
+                <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
                   No promo codes yet.
                 </td>
               </tr>
             )}
             {data?.items.map((row) => (
-              <tr key={row.id} className="border-t border-white/[0.08]">
+              <tr key={row.id} className="border-t border-border">
                 <td className="px-4 py-3">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0">
@@ -613,10 +610,12 @@ export default function AdminPromoCodes() {
                 <td className="px-4 py-3">
                   <button
                     type="button"
+                    aria-pressed={row.is_active}
+                    title={row.is_active ? "Pause this code" : "Turn this code back on"}
                     onClick={() => void toggleActive(row)}
                     className={cn(
-                      "text-xs uppercase tracking-wider",
-                      row.is_active ? "text-emerald-400" : "text-muted-foreground/70",
+                      "min-h-8 rounded-full px-2.5 text-xs font-medium",
+                      row.is_active ? "bg-good/15 text-good" : "bg-secondary text-cream/90",
                     )}
                   >
                     {row.is_active ? "Active" : "Paused"}
@@ -625,7 +624,7 @@ export default function AdminPromoCodes() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></TableScroll>
         <Pager from={pages.from} to={pages.to} total={pages.total} perPage={pages.perPage} onPerPage={pages.setPerPage} hasPrev={pages.hasPrev} hasNext={pages.hasNext} onPrev={pages.prev} onNext={pages.next} noun="codes" busy={pages.isFetching} />
       </div>
       </div>

@@ -14,23 +14,6 @@ export type RoomKind = "all" | "dates" | "squads";
 
 export const ROOM_KINDS: RoomKind[] = ["all", "dates", "squads"];
 
-/** "Dates"/"Squads" rather than "Daterooms"/"Squadrooms": inside DateRoom
- *  every row is already a room, so the word earns nothing and makes both
- *  chips long enough to crowd the row. */
-export const ROOM_KIND_CHIPS: Record<RoomKind, string> = {
-  all: "All",
-  dates: "Dates",
-  squads: "Squads",
-};
-
-/** The list heading, so a filtered list says what it is rather than
- *  looking mysteriously short. */
-export const ROOM_KIND_HEADINGS: Record<RoomKind, string> = {
-  all: "Rooms",
-  dates: "Dates",
-  squads: "Squads",
-};
-
 export function isSquadRoom(room: Pick<Room, "room_kind">): boolean {
   return room.room_kind === "squad";
 }
@@ -109,17 +92,27 @@ export function compareByLastVisited(
   return Date.parse(b.created_at) - Date.parse(a.created_at);
 }
 
-/** "just now" / "14m ago" / "3h ago" / "2d ago" / "a week ago". */
-export function lastVisitedLabel(at: number, now = Date.now()): string {
-  const ms = now - at;
-  // A clock that has gone backwards must not render as a negative age.
-  if (ms < 60_000) return "just now";
-  const m = Math.floor(ms / 60_000);
-  if (m < 60) return `${m}m ago`;
+/** "14 minutes ago" / "3 hours ago" / "2 weeks ago" in the reader's language,
+ *  or null for "just now", which the caller has words for. */
+export function lastVisitedLabel(at: number, now = Date.now(), lang = "en"): string | null {
+  const m = Math.floor((now - at) / 60_000);
+  // Also catches a clock that has gone backwards: never a negative age.
+  if (m < 1) return null;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
   const d = Math.floor(h / 24);
-  if (d < 7) return `${d}d ago`;
-  const w = Math.floor(d / 7);
-  return w === 1 ? "a week ago" : `${w}w ago`;
+  const [n, unit]: [number, Intl.RelativeTimeFormatUnit] =
+    m < 60 ? [m, "minute"] : h < 24 ? [h, "hour"] : d < 7 ? [d, "day"] : [Math.floor(d / 7), "week"];
+  return new Intl.RelativeTimeFormat(`${lang}-u-nu-latn`).format(-n, unit);
+}
+
+/** "3h 5m" in the reader's language, for countdowns. Null once under a minute. */
+export function shortDuration(ms: number, lang = "en"): string | null {
+  const total = Math.floor(ms / 60_000);
+  if (total < 1) return null;
+  const part = (n: number, unit: string) =>
+    new Intl.NumberFormat(`${lang}-u-nu-latn`, { style: "unit", unit, unitDisplay: "narrow" }).format(n);
+  const d = Math.floor(total / 1440);
+  if (d > 0) return part(d, "day");
+  const h = Math.floor(total / 60);
+  return h > 0 ? `${part(h, "hour")} ${part(total % 60, "minute")}` : part(total, "minute");
 }
