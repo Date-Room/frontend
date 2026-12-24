@@ -18,6 +18,8 @@ export type WorldData = {
   guestsOnCall: number;
   /** False when the server can't say who is here right now. */
   live: boolean;
+  /** Every country by code, "unknown" included, also those not on the map. */
+  counts: Record<string, AdminWorldCounts>;
 };
 
 export const METRICS: { value: WorldMetric; label: string; live?: boolean }[] = [
@@ -32,7 +34,7 @@ export const METRICS: { value: WorldMetric; label: string; live?: boolean }[] = 
 export function fromWorld(w: AdminWorld): WorldData {
   const rows = w.countries.filter((c) => placeOf(c.country));
   const lost = w.countries.filter((c) => !placeOf(c.country)).reduce((n, c) => n + c.people, 0);
-  return { rows, unplaced: w.unknown.people + lost, guestsOnCall: w.guests_on_call_now, live: true };
+  return { rows, unplaced: w.unknown.people + lost, guestsOnCall: w.guests_on_call_now, live: true, counts: Object.fromEntries([...w.countries.map((c) => [c.country, c]), ["unknown", w.unknown]]) };
 }
 
 /** Pure: the same picture from Growth's country breakdown. */
@@ -50,7 +52,15 @@ export function fromGrowth(countries: AnalyticsCountryRow[]): WorldData {
     unplaced: all.filter((c) => !placeOf(c.country)).reduce((n, c) => n + c.people, 0),
     guestsOnCall: 0,
     live: false,
+    counts: {},
   };
+}
+
+/** Pure: who is around right now, everywhere or in one country; null when the server can't say. */
+export function aroundNow(d: WorldData | undefined, country: string | null): { today: number; onCall: number } | null {
+  if (!d?.live) return null;
+  const rows = country ? [d.counts[country]].filter(Boolean) : Object.values(d.counts);
+  return { today: rows.reduce((n, r) => n + r.active_today, 0), onCall: rows.reduce((n, r) => n + r.on_call_now, 0) };
 }
 
 export async function loadWorld(includeTeam = false): Promise<WorldData> {

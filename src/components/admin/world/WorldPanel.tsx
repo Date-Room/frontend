@@ -162,23 +162,42 @@ function footnote(d: WorldData): string {
   return parts.filter(Boolean).join(" ");
 }
 
-export function WorldPanel({ full = false, includeTeam = false, className }: { full?: boolean; includeTeam?: boolean; className?: string }) {
+/**
+ * On its own (the Dashboard) it keeps its own choice and a short list. Given
+ * `onSelect` (Growth) the page owns the choice and lists the countries itself.
+ */
+export function WorldPanel({
+  includeTeam = false,
+  className,
+  selected: chosen,
+  onSelect,
+  children,
+}: {
+  includeTeam?: boolean;
+  className?: string;
+  selected?: string | null;
+  onSelect?: (country: string | null) => void;
+  children?: React.ReactNode;
+}) {
+  const full = Boolean(onSelect);
   const q = useWorld(includeTeam);
   const now = useMinute();
   const [metric, setMetric] = useState<WorldMetric>("people");
   const [view, setView] = useState<GlobeView>("flat");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [own, setOwn] = useState<string | null>(null);
+  const selected = onSelect ? (chosen ?? null) : own;
+  const setSelected = onSelect ?? setOwn;
   // Details open above the list, so bring them into view inside it.
   const side = useRef<HTMLDivElement>(null);
   useEffect(() => { if (selected && side.current) side.current.scrollTop = 0; }, [selected]);
   const d = q.data;
   const row = d?.rows.find((r) => r.country === selected) ?? null;
-  // The short version keeps to who is around; the World page has the rest.
+  // The short version keeps to who is around; Growth has the rest.
   const metrics = METRICS.filter((m) => (d?.live ? full || m.live || m.value === "people" : !m.live));
   const shownMetric = metrics.some((m) => m.value === metric) ? metric : "people";
   const note = d ? footnote(d) : "";
   // The flat map takes the full width with the list under it; the globe is
-  // square, so its list sits beside it.
+  // square, so the short list sits beside it.
   const flat = view === "flat";
 
   return (
@@ -203,7 +222,7 @@ export function WorldPanel({ full = false, includeTeam = false, className }: { f
           <button type="button" onClick={() => void q.refetch()} className="admin-btn mt-4">Try again</button>
         </div>
       ) : (
-        <div className={cn("grid min-h-0 flex-1", flat ? "grid-rows-[auto_1fr]" : full ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "md:grid-cols-[minmax(0,1fr)_248px]")}>
+        <div className={cn("grid min-h-0 flex-1", flat || full ? "grid-rows-[auto_1fr]" : "md:grid-cols-[minmax(0,1fr)_248px]")}>
           <WorldStage
             rows={d?.rows ?? []}
             metric={shownMetric}
@@ -211,7 +230,7 @@ export function WorldPanel({ full = false, includeTeam = false, className }: { f
             selected={selected}
             onSelect={setSelected}
             now={now}
-            className={flat ? (full ? "h-[clamp(210px,54vw,600px)] lg:h-[clamp(420px,42vw,640px)]" : "h-[clamp(210px,54vw,400px)] lg:h-[clamp(300px,27vw,440px)]") : full ? "h-[min(108vw,440px)] lg:h-[max(560px,calc(100svh-300px))]" : "h-[min(104vw,400px)] md:h-[460px]"}
+            className={flat ? (full ? "h-[clamp(210px,54vw,600px)] lg:h-[clamp(420px,42vw,640px)]" : "h-[clamp(210px,54vw,400px)] lg:h-[clamp(300px,27vw,440px)]") : full ? "h-[min(108vw,440px)] lg:h-[clamp(480px,42vw,640px)]" : "h-[min(104vw,400px)] md:h-[460px]"}
           >
             <ul className="pointer-events-none absolute bottom-3 left-4 hidden space-y-1 sm:block text-xs text-[#d8c3a8]">
               {(d?.rows ?? []).some((r) => r.on_call_now > 0) && (
@@ -220,20 +239,21 @@ export function WorldPanel({ full = false, includeTeam = false, className }: { f
               <li className="flex items-center gap-2"><span className="h-0.5 w-5 rounded-full bg-[#ff9e54]" />Sunset, right now</li>
             </ul>
           </WorldStage>
-          <div className={cn("flex min-h-0 flex-col border-t border-border", flat ? "" : full ? "lg:h-[max(560px,calc(100svh-300px))] lg:border-l lg:border-t-0" : "md:h-[460px] md:border-l md:border-t-0")}>
-            <div className="border-b border-border p-2">
+          <div className={cn("flex min-h-0 flex-col border-t border-border", flat || full ? "" : "md:h-[460px] md:border-l md:border-t-0")}>
+            <div className={cn("p-2", !full && "border-b border-border")}>
               <AdminFilterTabs aria-label="What the lights show" value={shownMetric} onChange={setMetric} options={metrics} className="admin-filter-tabs-flush" />
             </div>
-            <div ref={side} className="min-h-0 flex-1 overflow-y-auto">
+            {!full && <div ref={side} className="min-h-0 flex-1 overflow-y-auto">
               {row && d && <Details row={row} live={d.live} now={now} onClose={() => setSelected(null)} wide={flat} />}
-              {d && <CountryList rows={d.rows} metric={shownMetric} selected={selected} onSelect={(c) => setSelected((s) => (s === c ? null : c))} limit={full ? undefined : 8} wide={flat} />}
-            </div>
+              {d && <CountryList rows={d.rows} metric={shownMetric} selected={selected} onSelect={(c) => setSelected(selected === c ? null : c)} limit={8} wide={flat} />}
+            </div>}
             {!full && (d?.rows.length ?? 0) > 8 && (
-              <Link to="/admin/world" className="border-t border-border px-4 py-2.5 text-xs font-medium text-primary hover:underline">All {d!.rows.length} countries</Link>
+              <Link to="/admin/growth" className="border-t border-border px-4 py-2.5 text-xs font-medium text-primary hover:underline">All {d!.rows.length} countries</Link>
             )}
           </div>
         </div>
       )}
+      {children}
       {note && <p className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">{note}</p>}
     </section>
   );

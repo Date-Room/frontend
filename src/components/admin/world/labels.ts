@@ -1,5 +1,5 @@
 export type Label = { text: string; x: number; y: number; r: number; width: number };
-export type PlacedLabel = Label & { left: number; middle: number };
+export type PlacedLabel<T extends Label = Label> = T & { left: number; middle: number };
 
 /**
  * Pure: where each country's name goes on the flat map. Names are given
@@ -7,12 +7,12 @@ export type PlacedLabel = Label & { left: number; middle: number };
  * with no free room is left out rather than printed over another. The list
  * under the map always has them all.
  */
-export function placeLabels(labels: Label[], box: { w: number; h: number; line: number }): PlacedLabel[] {
+export function placeLabels<T extends Label>(labels: T[], box: { w: number; h: number; line: number }): PlacedLabel<T>[] {
   const { w, h, line } = box;
   // Every light keeps its own spot clear, so a name never hides a neighbour.
   const taken = labels.map((l) => ({ x0: l.x - l.r, x1: l.x + l.r, y0: l.y - l.r, y1: l.y + l.r, of: l }));
   const names: { x0: number; x1: number; y0: number; y1: number }[] = [];
-  const out: PlacedLabel[] = [];
+  const out: PlacedLabel<T>[] = [];
   for (const l of labels) {
     const gap = l.r + 4;
     const spots = [

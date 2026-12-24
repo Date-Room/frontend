@@ -24,6 +24,8 @@ export type BreakdownRow = {
   used_again?: number;
   came_back_later: number;
   paid: number;
+  /** Only where the server says who is here right now. */
+  on_call?: number;
 };
 
 /** Pure: "used it again" from any server; older ones only had a visit-based count. */
@@ -64,6 +66,7 @@ export function foldRows(rows: BreakdownRow[], top = TOP): BreakdownRow[] {
       used_again: (acc.used_again ?? 0) + usedAgain(r),
       came_back_later: acc.came_back_later + r.came_back_later,
       paid: acc.paid + r.paid,
+      on_call: r.on_call == null && acc.on_call == null ? undefined : (acc.on_call ?? 0) + (r.on_call ?? 0),
     }),
     { key: "other", signed_up: 0, new_in_period: 0, opened_a_room: 0, had_a_date: 0, used_again: 0, came_back_later: 0, paid: 0 },
   );
@@ -87,6 +90,7 @@ export function BreakdownBars({
   selected,
   onSelect,
   empty = "No sign-ups yet.",
+  top = TOP,
 }: {
   rows: BreakdownRow[];
   header: string;
@@ -94,9 +98,11 @@ export function BreakdownBars({
   selected: string | null;
   onSelect: (key: string | null) => void;
   empty?: string;
+  top?: number;
 }) {
   const [hover, setHover] = useState<string | null>(null);
-  const shown = foldRows(rows);
+  const shown = foldRows(rows, top);
+  const live = shown.some((r) => r.on_call != null);
   const max = Math.max(1, ...shown.map((r) => r.signed_up));
   if (shown.length === 0) return <p className="px-4 py-6 text-sm text-muted-foreground">{empty}</p>;
 
@@ -108,6 +114,7 @@ export function BreakdownBars({
             <th className="px-4 py-2">{header}</th>
             <th className="px-2 py-2">Signed up</th>
             <th className="px-2 py-2 text-right" title="signed up in the selected period">New</th>
+            {live && <th className="px-2 py-2 text-right" title="signed-in people on a call right now">On a call</th>}
             <th className="px-2 py-2 text-right" title="% of this group's sign-ups who opened or joined a room">Opened a room</th>
             <th className="px-2 py-2 text-right" title="% of this group's sign-ups who had a date">Had a date</th>
             <th className="px-2 py-2 text-right" title="% who opened or joined a room again, a day or more after signing up">Used again</th>
@@ -147,10 +154,11 @@ export function BreakdownBars({
                         style={{ width: `${(100 * r.signed_up) / max}%`, minWidth: r.signed_up ? 3 : 0 }}
                       />
                     </div>
-                    <span className="w-8 shrink-0 text-right tabular-nums">{r.signed_up}</span>
+                    <span className="min-w-10 shrink-0 text-right font-semibold tabular-nums text-cream">{r.signed_up.toLocaleString("en")}</span>
                   </div>
                 </td>
                 <td className="px-2 py-1.5 text-right tabular-nums text-muted-foreground">{r.new_in_period || "—"}</td>
+                {live && <td className={cn("px-2 py-1.5 text-right tabular-nums", r.on_call ? "font-semibold text-primary" : "text-muted-foreground")}>{r.on_call || "—"}</td>}
                 <td className="px-2 py-1.5 text-right tabular-nums">{r.opened_a_room == null ? "—" : pct(r.opened_a_room, r.signed_up)}</td>
                 <td className="px-2 py-1.5 text-right tabular-nums">{pct(r.had_a_date, r.signed_up)}</td>
                 <td className="px-2 py-1.5 text-right tabular-nums">{pct(usedAgain(r), r.signed_up)}</td>
@@ -168,14 +176,20 @@ export function CountryBars({
   rows,
   selected,
   onSelect,
+  onCall,
+  top,
 }: {
   rows: AnalyticsCountryRow[];
   selected: string | null;
   onSelect: (country: string | null) => void;
+  /** People on a call per country, when the server knows. */
+  onCall?: Record<string, number>;
+  top?: number;
 }) {
   return (
     <BreakdownBars
-      rows={rows.map(({ country, ...r }) => ({ key: country, ...r }))}
+      rows={rows.map(({ country, ...r }) => ({ key: country, ...r, on_call: onCall && (onCall[country] ?? 0) }))}
+      top={top}
       header="Country"
       label={(c) => (
         <>

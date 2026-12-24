@@ -14,7 +14,6 @@ import {
   ScrollText,
   ShieldCheck,
   ArrowLeft,
-  Globe2,
   Menu,
   Moon,
   Sun,
@@ -34,7 +33,7 @@ import { CommandSearch } from "@/components/admin/CommandSearch";
 import { AdminErrorBoundary } from "@/components/admin/AdminUI";
 import { AdminPageSkeleton } from "@/components/skeletons/AppSkeletons";
 
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; count?: number | string };
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; count?: number | string; /** The count people look for first. */ strong?: boolean };
 
 type AdminTheme = "night" | "paper";
 
@@ -86,10 +85,9 @@ export function AdminLayout() {
       label: "Overview",
       items: [
         { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-        { to: "/admin/world", label: "World", icon: Globe2 },
         { to: "/admin/growth", label: "Growth", icon: TrendingUp },
         { to: "/admin/features", label: "Features", icon: Sparkles },
-        { to: "/admin/users", label: "Users", icon: Users, count: stats.data?.total_users },
+        { to: "/admin/users", label: "Users", icon: Users, count: stats.data?.total_users?.toLocaleString("en"), strong: true },
         { to: "/admin/promo", label: "Promo codes", icon: Ticket },
       ],
     },
@@ -167,7 +165,9 @@ export function AdminLayout() {
                         <span
                           className={cn(
                             "ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[11px] tabular-nums",
-                            isActive
+                            item.strong
+                              ? "bg-primary font-bold text-primary-foreground"
+                              : isActive
                               ? "bg-primary/15 font-medium text-cream"
                               : "bg-secondary text-muted-foreground",
                           )}
