@@ -255,21 +255,41 @@ export default function WorldGlobe({
     }
     ctx.globalCompositeOperation = "source-over";
     if (flat) {
+      // The name, then its number in a pill, so the counts are what you see first.
       const px = w < 520 ? 11 : 12;
-      ctx.font = `600 ${px}px "DM Sans", system-ui, sans-serif`;
+      const nameFont = `600 ${px}px "DM Sans", system-ui, sans-serif`;
+      const countFont = `700 ${px + 1}px "DM Sans", system-ui, sans-serif`;
+      const pad = 5, gap = 5, pill = px + 7;
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
       const wanted = [...placed].filter((l) => l.value > 0).sort((a, b) => b.value - a.value).flatMap((l) => {
         const p = proj(l.at);
-        const text = `${countryName(l.code)} ${l.value.toLocaleString("en")}`;
-        return p ? [{ text, x: p[0], y: p[1], r: flameRadius(l.value, max, scale), width: ctx.measureText(text).width }] : [];
+        if (!p) return [];
+        const text = countryName(l.code), count = l.value.toLocaleString("en");
+        ctx.font = nameFont;
+        const nameWidth = ctx.measureText(text).width;
+        ctx.font = countFont;
+        const pillWidth = ctx.measureText(count).width + pad * 2;
+        return [{ text, count, nameWidth, pillWidth, x: p[0], y: p[1], r: flameRadius(l.value, max, scale), width: nameWidth + gap + pillWidth }];
       });
-      for (const l of placeLabels(wanted, { w, h, line: px + 4 })) {
+      for (const l of placeLabels(wanted, { w, h, line: pill + 2 })) {
+        ctx.font = nameFont;
         ctx.strokeStyle = "rgb(18 11 11 / 0.9)";
         ctx.lineWidth = 3.5;
         ctx.strokeText(l.text, l.left, l.middle);
         ctx.fillStyle = "#fff3dc";
         ctx.fillText(l.text, l.left, l.middle);
+        const at = l.left + l.nameWidth + gap;
+        ctx.beginPath();
+        ctx.roundRect(at, l.middle - pill / 2, l.pillWidth, pill, pill / 2);
+        ctx.fillStyle = "rgb(20 12 11 / 0.94)";
+        ctx.fill();
+        ctx.strokeStyle = "rgb(255 200 118 / 0.75)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.font = countFont;
+        ctx.fillStyle = "#ffce85";
+        ctx.fillText(l.count, at + pad, l.middle + 0.5);
       }
     }
     paintTop(performance.now());

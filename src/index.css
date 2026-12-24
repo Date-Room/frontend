@@ -320,6 +320,31 @@
   }
   .theme-admin .admin-tile {
     padding: 0.875rem 1rem;
+    container-type: inline-size;
+  }
+  /* Numbers are read before their labels. Each shrinks only when it has too
+     many digits for its card. */
+  .theme-admin .admin-tile-value,
+  .theme-admin .admin-headline-value {
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+  }
+  .theme-admin .admin-tile-value {
+    font-size: clamp(1.125rem, calc(155cqi / var(--chars, 6)), 2rem);
+  }
+  .theme-admin .admin-headline {
+    padding: 1.125rem 1.25rem 1.25rem;
+    border-color: hsl(var(--primary) / 0.45);
+    background: linear-gradient(160deg, hsl(var(--primary) / 0.13), hsl(var(--primary) / 0.03) 60%), hsl(var(--card));
+  }
+  .theme-admin .admin-headline-value {
+    font-size: clamp(1.5rem, calc(155cqi / var(--chars, 6)), 3.5rem);
+  }
+  .theme-admin .admin-headline-value-md {
+    font-size: clamp(1.375rem, calc(155cqi / var(--chars, 6)), 2.5rem);
   }
   /* The map is night in both themes, like a photograph. */
   .theme-admin .world-stage {

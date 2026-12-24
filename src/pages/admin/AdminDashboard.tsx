@@ -20,7 +20,7 @@ import {
 import { SkeletonBlock } from "@/components/skeletons/AppSkeletons";
 import { ApiError } from "@/lib/api";
 import { RevenueChart } from "@/components/admin/RevenueChart";
-import { PageHeader, Panel, PeriodSwitch, StatTile, StatusChip, TableScroll } from "@/components/admin/AdminUI";
+import { HeadlineTile, PageHeader, Panel, PeriodSwitch, StatTile, StatusChip, TableScroll } from "@/components/admin/AdminUI";
 import { WorldPanel } from "@/components/admin/world/WorldPanel";
 import { cn } from "@/lib/utils";
 
@@ -64,7 +64,6 @@ export default function AdminDashboard() {
     ["Rooms opened", (c.rooms_opened as number) ?? 0, trend(c.rooms_opened as number, p.rooms_opened as number).text],
     ["Codes redeemed", (c.promo_redemptions as number) ?? 0],
     ["Active subscriptions", n?.active_subscriptions ?? 0],
-    ["All users", n?.total_users ?? 0],
   ];
 
   return (
@@ -73,9 +72,17 @@ export default function AdminDashboard() {
         The last {days} days, against the {days} before.
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <HeadlineTile label="Users" value={(n?.total_users ?? 0).toLocaleString("en")} sub="Everyone with an account, team included">
+          <Link to="/admin/growth" className="text-sm font-medium text-primary hover:underline">See growth</Link>
+        </HeadlineTile>
+        <HeadlineTile label="New users" tone="good" value={`+${((c.new_users as number) ?? 0).toLocaleString("en")}`} trend={trend(c.new_users as number, p.new_users as number)} sub={`against the ${days} days before`}>
+          <p className="text-xs text-muted-foreground">{srcLine || "No sign-ups yet"}</p>
+        </HeadlineTile>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
         <StatTile label="Settled revenue" value={KES((c.revenue_kes as number) ?? 0)} sub={`${c.mpesa_completed ?? 0} M-Pesa payments`} trend={trend(c.revenue_kes as number, p.revenue_kes as number)} />
-        <StatTile label="New users" value={String(c.new_users ?? 0)} sub={srcLine || "no sign-ups yet"} trend={trend(c.new_users as number, p.new_users as number)} />
         <StatTile label="Live rooms" value={String(n?.live_rooms ?? 0)} sub={`${n?.live_dates ?? 0} dates · ${n?.live_persistent ?? 0} permanent`} />
         <StatTile label="M-Pesa success" value={c.mpesa_success_pct == null ? "—" : `${c.mpesa_success_pct}%`} sub={`${c.mpesa_attempts ?? 0} attempts`} trend={trend(c.mpesa_success_pct as number, p.mpesa_success_pct as number, "pts")} />
       </div>

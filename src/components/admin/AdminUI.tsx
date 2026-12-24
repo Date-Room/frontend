@@ -2,7 +2,7 @@
  * The parts every admin page is built from, so a number, a card or a state
  * looks the same wherever it appears. Colours come from `.theme-admin`.
  */
-import { Component, useState, type ReactNode } from "react";
+import { Component, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
@@ -19,21 +19,55 @@ export function PageHeader({ title, children, actions }: { title: string; childr
 
 export type Trend = { text: string; tone: "up" | "down" | "flat" };
 
+const TREND_TONE = { up: "good", down: "bad", flat: "neutral" } as const;
+
+/** How many characters a number has, so its size can fit the card. */
+const fit = (value: ReactNode) => ({ "--chars": typeof value === "string" || typeof value === "number" ? Math.max(4, String(value).length) : 6 }) as CSSProperties;
+
 export function StatTile({ label, value, sub, trend }: { label: string; value: ReactNode; sub?: ReactNode; trend?: Trend }) {
   return (
     <div className="admin-tile min-w-0">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-[1.625rem] font-semibold leading-tight tabular-nums text-cream">{value}</p>
+      <p className="admin-tile-value mt-1 text-cream" style={fit(value)}>{value}</p>
       {(sub || trend?.text) && (
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {trend?.text && (
-            <span className={cn("mr-1.5 font-semibold", trend.tone === "up" ? "text-good" : trend.tone === "down" ? "text-bad" : "")}>
-              {trend.text}
-            </span>
-          )}
-          {sub}
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {trend?.text && <StatusChip tone={TREND_TONE[trend.tone]}><span className="font-semibold tabular-nums">{trend.text}</span></StatusChip>}
+          {sub && <span className="min-w-0">{sub}</span>}
         </p>
       )}
+    </div>
+  );
+}
+
+/** One of the few numbers a page is about. Larger than every tile around it. */
+export function HeadlineTile({
+  label,
+  value,
+  sub,
+  trend,
+  tone = "accent",
+  size = "lg",
+  children,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  trend?: Trend;
+  tone?: "accent" | "good";
+  size?: "lg" | "md";
+  children?: ReactNode;
+}) {
+  return (
+    <div className="admin-tile admin-headline min-w-0">
+      <p className="text-sm font-medium text-cream/90">{label}</p>
+      <p className={cn("admin-headline-value mt-1.5", size === "md" && "admin-headline-value-md", tone === "good" ? "text-good" : "text-primary")} style={fit(value)}>{value}</p>
+      {(sub || trend?.text) && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-cream/90">
+          {trend?.text && <StatusChip tone={TREND_TONE[trend.tone]}><span className="font-semibold tabular-nums">{trend.text}</span></StatusChip>}
+          {sub && <span className="min-w-0">{sub}</span>}
+        </p>
+      )}
+      {children && <div className="mt-2 space-y-1">{children}</div>}
     </div>
   );
 }

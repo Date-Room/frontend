@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { channelLabel, eventLine, filterSummary, formatDuration, formatMoney, funnelRows, isRealMoney, loadProblem, paidViaLabel, share, usageLines } from "./AdminGrowth";
+import { channelLabel, eventLine, filterSummary, formatDuration, funnelRows, growthLabel, growthNumbers, isRealMoney, loadProblem, paidViaLabel, share, signupBars, usageLines } from "./AdminGrowth";
+import { formatMoney } from "@/components/admin/money";
 
 describe("funnelRows", () => {
   it("gives each step its share of sign-ups and of the step before", () => {
@@ -89,5 +90,33 @@ describe("funnel rework", () => {
   });
   it("names sign-ups in the activity list", () => {
     expect(eventLine("signed_up", {})).toBe("Signed up");
+  });
+});
+
+describe("users and platform growth", () => {
+  const report = (users: number, signups: number[]) => ({
+    funnel: users ? [{ step: "signed_up", users }] : [],
+    daily: signups.map((n) => ({ signups: n })),
+  }) as unknown as Parameters<typeof growthNumbers>[0];
+  const label = (users: number, signups: number[]) => growthLabel(growthNumbers(report(users, signups)));
+
+  it("is new people for every hundred there were before", () => {
+    expect(growthNumbers(report(1747, [200, 46]))).toMatchObject({ users: 1747, added: 246, before: 1501 });
+    expect(label(1747, [200, 46])).toBe("+16.4%");
+    expect(label(110, [10])).toBe("+10%");
+    expect(label(1300, [1200])).toBe("+1,200%");
+  });
+  it("never invents a percentage", () => {
+    expect(label(12, [12])).toBe("New");
+    expect(label(0, [0, 0])).toBe("—");
+    expect(label(40, [0])).toBe("0%");
+    expect(label(1_000_000, [1])).toBe("+<0.1%");
+  });
+  it("draws at most thirty bars and loses nobody", () => {
+    const year = Array.from({ length: 365 }, (_, i) => ({ signups: i % 3 }));
+    const bars = signupBars(year);
+    expect(bars.length).toBeLessThanOrEqual(30);
+    expect(bars.reduce((a, b) => a + b, 0)).toBe(year.reduce((n, d) => n + d.signups, 0));
+    expect(signupBars([{ signups: 1 }, { signups: 4 }])).toEqual([1, 4]);
   });
 });
