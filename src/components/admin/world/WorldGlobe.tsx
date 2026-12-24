@@ -17,6 +17,7 @@ import { countryName } from "@/components/admin/CountryBars";
 import { cn } from "@/lib/utils";
 import { placeLabels } from "./labels";
 import { codeOfShape, placeOf } from "./places";
+import { MIN_ZOOM, RESET, clampPan, clampZoom, nextCamera, type Camera } from "./zoom";
 import { duskLine, subsolarPoint, wrap } from "./sun";
 
 const topology = atlas as unknown as Topology<{ countries: GeometryCollection }>;
@@ -46,6 +47,8 @@ export default function WorldGlobe({
   onSelect,
   onHover,
   now,
+  camera,
+  onCamera,
   className,
 }: {
   lights: Light[];
@@ -54,6 +57,8 @@ export default function WorldGlobe({
   onSelect: (code: string | null) => void;
   onHover?: (at: { code: string; x: number; y: number } | null) => void;
   now: Date;
+  camera: Camera;
+  onCamera: (next: Camera) => void;
   className?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -63,7 +68,16 @@ export default function WorldGlobe({
   // Where the globe faces: [longitude, latitude] of its middle.
   const facing = useRef<[number, number] | null>(null);
   const turning = useRef(0);
-  const drag = useRef<{ x: number; y: number; from: [number, number]; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; from: [number, number]; pan: Camera; moved: boolean } | null>(null);
+  // The latest zoom and frame, for handlers attached once (wheel) and the keys.
+  const zoomNow = useRef(camera);
+  const frameNow = useRef(size);
+  const flatNow = useRef(view === "flat");
+  const pushZoom = useRef(onCamera);
+  zoomNow.current = camera;
+  frameNow.current = size;
+  flatNow.current = view === "flat";
+  pushZoom.current = onCamera;
 
   const placed = useMemo(
     () => lights.flatMap((l) => { const p = placeOf(l.code); return p ? [{ ...l, at: [p.lon, p.lat] as [number, number] }] : []; }),
@@ -146,10 +160,14 @@ export default function WorldGlobe({
     const flat = view === "flat";
     const [lon, lat] = (facing.current ??= [20, 12]);
     const radius = Math.min(w, h) / 2 - 18;
+    const zoom = flat ? clampPan(camera, w, h) : { k: clampZoom(camera.k), x: 0, y: 0 };
+    // Fitted to where people live, so the ice at the bottom takes no room; then
+    // scaled about the middle of the frame and panned.
+    const fitted = geoNaturalEarth1().fitExtent([[8, 10], [w - 8, h - 8]], { type: "MultiPoint", coordinates: [[-168, 0], [180, 0], [0, 82], [0, -56]] });
+    const t0 = fitted.translate();
     const proj = flat
-      // Fitted to where people live, so the ice at the bottom takes no room.
-      ? geoNaturalEarth1().fitExtent([[8, 10], [w - 8, h - 8]], { type: "MultiPoint", coordinates: [[-168, 0], [180, 0], [0, 82], [0, -56]] })
-      : geoOrthographic().scale(radius).translate([w / 2, h / 2]).rotate([-lon, -lat]).clipAngle(90);
+      ? fitted.scale(fitted.scale() * zoom.k).translate([w / 2 + zoom.k * (t0[0] - w / 2) + zoom.x, h / 2 + zoom.k * (t0[1] - h / 2) + zoom.y])
+      : geoOrthographic().scale(radius * zoom.k).translate([w / 2, h / 2]).rotate([-lon, -lat]).clipAngle(90);
     projection.current = proj;
     const path = geoPath(proj, ctx);
     const fill = (style: string | CanvasGradient, ...shapes: Parameters<typeof path>[0][]) => {
@@ -255,7 +273,7 @@ export default function WorldGlobe({
       }
     }
     paintTop(performance.now());
-  }, [byCode, max, now, paintTop, placed, size, view, visible]);
+  }, [byCode, camera, max, now, paintTop, placed, size, view, visible]);
 
   // Always the newest painter, so a turn in progress never paints old numbers.
   const paint = useRef(paintStill);
@@ -317,6 +335,23 @@ export default function WorldGlobe({
     return () => cancelAnimationFrame(id);
   }, [lit, paintTop]);
 
+  // The wheel zooms about the pointer. Attached natively, so the page stops
+  // scrolling under it only while the map is actually zooming.
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const box = el.getBoundingClientRect();
+      const at = { x: e.clientX - box.left, y: e.clientY - box.top };
+      const next = nextCamera(zoomNow.current, zoomNow.current.k * Math.exp(-e.deltaY * 0.0015), at, frameNow.current, flatNow.current);
+      if (next.k === zoomNow.current.k) return; // at a limit: let the page scroll
+      e.preventDefault();
+      pushZoom.current(next);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
   const nearest = (e: { clientX: number; clientY: number }) => {
     const box = canvas.current?.getBoundingClientRect(), proj = projection.current;
     if (!box || !proj) return null;
@@ -334,29 +369,49 @@ export default function WorldGlobe({
   return (
     <canvas
       ref={canvas}
-      tabIndex={view === "globe" ? 0 : -1}
+      tabIndex={0}
       role="img"
       aria-label={view === "globe" ? "Globe of where people are. Arrow keys turn it. The list has the same numbers." : "Map of where people are. The list has the same numbers."}
       className={cn("absolute inset-0 h-full w-full", view === "globe" && "cursor-grab active:cursor-grabbing", className)}
       style={{ touchAction: "pan-y" }}
       onKeyDown={(e) => {
+        const zoomKey = ({ "+": 1.25, "=": 1.25, "-": 0.8, "0": 0 } as Record<string, number>)[e.key];
+        if (zoomKey !== undefined) {
+          e.preventDefault();
+          const frame = frameNow.current;
+          pushZoom.current(zoomKey === 0 ? RESET : nextCamera(zoomNow.current, zoomNow.current.k * zoomKey, { x: frame.w / 2, y: frame.h / 2 }, frame, flatNow.current));
+          return;
+        }
         const by = ({ ArrowLeft: [-18, 0], ArrowRight: [18, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] } as Record<string, [number, number]>)[e.key];
-        if (!by || view !== "globe" || !facing.current) return;
+        if (flatNow.current) {
+          // Zoomed in on the flat map, the arrows pan the picture.
+          if (!by || zoomNow.current.k <= MIN_ZOOM) return;
+          e.preventDefault();
+          const frame = frameNow.current;
+          pushZoom.current(clampPan({ ...zoomNow.current, x: zoomNow.current.x + by[0] * 2, y: zoomNow.current.y + by[1] * 2 }, frame.w, frame.h));
+          return;
+        }
+        if (!by || !facing.current) return;
         e.preventDefault();
         turnTo([wrap(facing.current[0] + by[0]), Math.max(-TILT_LIMIT, Math.min(TILT_LIMIT, facing.current[1] + by[1]))], 260);
       }}
       onPointerDown={(e) => {
         cancelAnimationFrame(turning.current);
-        drag.current = { x: e.clientX, y: e.clientY, from: facing.current ?? [20, 12], moved: false };
-        if (view === "globe") e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, y: e.clientY, from: facing.current ?? [20, 12], pan: zoomNow.current, moved: false };
+        if (view === "globe" || zoomNow.current.k > MIN_ZOOM) e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
         const d = drag.current;
         if (!d) { onHover?.(nearest(e)); return; }
         const dx = e.clientX - d.x, dy = e.clientY - d.y;
         if (Math.hypot(dx, dy) > 4) d.moved = true;
-        if (!d.moved || view !== "globe") return;
+        if (!d.moved) return;
         onHover?.(null);
+        if (view === "flat") {
+          // Zoomed in, dragging pans the picture; at full size there is nothing to pan.
+          if (d.pan.k > MIN_ZOOM) pushZoom.current(clampPan({ ...d.pan, x: d.pan.x + dx, y: d.pan.y + dy }, frameNow.current.w, frameNow.current.h));
+          return;
+        }
         const perPixel = 57.3 / Math.max(80, Math.min(size.w, size.h) / 2 - 18);
         facing.current = [wrap(d.from[0] - dx * perPixel), Math.max(-TILT_LIMIT, Math.min(TILT_LIMIT, d.from[1] + dy * perPixel))];
         paintStill();
