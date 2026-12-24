@@ -1,3 +1,4 @@
+import { tx } from "@/i18n/tx";
 import {
   ambianceMeta,
   isAmbiancePresetId,
@@ -37,7 +38,7 @@ export function resolveMoodFromBackgroundId(
  *  e.g. "Ocean hush 🌊", or "a plain room" when nothing themed is set. */
 export function backgroundMoodLabel(id: string | null | undefined): string {
   const mood = resolveMoodFromBackgroundId(id);
-  if (mood === PLAIN_MOOD) return "a plain room";
+  if (mood === PLAIN_MOOD) return tx("a plain room");
   const meta = ambianceMeta(mood);
   return `${meta.label} ${meta.emoji}`;
 }
@@ -85,7 +86,22 @@ export function ambianceAccentStyle(mood: LobbyMood): Record<string, string> {
   const S = Math.min(92, Math.max(58, s));
   const L = Math.min(66, Math.max(52, l));
   const primary = `${Math.round(h)} ${Math.round(S)}% ${Math.round(L)}%`;
+  // Warm moods keep the evening's wine surfaces. A cool one (moonlight, sea,
+  // aurora) tints its panels, so wine never sits on a blue night.
+  const hue = Math.round(h);
+  const cool = hue > 70 && hue < 330;
+  const surfaces: Record<string, string> = cool
+    ? {
+        "--background": `${hue} 26% 6%`,
+        "--card": `${hue} 22% 12%`,
+        "--popover": `${hue} 22% 11%`,
+        "--secondary": `${hue} 20% 16%`,
+        "--muted": `${hue} 18% 20%`,
+        "--border": `${hue} 18% 32%`,
+      }
+    : {};
   return {
+    ...surfaces,
     "--primary": primary,
     "--ring": primary,
     "--primary-foreground": "24 30% 10%",

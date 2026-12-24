@@ -9,10 +9,11 @@
  * The page joins the room's channel like the call does (presence, chat and
  * boards all ride it), as the signed-in member; squads need an account.
  */
+import { tx, txMark, txRich, uiLocale, useLang } from "@/i18n/tx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy, Loader2, Moon, Share2, Sparkles } from "lucide-react";
+import { ArrowLeft, Loader2, Moon } from "lucide-react";
 import { toast } from "sonner";
 import { SkeletonCard, SkeletonList } from "@/components/skeletons/AppSkeletons";
 import { Chat } from "@/components/Chat";
@@ -22,6 +23,7 @@ import { VisionBoard } from "@/components/VisionBoard";
 import { SquadBuy } from "@/components/squad/SquadBuy";
 import { NightRecapDialog } from "@/components/squad/NightRecap";
 import { SquadMembersSheet } from "@/components/squad/SquadMembersSheet";
+import { ShareRoom } from "@/components/squad/ShareRoom";
 import { SquadPlanCard } from "@/components/squad/SquadPlanCard";
 import {
   AlertDialog,
@@ -65,6 +67,7 @@ import {
   plannedStartDue,
   startBlockedReason,
 } from "@/lib/squadRoom";
+import { ACTIVITY_TILES } from "@/lib/activityTiles";
 import { SQUAD_GAMES } from "@/lib/squadGames";
 import { cn } from "@/lib/utils";
 import { SquadNightSize } from "@/components/squad/SquadNightSize";
@@ -91,54 +94,13 @@ const SERVER_NIGHT_STARTED = "night_started";
 
 /** Pure: a time as "8:30 PM" in the viewer's own clock. */
 export function clockTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
 }
 
-const HOME_LINK_CLASS =
-  "focus-ring inline-flex h-11 w-fit items-center gap-2 rounded-full border-2 border-cream/55 bg-black/35 px-5 text-sm font-semibold text-cream hover:border-cream hover:bg-white/[0.08]";
-
-const SHARE_BTN =
-  "focus-ring inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-2 text-sm font-semibold text-cream hover:bg-primary/20";
-
-/** Copy and share the invite. The call can't start until someone else is here, so this sits in the header, not inside the squad sheet. */
-function ShareRoom({ room }: { room: Room | undefined }) {
-  if (!room?.code || !room.pin) return null;
-  const url = squadInviteUrl(room.code, room.pin);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success("Link copied. Send it to your squad.");
-    } catch {
-      toast.error("Couldn't copy. Select the link and copy it.");
-    }
-  }
-
-  async function share() {
-    if (typeof navigator !== "undefined" && "share" in navigator) {
-      try {
-        await navigator.share({ title: room?.greeting_headline?.trim() || "Join our squad", url });
-        return;
-      } catch (e) {
-        if (e instanceof DOMException && e.name === "AbortError") return;
-      }
-    }
-    await copy();
-  }
-
-  return (
-    <div className="flex items-center gap-2">
-      <button type="button" onClick={() => void copy()} className={SHARE_BTN}>
-        <Copy className="h-3.5 w-3.5 text-primary" aria-hidden /> Copy link
-      </button>
-      <button type="button" onClick={() => void share()} className={SHARE_BTN}>
-        <Share2 className="h-3.5 w-3.5 text-primary" aria-hidden /> Share
-      </button>
-    </div>
-  );
-}
+const HOME_LINK_CLASS = "lp-btn-line lp-btn-small";
 
 export default function SquadRoom() {
+  useLang();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const session = authClient.getSession();
@@ -177,14 +139,14 @@ export default function SquadRoom() {
 
   if (nights.error instanceof ApiError && nights.error.status === 403) {
     return (
-      <PageShell orbs className="px-6 py-6 sm:px-10 lg:px-14">
+      <PageShell className="px-6 py-6 sm:px-10 lg:px-14">
         <div className="mx-auto w-full max-w-7xl pt-2">
           <Link to="/home" className={HOME_LINK_CLASS}>
-            <ArrowLeft className="h-4 w-4" aria-hidden /> Home
+            <ArrowLeft className="h-4 w-4" aria-hidden /> {" "}{tx("Home")}
           </Link>
           <div className="editorial-card mt-10 max-w-lg space-y-4 p-6 sm:p-8">
-            <h1 className="font-serif text-2xl text-cream">You&apos;re no longer in this room</h1>
-            <p className="text-sm text-muted-foreground">Ask the squad to send you a fresh link, or head home.</p>
+            <h1 className="font-serif font-medium text-2xl text-cream">{tx("You're no longer in this room")}</h1>
+            <p className="text-sm text-muted-foreground">{tx("Ask the squad to send you a fresh link, or head home.")}</p>
           </div>
         </div>
       </PageShell>
@@ -212,25 +174,26 @@ export default function SquadRoom() {
  *  their own (see THE STORY SO FAR below). */
 type Tab = "chat" | "wall" | "board";
 const TABS: { id: Tab; label: string }[] = [
-  { id: "chat", label: "Chat" },
-  { id: "wall", label: "Wall" },
-  { id: "board", label: "Trip board" },
+  { id: "chat", label: txMark("Chat") },
+  { id: "wall", label: txMark("Wall") },
+  { id: "board", label: txMark("Trip board") },
 ];
 
-/** A small all-caps label over each band. The page used to be a stack of
+/** A heading over each band. The page used to be a stack of
  *  identical bordered cards with no hierarchy — every one of them shouting
  *  equally, so the eye had to read all of them to find the one thing you
  *  came for. */
 function Band({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("space-y-2.5", className)}>
-      <h2 className="px-1 text-[11px] uppercase tracking-[0.28em] text-muted-foreground">{label}</h2>
+      <h2 className="lp-serif px-1 text-xl text-cream">{label}</h2>
       {children}
     </section>
   );
 }
 
 function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room | undefined; nights: SquadNights | undefined }) {
+  useLang();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const live = useRoomSession();
@@ -245,6 +208,8 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
   // squad room owners.. but I think we need to make it available to
   // members as well." Any member can open any night from here.
   const [recapNight, setRecapNight] = useState<number | null>(null);
+  // Bumped to send someone to the planner from elsewhere on the page.
+  const [planAsk, setPlanAsk] = useState(0);
   const [now, setNow] = useState(() => Date.now());
 
   const members = useQuery({ queryKey: ["squad-members", roomId], queryFn: () => getSquadMembers(roomId), refetchInterval: 60_000 });
@@ -278,7 +243,7 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
   // screen left on the URL (the room doesn't use them).
   useEffect(() => {
     if (params.get("squad_purchased")) {
-      toast.success("Payment received. Your nights are being added.");
+      toast.success(tx("Payment received. Your nights are being added."));
       refresh();
     }
     const leftovers = ["squad_purchased", "session_id", "live", "participant_id", "slot", "name"];
@@ -298,8 +263,8 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
         const by = typeof e.payload.by === "string" ? e.payload.by : "Someone";
         // The server event carries number/seats/ends_at, not a name — so
         // "Someone" is the honest fallback rather than a guess.
-        toast.success(`${by} started the night`, {
-          action: { label: "Join", onClick: () => navigate(`/room/${roomId}`) },
+        toast.success(tx("{{by}} started the night", { by }), {
+          action: { label: tx("Join"), onClick: () => navigate(`/room/${roomId}`) },
         });
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -328,8 +293,8 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
       // Not enough for everyone, but enough for a smaller night.
       const smaller = code === "no_nights_left" ? detail?.can_start_for : null;
       if (smaller) {
-        toast.message(`Enough seats for ${smaller} tonight.`, {
-          action: { label: `Start for ${smaller}`, onClick: () => start.mutate(smaller) },
+        toast.message(tx("Enough seats for {{smaller}} tonight.", { smaller }), {
+          action: { label: tx("Start for {{smaller}}", { smaller }), onClick: () => start.mutate(smaller) },
         });
         refresh();
         return;
@@ -337,11 +302,11 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
       toast.error(
         code === "no_nights_left"
           ? commerce
-            ? "No nights left. Buy a night on this page."
-            : "No nights left. The team adds nights during beta."
+            ? tx("No nights left. Buy a night on this page.")
+            : tx("No nights left. The team adds nights during beta.")
           : code === "squad_cost_cap"
-            ? "Squad nights are paused for today. Try again tomorrow."
-            : "The night didn't start. Try again.",
+            ? tx("Squad nights are paused for today. Try again tomorrow.")
+            : tx("The night didn't start. Try again."),
       );
       refresh();
     },
@@ -354,7 +319,7 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
   // Why the button is dead, in the one place you are looking when it is.
   const startBlocked = (() => {
     const reason = n ? startBlockedReason(n, here.length) : null;
-    if (!commerce && outOfNights && reason) return "No nights left. The team adds nights during beta.";
+    if (!commerce && outOfNights && reason) return tx("No nights left. The team adds nights during beta.");
     return reason;
   })();
   useEffect(() => {
@@ -362,12 +327,16 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
     if (!plannedStartDue(nextAt, now) || !isAutoStarter(here, live.senderId)) return;
     if (triedFor.current === nextAt || start.isPending) return;
     triedFor.current = nextAt;
-    toast.message("It's time. Starting the night…");
+    toast.message(tx("It's time. Starting the night…"));
     start.mutate(undefined); // the room's usual size; the server says if it can't
 
   }, [n, nextAt, enough, now, here, live.senderId, start]);
 
-  const name = room?.greeting_headline?.trim() || "Our squad";
+  const planned = Boolean(nextAt || plan.data?.plan?.status === "open");
+  // Out of nights with none on sale: planning is the only useful step.
+  const planFirst = outOfNights && !commerce;
+
+  const name = room?.greeting_headline?.trim() || tx("Our squad");
   // "3 of 3 seats taken" before anyone taps Join.
   const taken = n ? seatsTakenLabel(n) : null;
 
@@ -376,18 +345,17 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
       <div className="mx-auto flex w-full max-w-[1280px] flex-col lg:h-full lg:min-h-0">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <Link to="/home" className={HOME_LINK_CLASS}>
-            <ArrowLeft className="h-4 w-4" aria-hidden /> Home
+            <ArrowLeft className="h-4 w-4" aria-hidden /> {" "}{tx("Home")}
           </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <ShareRoom room={room} />
+          <div className="contents sm:flex sm:items-center sm:gap-2">
+            <ShareRoom room={room} className="order-last sm:order-none" />
             <SquadMembersSheet room={room} members={members.data} selfUserId={live.senderId} hereIds={hereIds} />
           </div>
         </div>
 
         <header className="mt-4 flex shrink-0 flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.28em] text-primary/85">Squad room</p>
-            <h1 className="mt-1 truncate font-serif text-3xl font-semibold leading-tight tracking-tight text-cream sm:text-4xl">
+            <h1 className="truncate pb-1 font-serif font-medium text-4xl leading-snug text-cream sm:text-5xl">
               {name}
             </h1>
           </div>
@@ -396,31 +364,31 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
               className={cn("h-2 w-2 rounded-full", here.length > 0 ? "bg-emerald-400" : "bg-muted-foreground/50")}
               aria-hidden
             />
-            {here.length > 0 ? hereLine(here, live.senderId) : "Just you for now"}
+            {here.length > 0 ? hereLine(here, live.senderId) : tx("Just you for now")}
           </p>
         </header>
 
         <div className="mt-4 grid items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] lg:items-stretch">
-          <div className="min-w-0 space-y-5 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:pb-2">
+          <div className="min-w-0 space-y-5 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain column-fade">
         <JoinRequestsCard roomId={roomId} />
         <GuestsAfterTheNight roomId={roomId} canRun={canRunSquad(members.data)} />
 
-        <Band label="Tonight">
+        <Band label={tx("Tonight")}>
         {!n ? (
           <SkeletonCard lines={4} />
         ) : n.active_night ? (
           <section className="editorial-card space-y-3 p-6">
             <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-              <Moon className="h-4 w-4" aria-hidden /> Night {n.active_night.number} is on
+              <Moon className="h-4 w-4" aria-hidden /> {" "}{tx("Night {{number}} is on", { number: n.active_night.number })}
             </div>
             <p className="text-sm text-muted-foreground">
-              Ends at {clockTime(n.active_night.ends_at)} your time · {n.active_night.seats} seats tonight
+              {tx("Ends at {{clockTime}} your time · {{count}} seats tonight", { clockTime: clockTime(n.active_night.ends_at), count: n.active_night.seats })}
             </p>
             {taken && (
               <p className={cn("text-sm font-medium", taken.full ? "text-primary" : "text-cream/90")}>
-                {taken.text}
+                {tx(taken.text)}
                 {taken.full && (
-                  <span className="font-normal text-muted-foreground"> · you can add a seat when you join</span>
+                  <span className="font-normal text-muted-foreground"> {" "}{tx("· you can add a seat when you join")}</span>
                 )}
               </p>
             )}
@@ -429,88 +397,84 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
               onClick={() => navigate(`/room/${roomId}`)}
               className="btn-primary focus-ring w-full rounded-full py-3.5 font-semibold"
             >
-              Join the call
+              {tx("Join the call")}
             </button>
           </section>
         ) : (
-          <section className="editorial-card space-y-4 p-6">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-serif text-2xl text-cream">Start the call</h2>
-              {/* Faces only: the "who is here" sentence is in the header
-                  now, and saying it twice on one screen made the page
-                  feel like two pages. */}
-              <div className="flex -space-x-2" aria-hidden>
-                {here.slice(0, 5).map((p) => (
-                  <span
-                    key={p.userId}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-primary/25 text-xs font-bold text-cream"
-                  >
+          <section className="editorial-card continue-card continue-card-slim">
+            <div className="flex flex-col justify-center gap-5 p-6 sm:p-8">
+              <h3 className="lp-serif text-3xl text-cream">
+                {planFirst ? (planned ? tx("Your next night is set") : tx("Plan your next night")) : tx("Start the call")}
+              </h3>
+              {/* The squad's table: who is in the room now, and the chairs still free. */}
+              <div className="seats" aria-hidden>
+                {here.slice(0, n.seats).map((p) => (
+                  <span key={p.userId} className="seat">
                     {p.name.charAt(0).toUpperCase()}
                   </span>
                 ))}
+                {Array.from({ length: Math.max(0, n.seats - here.length) }, (_, i) => (
+                  <span key={i} className="seat" data-free />
+                ))}
               </div>
-            </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {outOfNights
-                ? commerce
-                  ? "Buy a night on this page, then start the call when two of you are here."
-                  : "No nights left. The team adds nights during beta."
-                : "Start the call, then send the link so the rest of the squad can join. Two hours, one clock."}
-            </p>
-            {freeNightNote(n) && (
-              <p className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 text-sm text-cream">
-                <Sparkles className="h-4 w-4 text-primary" aria-hidden /> {freeNightNote(n)}
+              <p className="text-[15px] leading-relaxed text-muted-foreground">
+                {outOfNights
+                  ? commerce
+                    ? tx("Buy a night on this page, then start the call when two of you are here.")
+                    : tx("You're out of nights for now. The team adds more during beta, so pick a time while you wait.")
+                  : tx("Start the call, then send the link so the rest of the squad can join. Two hours, one clock.")}
               </p>
-            )}
-            <button
-              type="button"
-              disabled={startBlocked != null || start.isPending}
-              onClick={() => {
-                setStartSeats(Math.min(n.seats, Math.max(2, n.seat_nights)));
-                setConfirmStart(true);
-              }}
-              className="btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-full py-3.5 font-semibold disabled:opacity-40"
-            >
-              {start.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-              Start the call
-            </button>
-            {startBlocked && (
-              <p className="text-center text-xs text-muted-foreground">{startBlocked}</p>
-            )}
+              {freeNightNote(n) && <p className="text-[15px] text-primary">{freeNightNote(n)}</p>}
+              {planFirst ? (
+                // A button that can only say no is worse than none: with no
+                // nights to start, the useful thing left is agreeing on one.
+                <button type="button" onClick={() => setPlanAsk((k) => k + 1)} className="lp-btn focus-ring self-start">
+                  {planned ? tx("See the plan") : tx("Plan a night")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={startBlocked != null || start.isPending}
+                  onClick={() => {
+                    setStartSeats(Math.min(n.seats, Math.max(2, n.seat_nights)));
+                    setConfirmStart(true);
+                  }}
+                  className="lp-btn focus-ring self-start"
+                >
+                  {start.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                  {tx("Start the call")}
+                </button>
+              )}
+              {/* Out of nights is already said above the button. */}
+              {startBlocked && !outOfNights && <p className="text-sm text-muted-foreground">{startBlocked}</p>}
+            </div>
+            <img src={ACTIVITY_TILES.spill_tea} alt="" />
           </section>
         )}
 
+          {/* What the squad has left, said once, under the thing it is spent on. */}
+          {n && (
+            <p className="px-1 text-sm text-muted-foreground">
+              {txRich("<s>{{nightsLeftLabel}}</s> · {{seats}} seats", { s: (c) => <span className={cn(n.nights_left === 0 && "font-semibold text-primary")}>{c}</span>, nightsLeftLabel: nightsLeftLabel(n), seats: n.seats })}
+              {canRunSquad(members.data) && (
+                <>
+                  {" "}
+                  <SquadNightSize roomId={roomId} nights={n} />
+                </>
+              )}
+              {lastTopUpLabel(n) && <span> {" "}{tx("· Last top-up: {{lastTopUpLabel}}", { lastTopUpLabel: lastTopUpLabel(n) })}</span>}
+            </p>
+          )}
+          {commerce && outOfNights && (
+            <section className="editorial-card p-5">
+              <SquadBuy roomId={roomId} onPaid={refresh} />
+            </section>
+          )}
         </Band>
 
-        <Band label="Nights">
-          <section className="editorial-card space-y-4 p-5">
-            {n && (
-              <p className="text-sm text-muted-foreground">
-                <span className={cn(n.nights_left === 0 && "font-semibold text-primary")}>
-                  {nightsLeftLabel(n)}
-                </span>{" "}
-                · {n.seats} seats
-                {canRunSquad(members.data) && (
-                  <>
-                    {" "}
-                    <SquadNightSize roomId={roomId} nights={n} />
-                  </>
-                )}
-                {lastTopUpLabel(n) && (
-                  <span className="text-muted-foreground/70"> · Last top-up: {lastTopUpLabel(n)}</span>
-                )}
-              </p>
-            )}
-            {commerce && outOfNights && <SquadBuy roomId={roomId} onPaid={refresh} />}
-            {!commerce && outOfNights && (
-              <p className="text-sm text-muted-foreground">The team adds nights during beta.</p>
-            )}
-          </section>
-        </Band>
+        <SquadPlanCard roomId={roomId} selfParticipantId={me?.participant_id ?? null} askKey={planAsk} />
 
-        <SquadPlanCard roomId={roomId} selfParticipantId={me?.participant_id ?? null} />
-
-        <Band label="The story so far">
+        <Band label={tx("The story so far")}>
           <div className="editorial-card divide-y divide-white/[0.06]">
             <League roomId={roomId} selfUserId={live.senderId} />
             <NightsLog nights={n} onOpen={setRecapNight} />
@@ -520,7 +484,7 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
           </div>
 
         <section className="editorial-card flex min-h-[420px] flex-col overflow-hidden lg:min-h-0 lg:h-full">
-          <div role="tablist" aria-label="The room" className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/[0.06] px-3 pt-2">
+          <div role="tablist" aria-label={tx("The room")} className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/[0.06] px-3 pt-2">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -529,13 +493,14 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
                 className={cn(
-                  "focus-ring relative shrink-0 rounded-t-xl px-3.5 py-2.5 text-sm transition-colors",
-                  tab === t.id ? "bg-white/[0.06] font-semibold text-cream" : "text-muted-foreground hover:text-cream",
+                  "focus-ring relative shrink-0 px-3.5 pb-4 pt-2.5 text-[15px] transition-colors",
+                  tab === t.id ? "text-cream" : "text-muted-foreground hover:text-cream",
                 )}
               >
-                {t.label}
+                {tx(t.label)}
+                {tab === t.id && <span className="evening-light" aria-hidden />}
                 {t.id === "chat" && tab !== "chat" && (chat?.unread ?? 0) > 0 && (
-                  <span className="ml-1.5 rounded-full bg-fill px-1.5 text-[11px] font-bold text-primary-foreground">
+                  <span className="ms-1.5 rounded-full bg-fill px-1.5 text-[11px] font-bold text-primary-foreground">
                     {chat?.unread}
                   </span>
                 )}
@@ -564,6 +529,10 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
         number={recapNight}
         selfName={live.displayName}
         onClose={() => setRecapNight(null)}
+        onPlan={() => {
+          setRecapNight(null);
+          setPlanAsk((k) => k + 1);
+        }}
       />
 
       {/* Someone left off tonight's full call asking to borrow a seat. */}
@@ -572,9 +541,9 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
       <AlertDialog open={confirmStart} onOpenChange={setConfirmStart}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Start a night?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Start a night?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Two hours, one clock for everyone. If everyone leaves in the first 10 minutes, it doesn't count.
+              {tx("Two hours, one clock for everyone. If everyone leaves in the first 10 minutes, it doesn't count.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {n && startSeats != null && (
@@ -585,11 +554,11 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
             />
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>Not now</AlertDialogCancel>
+            <AlertDialogCancel>{tx("Not now")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => start.mutate(startSeats != null && n && startSeats !== n.seats ? startSeats : undefined)}
             >
-              {startSeats != null && n && startSeats !== n.seats ? `Start for ${startSeats}` : "Start the night"}
+              {startSeats != null && n && startSeats !== n.seats ? tx("Start for {{startSeats}}", { startSeats }) : tx("Start the night")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -603,6 +572,7 @@ const GAME_NAMES: Record<string, string> = Object.fromEntries(
 );
 
 function League({ roomId, selfUserId }: { roomId: string; selfUserId: string }) {
+  useLang();
   const league = useQuery({ queryKey: ["squad-league", roomId], queryFn: () => getSquadLeague(roomId) });
   if (!league.data) {
     return (
@@ -615,7 +585,7 @@ function League({ roomId, selfUserId }: { roomId: string; selfUserId: string }) 
   if (rows.length === 0 || rows.every((r) => r.points === 0)) {
     return (
       <p className="p-6 text-sm leading-relaxed text-muted-foreground">
-        No points yet. Play a game on your next night and the league starts here.
+        {tx("No points yet. Play a game on your next night and the league starts here.")}
       </p>
     );
   }
@@ -631,13 +601,13 @@ function League({ roomId, selfUserId }: { roomId: string; selfUserId: string }) 
               r.user_id === selfUserId ? "bg-primary/15" : "bg-white/[0.03]",
             )}
           >
-            <span className="w-6 text-center font-serif text-lg text-primary">{i + 1}</span>
+            <span className="w-6 text-center font-serif font-medium text-lg text-primary">{i + 1}</span>
             <span className="min-w-0 flex-1 text-sm text-cream">
               <span className="block truncate">
                 <PersonLabel name={r.display_name} isMe={r.user_id === selfUserId} />
               </span>
               {best && best[1] > 0 && (
-                <span className="block text-xs text-muted-foreground">Best at {GAME_NAMES[best[0]] ?? best[0]}</span>
+                <span className="block text-xs text-muted-foreground">{tx("Best at {{GAME_NAMES}}", { GAME_NAMES: tx(GAME_NAMES[best[0]]) ?? best[0] })}</span>
               )}
             </span>
             <ScorePop
@@ -666,17 +636,18 @@ function NightsLog({
   nights: SquadNights | undefined;
   onOpen: (number: number) => void;
 }) {
+  useLang();
   const list = nights?.nights ?? [];
   if (list.length === 0) {
-    return <p className="p-6 text-sm text-muted-foreground">Your first night will show up here.</p>;
+    return <p className="p-6 text-sm text-muted-foreground">{tx("Your first night will show up here.")}</p>;
   }
   return (
     <ul className="space-y-2 p-4">
       {list.map((night) => {
         const row = (
           <>
-            <span className="w-16 shrink-0 font-serif text-sm text-primary">Night {night.number}</span>
-            <span className="min-w-0 flex-1 text-left text-sm text-cream">{nightLine(night)}</span>
+            <span className="w-16 shrink-0 font-serif font-medium text-sm text-primary">{tx("Night {{number}}", { number: night.number })}</span>
+            <span className="min-w-0 flex-1 text-start text-sm text-cream">{nightLine(night)}</span>
           </>
         );
         return (
@@ -690,7 +661,7 @@ function NightsLog({
                 className="focus-ring flex w-full items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2.5 transition hover:bg-white/[0.06]"
               >
                 {row}
-                <span className="shrink-0 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">Recap</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{tx("Recap")}</span>
               </button>
             )}
           </li>
@@ -712,6 +683,7 @@ function StartSeats({
   seats: number;
   onChange: (n: number) => void;
 }) {
+  useLang();
   const sizes = nightSizes(nights).filter((s) => s <= nights.seat_nights);
   const lo = Math.min(...sizes, seats);
   const hi = Math.max(...sizes, seats);
@@ -719,10 +691,10 @@ function StartSeats({
   return (
     <div className="space-y-2 rounded-xl border border-white/[0.08] px-4 py-3">
       <div className="flex items-center gap-3">
-        <span className="flex-1 text-sm text-cream">Seats tonight</span>
+        <span className="flex-1 text-sm text-cream">{tx("Seats tonight")}</span>
         <button
           type="button"
-          aria-label="Fewer seats"
+          aria-label={tx("Fewer seats")}
           disabled={seats <= lo}
           onClick={() => onChange(seats - 1)}
           className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.14] text-cream disabled:opacity-30"
@@ -732,7 +704,7 @@ function StartSeats({
         <span className="w-6 text-center text-base font-semibold tabular-nums text-cream">{seats}</span>
         <button
           type="button"
-          aria-label="More seats"
+          aria-label={tx("More seats")}
           disabled={seats >= hi}
           onClick={() => onChange(seats + 1)}
           className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.14] text-cream disabled:opacity-30"
@@ -741,7 +713,7 @@ function StartSeats({
         </button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Uses {seats} seats. Left after tonight: {nightsAndSpare(left, nights.seats)}.
+        {tx("Uses {{count}} seats. Left after tonight: {{nightsAndSpare}}.", { count: seats, nightsAndSpare: nightsAndSpare(left, nights.seats) })}
       </p>
     </div>
   );

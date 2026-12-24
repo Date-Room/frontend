@@ -6,6 +6,7 @@
  * host can pay for that one seat instead (where paying works on the web).
  * Arrives live (seat_requested) and by polling.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +34,7 @@ import {
 } from "@/lib/squad";
 
 export function SeatRequestsBanner({ roomId }: { roomId: string }) {
+  useLang();
   const qc = useQueryClient();
   const { channel } = useRoomSession();
   const members = useQuery({ queryKey: ["squad-members", roomId], queryFn: () => getSquadMembers(roomId) });
@@ -81,13 +83,13 @@ export function SeatRequestsBanner({ roomId }: { roomId: string }) {
     setBusy(lend ? "lend" : "decline");
     try {
       await (lend ? lendSeat(roomId, req.id) : declineSeat(roomId, req.id));
-      toast.success(lend ? `Lent ${first} a seat.` : `Told ${first} not tonight.`);
+      toast.success(lend ? tx("Lent {{first}} a seat.", { first }) : tx("Told {{first}} not tonight.", { first }));
     } catch (e) {
       const code = squadErrorCode(e);
       toast.error(
         code === "request_closed"
-          ? "That ask has already closed."
-          : squadErrorText(e, "That didn't go through. Try again."),
+          ? tx("That ask has already closed.")
+          : squadErrorText(e, tx("That didn't go through. Try again.")),
       );
     } finally {
       setBusy(null);
@@ -115,11 +117,11 @@ export function SeatRequestsBanner({ roomId }: { roomId: string }) {
         return;
       }
       void channel.broadcast(SEAT_PAID, { id: req.id });
-      toast.success(`Paid for ${first}'s seat.`);
+      toast.success(tx("Paid for {{first}}'s seat.", { first }));
       done();
     } catch (e) {
-      if (isMpesaStillConfirming(e)) toast.message(e.message);
-      else toast.error(squadErrorText(e, e instanceof Error ? e.message : "Payment didn't go through."));
+      if (isMpesaStillConfirming(e)) toast.message(tx(e.message));
+      else toast.error(squadErrorText(e, e instanceof Error ? e.message : tx("Payment didn't go through.")));
     } finally {
       setBusy(null);
     }
@@ -129,7 +131,7 @@ export function SeatRequestsBanner({ roomId }: { roomId: string }) {
     <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center px-4">
       <div
         role="alertdialog"
-        aria-label={`${first} wants to join tonight`}
+        aria-label={tx("{{first}} wants to join tonight", { first })}
         className="pointer-events-auto w-full max-w-sm space-y-3 rounded-2xl border border-primary/30 bg-card/95 p-4 shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop-blur-xl"
       >
         <div className="flex items-start gap-3">
@@ -138,10 +140,10 @@ export function SeatRequestsBanner({ roomId }: { roomId: string }) {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-cream">
-              {first} wants to join tonight
-              {others > 0 && <span className="font-normal text-muted-foreground"> · {others} more waiting</span>}
+              {tx("{{first}} wants to join tonight", { first })}
+              {others > 0 && <span className="font-normal text-muted-foreground"> · {tx("{{others}} more waiting", { others })}</span>}
             </p>
-            <p className="text-xs text-muted-foreground">Every seat is taken. {seatEffectLine(effect)}</p>
+            <p className="text-xs text-muted-foreground">{tx("Every seat is taken. {{seatEffectLine}}", { seatEffectLine: seatEffectLine(effect) })}</p>
           </div>
         </div>
 
@@ -151,9 +153,9 @@ export function SeatRequestsBanner({ roomId }: { roomId: string }) {
               type="button"
               onClick={() => void answer(true)}
               disabled={busy !== null}
-              className="btn-primary focus-ring flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold disabled:opacity-40"
+              className="btn-primary focus-ring flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold"
             >
-              {busy === "lend" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Lend a seat
+              {busy === "lend" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{tx("Lend a seat")}
             </button>
             <button
               type="button"
@@ -161,23 +163,23 @@ export function SeatRequestsBanner({ roomId }: { roomId: string }) {
               disabled={busy !== null}
               className="focus-ring flex-1 rounded-full border border-white/[0.16] py-2.5 text-sm text-cream hover:bg-white/[0.05] disabled:opacity-40"
             >
-              Not tonight
+              {tx("Not tonight")}
             </button>
           </div>
         ) : (
           <div className="space-y-2">
             {canPay && seat && prices.data?.provider === "mpesa" && !prices.data.dev_checkout && (
               <div className="relative">
-                <Smartphone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Smartphone className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 <input
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  aria-label="M-Pesa number"
+                  aria-label={tx("M-Pesa number")}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="07XX XXX XXX"
-                  className="auth-input focus-ring pl-10"
+                  placeholder={tx("07XX XXX XXX")}
+                  className="auth-input focus-ring ps-10"
                 />
               </div>
             )}
@@ -187,10 +189,10 @@ export function SeatRequestsBanner({ roomId }: { roomId: string }) {
                   type="button"
                   onClick={() => void payForThem()}
                   disabled={busy !== null}
-                  className="btn-primary focus-ring flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold disabled:opacity-40"
+                  className="btn-primary focus-ring flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold"
                 >
                   {busy === "pay" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                  Pay for {first}'s seat · {formatSquadMoney(seat.amount, seat.currency)}
+                  {tx("Pay for {{first}}'s seat · {{formatSquadMoney}}", { first, formatSquadMoney: formatSquadMoney(seat.amount, seat.currency) })}
                 </button>
               )}
               {cardOpened && (
@@ -202,7 +204,7 @@ export function SeatRequestsBanner({ roomId }: { roomId: string }) {
                   }}
                   className="btn-primary focus-ring flex-1 rounded-full py-2.5 text-sm font-semibold"
                 >
-                  I've paid, let {first} in
+                  {tx("I've paid, let {{first}} in", { first })}
                 </button>
               )}
               <button
@@ -211,7 +213,7 @@ export function SeatRequestsBanner({ roomId }: { roomId: string }) {
                 disabled={busy !== null}
                 className="focus-ring flex-1 rounded-full border border-white/[0.16] py-2.5 text-sm text-cream hover:bg-white/[0.05] disabled:opacity-40"
               >
-                Not tonight
+                {tx("Not tonight")}
               </button>
             </div>
           </div>

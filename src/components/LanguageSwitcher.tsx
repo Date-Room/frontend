@@ -58,13 +58,13 @@ export function LanguageSwitcher({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 rounded-2xl border border-border bg-card/40 px-4 py-3.5 text-left transition hover:bg-white/[0.025]"
+        className="flex w-full items-center gap-2 rounded-2xl border border-border bg-card/40 px-4 py-3.5 text-start transition hover:bg-white/[0.025]"
       >
         <Globe className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-        <span className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <span className="text-label font-semibold text-muted-foreground">
           {t("language.title")}
         </span>
-        <span className="ml-auto text-body text-cream">{active.nativeLabel}</span>
+        <span className="ms-auto text-body text-cream">{active.nativeLabel}</span>
         <ChevronDown
           className={cn(
             "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
@@ -80,12 +80,12 @@ export function LanguageSwitcher({
               type="button"
               onClick={() => pick(loc.code)}
               className={cn(
-                "flex w-full items-center px-4 py-3.5 text-left transition hover:bg-white/[0.025]",
+                "flex w-full items-center px-4 py-3.5 text-start transition hover:bg-white/[0.025]",
                 i > 0 && "border-t border-border/60",
               )}
             >
               <span className="flex-1 text-body text-cream">{loc.nativeLabel}</span>
-              <span className="mr-3 text-label text-muted-foreground">{loc.label}</span>
+              <span className="me-3 text-label text-muted-foreground">{loc.label}</span>
               {current === loc.code && <Check className="h-4 w-4 text-amber" />}
             </button>
           ))}

@@ -6,6 +6,8 @@
  * videos" feature: a couple can watch a personal clip together without it
  * touching any platform.
  */
+import { tx } from "@/i18n/tx";
+
 
 const FILE_RE = /\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i;
 const HLS_RE = /\.(m3u8)(\?|#|$)/i;
@@ -46,8 +48,8 @@ export function directVideoTitle(url: string): string {
     const last = new URL(url).pathname.split("/").filter(Boolean).pop() ?? "";
     const stem = last.replace(/\.[a-z0-9]+$/i, "");
     const words = decodeURIComponent(stem).replace(/[-_+.]+/g, " ").trim();
-    return words || "A video of yours";
+    return words || tx("A video of yours");
   } catch {
-    return "A video of yours";
+    return tx("A video of yours");
   }
 }

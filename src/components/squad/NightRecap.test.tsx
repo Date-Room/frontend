@@ -4,8 +4,8 @@
 // George: "I noticed that recaps are only available to squad room owners..
 // but I think we need to make it available to members as well."
 import { readFileSync } from "node:fs";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { NightRecapBody } from "./NightRecap";
 import type { SquadNightRecap } from "@/lib/squad";
 
@@ -65,6 +65,19 @@ describe("the night recap", () => {
       />,
     );
     expect(screen.getByText(/nobody started a game/i)).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("offers the next night after a quiet one", () => {
+    const onPlan = vi.fn();
+    render(
+      <NightRecapBody
+        recap={{ ...recap, rounds: 0, scores: [], lore: [], highlights: [], games: {} }}
+        onPlan={onPlan}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Plan the next night" }));
+    expect(onPlan).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -82,15 +95,13 @@ describe("the lobby gives every member the way in", () => {
   });
 
   it("and the record is a band of its own, not a tab", () => {
-    expect(src).toContain('<Band label="The story so far">');
+    expect(src).toContain('<Band label={tx("The story so far")}>');
     expect(src).toContain('type Tab = "chat" | "wall" | "board";');
     expect(src).not.toContain('{ id: "league", label: "League" }');
   });
 
-  it("the page reads in bands, tonight first, then nights, then the story", () => {
-    const order = ["Tonight", "Nights", "The story so far"].map((l) =>
-      src.indexOf(`<Band label="${l}">`),
-    );
+  it("the page reads in bands, tonight first, then the next night, then the story", () => {
+    const order = ['<Band label={tx("Tonight")}>', "<SquadPlanCard", '<Band label={tx("The story so far")}>'].map((l) => src.indexOf(l));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });

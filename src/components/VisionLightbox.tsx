@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileDown, Pencil, Trash2, X } from "lucide-react";
@@ -10,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), iframe, input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  "a[href], button:not([disabled]), iframe, input:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
 
 /** Pinch-zoomed in? Then a one-finger drag is panning the photo, not closing. */
 function pageIsZoomed(): boolean {
@@ -35,6 +36,7 @@ type Props = {
  * handed back to whatever opened it.
  */
 export function VisionLightbox({ item, viewerId, onClose, onEdit, onRemove }: Props) {
+  useLang();
   const { t } = useTranslation();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -200,7 +202,7 @@ export function VisionLightbox({ item, viewerId, onClose, onEdit, onRemove }: Pr
               item.gradient ?? pickVisionGradient(item.caption || item.id),
             )}
           >
-            {item.caption || "Your dream"}
+            {item.caption || tx("Your dream")}
           </div>
         )}
       </div>
@@ -210,7 +212,7 @@ export function VisionLightbox({ item, viewerId, onClose, onEdit, onRemove }: Pr
           {label}
         </h2>
         {addedBy && (
-          <p className="mt-1 text-label uppercase tracking-[0.16em] text-cream/55">{addedBy}</p>
+          <p className="mt-1 text-label text-cream/75">{addedBy}</p>
         )}
       </div>
     </div>

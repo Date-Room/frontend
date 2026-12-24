@@ -68,7 +68,8 @@ export async function apiFetch<T>(path: string, opts: Options = {}): Promise<T> 
     body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body);
 
   function buildHeaders(): Record<string, string> {
-    const h: Record<string, string> = { ...(headers as Record<string, string> | undefined) };
+    // The app's language, so emails and messages from the server match it.
+    const h: Record<string, string> = { "Accept-Language": document.documentElement.lang || "en", ...(headers as Record<string, string> | undefined) };
     if (body !== undefined && !isForm) h["Content-Type"] = "application/json";
     if (auth) Object.assign(h, authHeader());
     return h;

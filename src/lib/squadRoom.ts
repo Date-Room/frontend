@@ -3,6 +3,7 @@
  * here now, when a night may start, planned times in everyone's own clock,
  * and the nights log.
  */
+import { tx, uiLocale } from "@/i18n/tx";
 import type { PresenceState } from "@/lib/realtime/roomChannel";
 import type { SquadMember, SquadNight, SquadNights, SquadPlanView } from "@/lib/squad";
 
@@ -31,8 +32,8 @@ export function startBlockedReason(nights: SquadNights, _presentCount: number): 
   // A night is at least two seats, so one spare seat still cannot start one.
   if (nights.seat_nights < 2) {
     return nights.seat_nights === 1
-      ? "One spare seat in the room — a night needs two. Add nights below."
-      : "This room is out of nights. Add nights below to start one.";
+      ? tx("One spare seat in the room — a night needs two. Add nights below.")
+      : tx("This room is out of nights. Add nights below to start one.");
   }
   return null;
 }
@@ -63,11 +64,11 @@ export function hereNow(presence: PresenceState[], members: SquadMember[]): Here
 export function hereLine(people: HereNow[], selfId: string): string {
   const others = people.filter((p) => p.userId !== selfId).map((p) => p.name);
   const hasSelf = people.some((p) => p.userId === selfId);
-  if (others.length === 0) return hasSelf ? "Just you for now" : "Nobody's here yet";
-  const names = hasSelf ? ["You", ...others] : others;
+  if (others.length === 0) return hasSelf ? tx("Just you for now") : tx("Nobody's here yet");
+  const names = hasSelf ? [tx("You"), ...others] : others;
   const list =
-    names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `${list} ${names.length === 1 ? "is" : "are"} here`;
+    names.length === 1 ? names[0] : tx("{{join}} and {{names}}", { join: names.slice(0, -1).join(", "), names: names[names.length - 1] });
+  return tx("{{list}} are here", { count: names.length, list });
 }
 
 /** Pure: is the planned time now (from the time itself to 3 hours after)? */
@@ -94,18 +95,18 @@ export function dayTime(iso: string, tz?: string | null): string {
     minute: "2-digit",
   };
   try {
-    return new Date(iso).toLocaleString(undefined, tz ? { ...opts, timeZone: tz } : opts);
+    return new Date(iso).toLocaleString(uiLocale(), tz ? { ...opts, timeZone: tz } : opts);
   } catch {
-    return new Date(iso).toLocaleString(undefined, opts);
+    return new Date(iso).toLocaleString(uiLocale(), opts);
   }
 }
 
 /** Pure: "6:30 PM" in a zone. */
 export function clockIn(iso: string, tz: string): string {
   try {
-    return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone: tz });
+    return new Date(iso).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit", timeZone: tz });
   } catch {
-    return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return new Date(iso).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
   }
 }
 
@@ -147,13 +148,13 @@ export function suggestedTime(now: Date): Date {
 
 /** Pure: one line in "Our nights". */
 export function nightLine(n: SquadNight): string {
-  const day = new Date(n.started_at).toLocaleDateString(undefined, {
+  const day = new Date(n.started_at).toLocaleDateString(uiLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",
   });
-  if (n.refunded) return `${day} · didn't count (everyone left early)`;
-  const extra = n.extended_minutes ? ` + ${n.extended_minutes} min` : "";
-  const how = n.rate === "free" ? " · free night" : "";
-  return `${day} · ${n.seats} seats · 2h${extra}${how}`;
+  if (n.refunded) return tx("{{day}} · didn't count (everyone left early)", { day });
+  const extra = n.extended_minutes ? tx(" + {{extended_minutes}} min", { extended_minutes: n.extended_minutes }) : "";
+  const how = n.rate === "free" ? tx(" · free night") : "";
+  return tx("{{day}} · {{count}} seats · 2h{{extra}}{{how}}", { day, count: n.seats, extra, how });
 }

@@ -1,3 +1,4 @@
+import { tx } from "@/i18n/tx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -131,12 +132,12 @@ function ProgressFace({
         fallback={<FaceMark name={person.name} />}
       />
       {progress === "done" && (
-        <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <span className="absolute -bottom-1 -end-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary text-primary-foreground">
           <Check className="h-2.5 w-2.5" strokeWidth={3} />
         </span>
       )}
       {progress === "in_progress" && (
-        <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-background bg-primary/70" />
+        <span className="absolute -bottom-1 -end-1 h-3 w-3 rounded-full border-2 border-background bg-primary/70" />
       )}
     </span>
   );
@@ -229,14 +230,14 @@ function ShelfCard({
         onClick={onSelect}
         aria-pressed={selected}
         className={cn(
-          "focus-ring relative rounded-xl text-left transition",
+          "focus-ring relative rounded-xl text-start transition",
           selected ? "ring-2 ring-primary/60 ring-offset-2 ring-offset-background" : "hover:-translate-y-0.5",
         )}
       >
         <Cover image={item.image} title={item.title} kind={item.kind} seed={item.id} />
         {fromPartner && (
           <span
-            className="absolute right-2 top-2 h-2 w-2 rounded-full bg-fill shadow"
+            className="absolute end-2 top-2 h-2 w-2 rounded-full bg-fill shadow"
             aria-label={t("bookshelf.fromPartnerDot")}
           />
         )}
@@ -293,7 +294,7 @@ function ItemDetail({
                 {t("bookshelf.openLink")}
               </a>
             )}
-            <p className="mt-3 text-label uppercase tracking-[0.16em] text-muted-foreground/70">
+            <p className="mt-3 text-label text-muted-foreground">
               {fromPartner ? t("bookshelf.fromThem") : t("bookshelf.fromYou")}
             </p>
           </div>
@@ -346,7 +347,7 @@ function CoverPicker({
           type="button"
           disabled={disabled}
           onClick={() => onPick(c)}
-          className="focus-ring min-w-0 rounded-xl text-left transition hover:-translate-y-0.5 disabled:opacity-50"
+          className="focus-ring min-w-0 rounded-xl text-start transition hover:-translate-y-0.5 disabled:opacity-50"
         >
           <Cover image={c.image} title={c.title} kind={shelfKind(c.kind)} seed={c.title} />
           <span className="mt-1.5 block truncate text-label text-cream">{c.title}</span>
@@ -453,7 +454,7 @@ export function Bookshelf() {
       itemsRef.current = items;
       return true;
     } catch (e) {
-      if (!quiet) toast.error(e instanceof ApiError ? e.message : t("bookshelf.saveFailed"));
+      if (!quiet) toast.error(e instanceof ApiError ? tx(e.message) : t("bookshelf.saveFailed"));
       return false;
     } finally {
       if (!quiet) setSaving(false);
@@ -555,9 +556,9 @@ export function Bookshelf() {
           <button
             type="button"
             onClick={closeAdd}
-            className="absolute left-0 inline-flex items-center gap-1.5 text-body text-primary transition hover:opacity-80 rtl:left-auto rtl:right-0"
+            className="absolute start-0 inline-flex items-center gap-1.5 text-body text-primary transition hover:opacity-80"
           >
-            <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+            <ArrowLeft className="h-4 w-4" />
             {t("bookshelf.back")}
           </button>
           <p className="text-body font-semibold text-cream">{t("bookshelf.addTitle")}</p>
@@ -673,7 +674,7 @@ export function Bookshelf() {
         <EmptyState
           variant="bookshelf"
           title={t("room.bookshelf")}
-          subtitle={view === "done" ? t("bookshelf.nothingFinished") : undefined}
+          subtitle={view === "done" ? t("bookshelf.nothingFinished") : t("bookshelf.emptyHint")}
           onAdd={room.canPersist && view === "todo" ? focusAdd : undefined}
           addLabel={t("bookshelf.add")}
         />

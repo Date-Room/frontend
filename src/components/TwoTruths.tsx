@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,7 @@ const UNMASK_STEPS: CinematicStep[] = [
 const UNMASK_RANK: Record<string, number> = { pin: 0, seal1: 1, seal2: 2, flip: 3, settle: 4 };
 
 export function TwoTruths() {
+  useLang();
   const { state, emit, senderId } = useReducedActivity(
     "2_truths",
     initialTwoTruthsState,
@@ -68,20 +70,20 @@ export function TwoTruths() {
     const phase = round?.phase ?? null;
     const snap =
       phase == null
-        ? { now: "Start a round — one of you writes, the other reads.", step: 0 }
+        ? { now: tx("Start a round — one of you writes, the other reads."), step: 0 }
         : phase === "composing"
           ? isStoryteller
-            ? { now: "Write two truths and one lie. Mark the lie, then seal them.", step: 0 }
-            : { now: `${partnerName} is writing. Get your poker face ready.`, step: 1 }
+            ? { now: tx("Write two truths and one lie. Mark the lie, then seal them."), step: 0 }
+            : { now: tx("{{partnerName}} is writing. Get your poker face ready.", { partnerName }), step: 1 }
           : phase === "guessing"
             ? isStoryteller
               ? round?.pressed != null
-                ? { now: "You've been pressed — say more about that one, out loud.", step: 2 }
-                : { now: `${partnerName} is reading you. Give nothing away.`, step: 2 }
+                ? { now: tx("You've been pressed — say more about that one, out loud."), step: 2 }
+                : { now: tx("{{partnerName}} is reading you. Give nothing away.", { partnerName }), step: 2 }
               : round?.pressed == null && !skippedPress
-                ? { now: `Your one press: tap a statement and ${partnerName} must say more. Or skip to the call.`, step: 2 }
-                : { now: "Choose your bet (1 safe, 2 bold), then tap the statement you think is the lie.", step: 3 }
-            : { now: "The truths seal green, then the lie flips over.", step: 4 };
+                ? { now: tx("Your one press: tap a statement and {{partnerName}} must say more. Or skip to the call.", { partnerName }), step: 2 }
+                : { now: tx("Choose your bet (1 safe, 2 bold), then tap the statement you think is the lie."), step: 3 }
+            : { now: tx("The truths seal green, then the lie flips over."), step: 4 };
     setHelpNow("2_truths", snap);
   }, [round?.phase, round?.pressed, isStoryteller, skippedPress, partnerName]);
   const myScore = state.scores[senderId] ?? 0;
@@ -89,9 +91,9 @@ export function TwoTruths() {
 
   const scoreboard = (
     <Scoreboard
-      label="Points"
+      label={tx("Points")}
       entries={[
-        { name: "You", value: myScore, accent: true },
+        { name: tx("You"), value: myScore, accent: true },
         { name: partnerName, value: theirScore },
       ]}
     />
@@ -115,9 +117,9 @@ export function TwoTruths() {
   if (!round) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-5 p-6 text-center animate-fade-in">
-        <p className="font-serif text-display italic text-cream">Two truths and a lie</p>
+        <p className="lp-serif text-3xl leading-tight text-cream">{tx("Two truths and a lie")}</p>
         <p className="max-w-xs text-body leading-relaxed text-muted-foreground">
-          One of you tells three things, two true and one made up. The other presses, stakes, and calls the lie.
+          {tx("One of you tells three things, two true and one made up. The other presses, stakes, and calls the lie.")}
         </p>
         {scoreboard}
         <Button
@@ -133,7 +135,7 @@ export function TwoTruths() {
           className={accentBtn}
           style={accentStyle}
         >
-          I&apos;ll go first
+          {tx("I'll go first")}
         </Button>
       </div>
     );
@@ -144,8 +146,8 @@ export function TwoTruths() {
     if (!isStoryteller) {
       return (
         <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center animate-fade-in">
-          <p className="text-title font-medium text-cream">{partnerName} is writing their three…</p>
-          <p className="text-label text-muted-foreground">Two are true. One is about to be invented.</p>
+          <p className="text-title font-medium text-cream">{tx("{{partnerName}} is writing their three…", { partnerName })}</p>
+          <p className="text-label text-muted-foreground">{tx("Two are true. One is about to be invented.")}</p>
           {scoreboard}
         </div>
       );
@@ -154,9 +156,9 @@ export function TwoTruths() {
     return (
       <div className="flex h-full min-h-0 flex-col gap-5 overflow-y-auto p-5 sm:p-6">
         <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="text-title italic text-cream">Write three</p>
+          <p className="lp-serif text-2xl leading-tight text-cream">{tx("Write three")}</p>
           <p className="text-label text-muted-foreground">
-            Two true, one made up. Mark the lie — {partnerName} never sees the mark.
+            {tx("Two true, one made up. Mark the lie — {{partnerName}} never sees the mark.", { partnerName })}
           </p>
         </div>
         <div className="flex flex-col gap-3">
@@ -166,26 +168,26 @@ export function TwoTruths() {
                 type="button"
                 onClick={() => setLie(i)}
                 aria-pressed={lie === i}
-                aria-label={`Mark statement ${i + 1} as the lie`}
+                aria-label={tx("Mark statement {{iValue}} as the lie", { iValue: i + 1 })}
                 className={`focus-ring h-8 w-8 shrink-0 rounded-full border text-label uppercase transition ${
                   lie === i
                     ? "border-primary bg-fill text-primary-foreground shadow-[0_0_0_4px_hsl(var(--primary)/0.18)]"
                     : "border-muted-foreground/40 text-muted-foreground hover:border-primary/50"
                 }`}
               >
-                lie
+                {tx("lie")}
               </button>
               <Input
                 value={d}
                 onChange={(e) => setDrafts((arr) => arr.map((x, j) => (j === i ? e.target.value : x)))}
-                placeholder={TWO_TRUTHS_SPARKS[(state.rounds_played * 3 + i) % TWO_TRUTHS_SPARKS.length]}
+                placeholder={tx(TWO_TRUTHS_SPARKS[(state.rounds_played * 3 + i) % TWO_TRUTHS_SPARKS.length])}
                 className="bg-secondary/60 border-white/10 focus-visible:border-primary/40"
               />
             </div>
           ))}
         </div>
         <p className="text-center text-label text-muted-foreground">
-          Stuck? The hints are sparks — the best lie sits right next to a strange truth.
+          {tx("Stuck? The hints are sparks — the best lie sits right next to a strange truth.")}
         </p>
         <Button
           onClick={() => {
@@ -201,7 +203,7 @@ export function TwoTruths() {
           className={accentBtn}
           style={accentStyle}
         >
-          Seal them
+          {tx("Seal them")}
         </Button>
       </div>
     );
@@ -218,32 +220,32 @@ export function TwoTruths() {
   const title = revealing
     ? settled
       ? rightCall
-        ? isStoryteller ? `${partnerName} read you` : "You called it"
-        : isStoryteller ? "Your lie walked free" : `${partnerName} fooled you`
+        ? isStoryteller ? tx("{{partnerName}} read you", { partnerName }) : tx("You called it")
+        : isStoryteller ? tx("Your lie walked free") : tx("{{partnerName}} fooled you", { partnerName })
       : unmaskRank >= 3
-        ? "The lie turns over"
-        : "The truths seal first"
+        ? tx("The lie turns over")
+        : tx("The truths seal first")
     : isStoryteller
       ? round.pressed != null
-        ? "You've been pressed"
-        : `${partnerName} is reading you`
+        ? tx("You've been pressed")
+        : tx("{{partnerName}} is reading you", { partnerName })
       : round.pressed == null && !skippedPress
-        ? "Press one"
-        : "Call the lie";
+        ? tx("Press one")
+        : tx("Call the lie");
 
   const status = revealing
     ? settled
       ? rightCall
-        ? `${round.stake ?? 1} point${(round.stake ?? 1) > 1 ? "s" : ""} to ${isStoryteller ? partnerName : "you"}. Ask about the lie — there's usually a story under it.`
-        : `That one was true. ${round.stake ?? 1} point${(round.stake ?? 1) > 1 ? "s" : ""} to ${isStoryteller ? "you" : partnerName}. Ask about the lie anyway.`
-      : "One of these was never true."
+        ? tx("{{stake}} points to {{partnerName}}. Ask about the lie — there's usually a story under it.", { count: (round.stake ?? 1), stake: round.stake ?? 1, partnerName: isStoryteller ? partnerName : tx("you") })
+        : tx("That one was true. {{stake}} points to {{value}}. Ask about the lie anyway.", { count: (round.stake ?? 1), stake: round.stake ?? 1, value: isStoryteller ? tx("you") : partnerName })
+      : tx("One of these was never true.")
     : isStoryteller
       ? round.pressed != null
-        ? "Say more about it. Out loud. Sell it."
-        : "Watch them hover. Give nothing away."
+        ? tx("Say more about it. Out loud. Sell it.")
+        : tx("Watch them hover. Give nothing away.")
       : round.pressed == null && !skippedPress
-        ? "Make them elaborate on one statement, out loud. You only get one press."
-        : `Pick your stake, then accuse the one ${partnerName} made up.`;
+        ? tx("Make them elaborate on one statement, out loud. You only get one press.")
+        : tx("Pick your stake, then accuse the one {{partnerName}} made up.", { partnerName });
 
   const commitAccuse = () => {
     if (suspect == null) return;
@@ -264,7 +266,7 @@ export function TwoTruths() {
   return (
     <GameStage gameId="2_truths" dimmed={revealing && unmask.witnessed && !settled}>
       <div className="relative flex shrink-0 flex-col items-center gap-1 text-center">
-        <p key={title} className="text-title italic text-cream animate-fade-in">{title}</p>
+        <p key={title} className="lp-serif text-2xl leading-tight text-cream animate-fade-in">{title}</p>
         <p key={status} aria-live="polite" className="min-h-[1rem] max-w-sm text-label text-muted-foreground animate-fade-in">
           {status}
         </p>
@@ -273,15 +275,15 @@ export function TwoTruths() {
       {guessing && !isStoryteller && dealtRank >= 4 && round.pressed == null && !skippedPress && (
         <StagePrompt
           id={`tt-press-${state.rounds_played}`}
-          lead="Your one press"
-          text={`Tap a card to press it: ${partnerName} has to say more about it, out loud. Then you call the lie.`}
+          lead={tx("Your one press")}
+          text={tx("Tap a card to press it: {{partnerName}} has to say more about it, out loud. Then you call the lie.", { partnerName })}
         />
       )}
       {guessing && !isStoryteller && (round.pressed != null || skippedPress) && (
         <StagePrompt
           id={`tt-call-${state.rounds_played}`}
-          lead={round.pressed != null ? "✓ Press spent" : "Press skipped"}
-          text="Pick your stake below, then tap the statement you think is the lie."
+          lead={round.pressed != null ? tx("✓ Press spent") : tx("Press skipped")}
+          text={tx("Pick your stake below, then tap the statement you think is the lie.")}
         />
       )}
 
@@ -307,7 +309,7 @@ export function TwoTruths() {
                 else setSuspect(i);
               }}
               className={[
-                "dr-ttcard focus-ring relative rounded-2xl border p-4 text-left transition-all duration-300",
+                "dr-ttcard focus-ring relative rounded-2xl border p-4 text-start transition-all duration-300",
                 flipped
                   ? "dr-ttcard--flip border-destructive/60 bg-destructive/10"
                   : sealedTrue
@@ -327,18 +329,18 @@ export function TwoTruths() {
                 </span>
                 <span className="flex-1 text-body leading-relaxed text-cream">{text}</span>
               </span>
-              <span className="absolute -bottom-2.5 right-3 flex gap-1.5">
+              <span className="absolute -bottom-2.5 end-3 flex gap-1.5">
                 {isPressed && (
-                  <span className="rounded-full border border-rose/60 bg-background px-2 py-0.5 text-label uppercase tracking-[0.18em] text-rose">pressed</span>
+                  <span className="rounded-full border border-rose/60 bg-background px-2 py-0.5 text-label text-rose">{tx("Pressed")}</span>
                 )}
                 {(isCalled && (revealing || settled)) && (
-                  <span className="rounded-full border border-primary/60 bg-background px-2 py-0.5 text-label uppercase tracking-[0.18em] text-primary">the call</span>
+                  <span className="rounded-full border border-primary/60 bg-background px-2 py-0.5 text-label text-primary">{tx("The call")}</span>
                 )}
                 {sealedTrue && (
-                  <span className="rounded-full border border-emerald-400/60 bg-background px-2 py-0.5 text-label uppercase tracking-[0.18em] text-emerald-300">true</span>
+                  <span className="rounded-full border border-emerald-400/60 bg-background px-2 py-0.5 text-label text-emerald-300">{tx("True")}</span>
                 )}
                 {flipped && (
-                  <span className="rounded-full border border-destructive/60 bg-background px-2 py-0.5 text-label uppercase tracking-[0.18em] text-destructive">the lie</span>
+                  <span className="rounded-full border border-destructive/60 bg-background px-2 py-0.5 text-label text-destructive">{tx("The lie")}</span>
                 )}
               </span>
             </button>
@@ -359,15 +361,15 @@ export function TwoTruths() {
                   className={accentBtn}
                   style={accentStyle}
                 >
-                  Press this one
+                  {tx("Press this one")}
                 </Button>
                 <Button onClick={() => setPressPick(null)} variant="outline" className={quietBtn}>
-                  Not that one
+                  {tx("Not that one")}
                 </Button>
               </div>
             ) : (
               <Button onClick={() => setSkippedPress(true)} variant="outline" className={quietBtn}>
-                Skip the press — straight to the call
+                {tx("Skip the press — straight to the call")}
               </Button>
             )}
           </div>
@@ -382,20 +384,20 @@ export function TwoTruths() {
                   type="button"
                   onClick={() => setStake(n as 1 | 2)}
                   className={[
-                    "focus-ring rounded-2xl border px-4 py-2 text-left transition",
+                    "focus-ring rounded-2xl border px-4 py-2 text-start transition",
                     stake === n ? "border-primary bg-primary/10" : "border-white/15",
                   ].join(" ")}
                 >
-                  <span className="block text-title text-cream">{n === 1 ? "1 · Play it safe" : "2 · I've got them"}</span>
+                  <span className="block text-title text-cream">{n === 1 ? tx("1 · Play it safe") : tx("2 · I've got them")}</span>
                   <span className="block text-label text-muted-foreground">
-                    {n === 1 ? "One point either way." : `Wrong, and ${partnerName} takes two.`}
+                    {n === 1 ? tx("One point either way.") : tx("Wrong, and {{partnerName}} takes two.", { partnerName })}
                   </span>
                 </button>
               ))}
             </div>
             {suspect != null && (
               <Button onClick={commitAccuse} className={accentBtn + " animate-fade-in"} style={accentStyle}>
-                Accuse · {stake} point{stake > 1 ? "s" : ""}
+                {tx("Accuse · {{count}} points", { count: stake })}
               </Button>
             )}
           </div>
@@ -403,7 +405,7 @@ export function TwoTruths() {
 
         {guessing && isStoryteller && (
           <p className="text-body text-muted-foreground animate-pulse">
-            {round.pressed != null ? "elaborate, then hold your nerve…" : `waiting on ${partnerName}'s call…`}
+            {round.pressed != null ? tx("elaborate, then hold your nerve…") : tx("waiting on {{partnerName}}'s call…", { partnerName })}
           </p>
         )}
 
@@ -411,10 +413,10 @@ export function TwoTruths() {
           <div className="flex flex-col items-center gap-3 animate-fade-in">
             {scoreboard}
             {tryRoom && state.rounds_played + 1 >= TRY_CAPS.two_truths_rounds ? (
-              <TryCurtain line="You both got one lie in. The rematch lives in a date room." />
+              <TryCurtain line={tx("You both got one lie in. The rematch lives in a date room.")} />
             ) : (
               <Button onClick={() => emit("reveal_and_swap")} className={accentBtn} style={accentStyle}>
-                Next round — swap
+                {tx("Next round — swap")}
               </Button>
             )}
           </div>

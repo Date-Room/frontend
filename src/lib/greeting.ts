@@ -1,10 +1,12 @@
 /** Local-time greeting for dashboard hero (pass `now` updated on an interval so it tracks the clock). */
+import { tx } from "@/i18n/tx";
+
 export function timeOfDayGreeting(now: Date = new Date()): string {
   const h = now.getHours();
-  if (h >= 22 || h < 5) return "Good night";
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  return "Good evening";
+  if (h >= 22 || h < 5) return tx("Good night");
+  if (h < 12) return tx("Good morning");
+  if (h < 17) return tx("Good afternoon");
+  return tx("Good evening");
 }
 
 export function formatHomeDate(now: Date = new Date(), locale?: string): string {

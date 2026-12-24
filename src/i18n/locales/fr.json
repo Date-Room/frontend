@@ -30,20 +30,14 @@
   },
   "auth": {
     "signIn": "Connexion",
-    "signInTitle": "Bon retour",
-    "signInSubtitle": "Connectez-vous pour créer des salles, sauvegarder votre mur et reprendre là où vous vous êtes arrêtés.",
     "email": "E-mail",
     "emailPlaceholder": "vous@exemple.com",
     "sendCode": "Envoyer le code",
     "checkEmail": "Vérifiez votre e-mail",
     "codeSubtitle": "Nous avons envoyé un code à 6 chiffres à {{email}}. Saisissez-le ci-dessous, ou touchez le lien dans l'e-mail.",
-    "codeHint": "Nous avons envoyé un code à 6 chiffres à l'adresse ci-dessous.",
-    "codeTapLink": "Ou ouvrez l'e-mail et touchez le lien de connexion.",
     "useDifferentEmail": "Utiliser une autre adresse",
     "codePlaceholder": "Code à 6 chiffres",
-    "verify": "Vérifier",
     "resend": "Renvoyer le code",
-    "backToEmail": "Retour à l'e-mail",
     "continueWithGoogle": "Continuer avec Google",
     "continueWithApple": "Continuer avec Apple",
     "notConfigured": "La connexion n'est pas encore configurée (URL API manquante).",
@@ -52,7 +46,17 @@
     "appleNotConfigured": "La connexion Apple n'est pas encore configurée sur le serveur.",
     "couldNotSendCode": "Impossible d'envoyer le code.",
     "invalidCode": "Code invalide ou expiré.",
-    "signedIn": "Vous êtes connecté."
+    "title": "Entrez dans vos salles",
+    "newHere": "Première visite ? Les mêmes étapes créent votre compte.",
+    "or": "ou",
+    "sending": "Envoi…",
+    "verifying": "Vérification…",
+    "resendIn": "Renvoyer le code dans {{seconds}} s",
+    "resent": "Nouveau code envoyé. Utilisez l'e-mail le plus récent.",
+    "adult": "En continuant, vous confirmez avoir 18 ans ou plus.",
+    "signingIn": "La porte s'ouvre…",
+    "failed": "La connexion n'a pas abouti",
+    "tryAgain": "Réessayer"
   },
   "home": {
     "rooms": "Salles",
@@ -74,6 +78,7 @@
     "partnerLightWasOn": "Sa lumière était allumée il y a {{time}}",
     "partnerNearby": "Votre partenaire est à proximité",
     "yourPartner": "Votre partenaire",
+    "youAnd": "Vous et {{name}}",
     "partnerJoinedRoom": "{{name}} a rejoint la salle",
     "partnerJoinedRoomDesc": "Il/elle est là avec vous.",
     "partnerJoinedCall": "{{name}} a rejoint l'appel",
@@ -135,7 +140,7 @@
     "sayHiHint": "Votre micro est coupé. Touchez pour le réactiver."
   },
   "settings": {
-    "title": "Profil",
+    "title": "Modifier le profil",
     "account": "Compte",
     "details": "Détails",
     "name": "Nom",
@@ -153,7 +158,30 @@
     "saved": "Enregistré.",
     "changePhoto": "Changer la photo de profil",
     "searchCountry": "Rechercher un pays…",
-    "noCountry": "Aucun pays trouvé."
+    "noCountry": "Aucun pays trouvé.",
+    "you": "Vous",
+    "language": "Langue",
+    "planSection": "Forfait et codes",
+    "enterCode": "Saisir le code",
+    "apply": "Appliquer",
+    "invalidCode": "Ce code ne fonctionne pas.",
+    "upToDate": "Tout est enregistré",
+    "saveChanges": "Enregistrer les modifications",
+    "saveError": "Échec de l'enregistrement.",
+    "loadError": "Impossible de charger votre profil.",
+    "photoSaved": "Photo mise à jour.",
+    "photoError": "Impossible d'envoyer la photo.",
+    "invite": "Inviter un ami",
+    "inviteText": "Votre lien personnel mène vos amis à DateRoom, où ils peuvent s'inscrire.",
+    "inviteLoading": "Votre lien se charge. Actualisez s'il n'apparaît pas.",
+    "joined": "Amis inscrits : {{n}}",
+    "share": "Partager votre lien",
+    "copied": "Lien d'invitation copié.",
+    "copyError": "Copie impossible.",
+    "signOutAsk": "Se déconnecter ?",
+    "signOutText": "Vous pourrez vous reconnecter à tout moment.",
+    "signingOut": "Déconnexion…",
+    "countryTitle": "Pays"
   },
   "nav": {
     "privacy": "Confidentialité",
@@ -349,6 +377,245 @@
       }
     }
   },
+  "landing2": {
+    "nav": {
+      "room": "La salle",
+      "chaperon": "Chaperon",
+      "pricing": "Tarifs",
+      "login": "Se connecter",
+      "write": "Écrire une invitation",
+      "join": "Rejoindre une salle",
+      "menu": "Menu",
+      "close": "Fermer le menu"
+    },
+    "hero": {
+      "title": "Chaque salle est\nun rendez-vous",
+      "subtitle": "Une salle privée en ligne, ouverte avec un code. Aucun numéro à donner, rien à installer, et le premier rendez-vous est gratuit.",
+      "write": "Écrire une invitation",
+      "enterCode": "Saisir le code",
+      "comeIn": "Entrez"
+    },
+    "room": {
+      "title": "Entrez, asseyez-vous",
+      "subtitle": "Un appel vidéo, avec de quoi faire à deux. Essayez avant que quelqu’un arrive.",
+      "them": "Amara",
+      "you": "Vous",
+      "example": "Salle d’exemple",
+      "tabs": {
+        "deck": "Le Jeu de cartes",
+        "tot": "Ceci ou cela"
+      },
+      "deck": {
+        "back": "Une question pour vous deux",
+        "turn": "Retourner la carte",
+        "next": "Carte suivante",
+        "count": "Carte {{n}} sur {{total}}",
+        "questions": [
+          "Quelle petite chose a embelli votre semaine sans que personne ne le remarque ?",
+          "Que croyiez-vous à seize ans que vous contesteriez aujourd’hui ?",
+          "Quel plat cuisineriez-vous pour quelqu’un que vous voulez voir rester ?",
+          "De quoi êtes-vous discrètement fier ou fière ?",
+          "Où allez-vous quand vous avez besoin de réfléchir ?"
+        ]
+      },
+      "tot": {
+        "prompt": "Choisissez, puis découvrez le choix d’Amara",
+        "theyPicked": "Amara a choisi : {{pick}}",
+        "next": "Paire suivante",
+        "pairs": [
+          {
+            "a": "Montagne",
+            "b": "Océan",
+            "theirs": "b",
+            "same": "Même vue. Ça commence bien",
+            "split": "L’un veut les sommets, l’autre l’horizon"
+          },
+          {
+            "a": "Appeler",
+            "b": "Écrire",
+            "theirs": "a",
+            "same": "Personne ne restera sans réponse",
+            "split": "Un téléphone va bientôt sonner"
+          },
+          {
+            "a": "Planifier le voyage",
+            "b": "Rater le train",
+            "theirs": "b",
+            "same": "Vous aurez des histoires à raconter",
+            "split": "L’un de vous garde les deux billets"
+          }
+        ]
+      },
+      "alsoLabel": "Aussi dans la salle",
+      "also": [
+        "Les 36",
+        "Action ou vérité",
+        "Deux vérités",
+        "Le classement",
+        "Choisis une porte",
+        "Guacamole Panic",
+        "Un film, synchronisé",
+        "Des chansons l’un pour l’autre"
+      ]
+    },
+    "invite": {
+      "title": "Pour qui est-ce ?",
+      "choose": "Choisissez qui vous invitez",
+      "to": "À",
+      "invited": "Vous êtes chaleureusement convié à",
+      "bring": "Apportez",
+      "code": "Code",
+      "pin": "PIN",
+      "cards": [
+        {
+          "tab": "Quelqu’un de nouveau",
+          "to": "Quelqu’un de nouveau",
+          "what": "un premier rendez-vous",
+          "when": "Jeudi, vingt et une heures",
+          "bring": "Rien. Pas même votre numéro",
+          "note": "Un chaperon sera présent, si vous le souhaitez",
+          "admit": "Pour deux",
+          "terms": "Gratuit, 20 minutes",
+          "code": "K7M 2QX",
+          "pin": "4821",
+          "cta": "Écrire l’invitation",
+          "alt": "Une table dressée pour deux avec bougies, roses rouges et champagne"
+        },
+        {
+          "tab": "Ma moitié",
+          "to": "Ma moitié",
+          "what": "une soirée à deux",
+          "when": "Vendredi, à l’heure habituelle",
+          "bring": "Le film qu’on a commencé",
+          "note": "Notre salle. Elle reste ouverte",
+          "admit": "Pour deux",
+          "terms": "20 $ par mois",
+          "code": "H4R 9TB",
+          "pin": "1706",
+          "cta": "Ouvrir une salle pour vous deux",
+          "alt": "Un réfrigérateur couvert de mots et d’aimants"
+        },
+        {
+          "tab": "Nos proches",
+          "to": "Amaka, Kofi et Salma",
+          "what": "une soirée entre amis",
+          "when": "Samedi, une fois les enfants couchés",
+          "bring": "Des avis, à grignoter, votre pire secret",
+          "note": "Sur demande, tant que Squad est en bêta",
+          "admit": "Jusqu’à cinq",
+          "terms": "Dès 0,99 $ la place",
+          "code": "P2W 6NC",
+          "pin": "9052",
+          "cta": "Demander l’accès à Squad",
+          "alt": "Des verres sur une table sous une ampoule chaude"
+        }
+      ],
+      "steps": [
+        {
+          "t": "Écrivez-la",
+          "d": "Pour qui, quand et combien de temps"
+        },
+        {
+          "t": "Envoyez-la",
+          "d": "Un code et un PIN, dans l’appli où vous parlez déjà"
+        },
+        {
+          "t": "Ouvrez la porte",
+          "d": "On vous rejoint depuis un téléphone ou un ordinateur"
+        }
+      ]
+    },
+    "chaperon": {
+      "title": "Un chaperon sera présent, si vous le souhaitez",
+      "body": "Chaperon est une IA qui vous tient compagnie lors d’un premier rendez-vous. Elle signale ce qui mérite votre attention, et vous seul le voyez.",
+      "protect": "Protect",
+      "protectBody": "Veille sur vous. Le premier rendez-vous protégé est gratuit",
+      "coach": "Coach, en bêta",
+      "coachBody": "Des conseils privés sur le rythme et l’alchimie",
+      "view": "Quel écran",
+      "yours": "Ce que vous voyez",
+      "theirs": "Ce que l’autre voit",
+      "noteLabel": "Chaperon, visible par vous seul",
+      "noteBody": "On vous a demandé deux fois dans quel quartier vous habitez. Rien ne vous oblige à répondre pour l’instant.",
+      "theirsNone": "Rien, sauf si vous choisissez de le dire",
+      "theirsTold": "Si vous le dites : « Votre rendez-vous a activé un chaperon »",
+      "example": "Exemple",
+      "also": "À chaque premier rendez-vous : aucun numéro échangé, un signalement en un geste et une salle qui se ferme à la fin."
+    },
+    "pricing": {
+      "title": "Payez au rendez⁠-⁠vous, ou gardez la salle",
+      "note": "Prix en dollars américains. Vous payez dans votre devise, ou avec M-Pesa au Kenya. Les packs n’expirent jamais.",
+      "free": "Gratuit",
+      "groups": [
+        {
+          "name": "Premier rendez⁠-⁠vous",
+          "admit": "Pour deux",
+          "plans": [
+            {
+              "name": "Essai",
+              "unit": "Un rendez-vous de 20 minutes"
+            },
+            {
+              "name": "Pack Rendez-vous",
+              "unit": "Trois rendez-vous d’une heure"
+            },
+            {
+              "name": "Pack Long",
+              "unit": "Cinq rendez-vous de 2 heures"
+            }
+          ],
+          "cta": "Commencer gratuitement"
+        },
+        {
+          "name": "Soirée à deux",
+          "admit": "Pour deux",
+          "plans": [
+            {
+              "name": "À deux",
+              "unit": "Par mois, pour deux. Votre salle reste ouverte"
+            }
+          ],
+          "cta": "Ouvrir À deux"
+        },
+        {
+          "name": "Soirée entre amis",
+          "admit": "Jusqu’à cinq",
+          "plans": [
+            {
+              "name": "Squad",
+              "unit": "La place par soirée, en pack de 4 soirées. En bêta"
+            }
+          ],
+          "cta": "Demander l’accès"
+        }
+      ]
+    },
+    "final": {
+      "title": "Ouvrez la porte",
+      "subtitle": "Écrivez l’invitation. La suite leur appartient.",
+      "received": "Vous avez reçu une invitation ?",
+      "appStoreTop": "Télécharger dans l’",
+      "googleTop": "Disponible sur"
+    },
+    "join": {
+      "hint": "Saisissez le code et le PIN de votre hôte",
+      "code": "Code de la salle",
+      "pin": "PIN",
+      "submit": "Rejoindre la salle",
+      "error": "Saisissez le code à 6 caractères et le PIN à 4 chiffres"
+    },
+    "footer": {
+      "tagline": "La salle avant le numéro de téléphone",
+      "dates": "Pour qui",
+      "pricing": "Tarifs",
+      "help": "Aide",
+      "safety": "Sécurité",
+      "privacy": "Confidentialité",
+      "terms": "Conditions",
+      "contact": "Nous contacter",
+      "copyright": "© DateRoom, {{year}}"
+    }
+  },
   "devices": {
     "micLevel": "Niveau du micro",
     "micLevelHint": "Parlez et regardez les barres. Si elles ne bougent pas, choisissez un autre micro.",
@@ -356,6 +623,7 @@
     "flipCameraFailed": "Impossible de changer de caméra."
   },
   "bookshelf": {
+    "emptyHint": "Les livres et films à partager, et qui a fini quoi.",
     "toReadTab": "À lire et à voir ({{count}})",
     "finishedTab": "Terminés ({{count}})",
     "add": "Ajouter à l'étagère",
@@ -390,6 +658,99 @@
       "tv": "Série",
       "music": "Musique",
       "link": "Lien"
+    }
+  },
+  "app": {
+    "nav": "Principal",
+    "search": "Rechercher une salle",
+    "clearSearch": "Effacer la recherche",
+    "noMatches": "Aucune salle ne correspond.",
+    "host": "Hôte",
+    "guest": "Invité",
+    "kinds": {
+      "all": "Toutes",
+      "dates": "Rendez-vous",
+      "squads": "Squads"
+    },
+    "rooms": {
+      "new": "Nouvelle salle",
+      "join": "Rejoindre avec un code",
+      "others": "Vos autres salles",
+      "with": "Avec {{name}}",
+      "seats": "{{taken}} places prises sur {{seats}}",
+      "freeSeat": "Place libre",
+      "justYou": "Vous êtes seul·e pour l'instant",
+      "lastHere": "Votre dernière visite : {{when}}",
+      "unopened": "Pas encore ouverte",
+      "rejoin": "Y retourner",
+      "openSquad": "Ouvrir le squad",
+      "yourSquad": "Votre squad",
+      "open": "Ouvrir la salle",
+      "justNow": "à l'instant",
+      "resting": "En pause",
+      "closing": "Fermeture en cours",
+      "monthEnded": "Mois terminé",
+      "readOnly": "Lecture seule",
+      "dateTitle": "Préparer un rendez-vous à deux",
+      "dateText": "Choisissez l'ambiance, puis envoyez l'invitation.",
+      "joinText": "On vous a envoyé un code de salle et un PIN.",
+      "emptyTitle": "La table est mise",
+      "emptyText": "Créez votre première salle et envoyez l'invitation, ou rejoignez avec un code.",
+      "create": "Créer une salle",
+      "squadLiveTitle": "Ouvrir une salle Squad",
+      "squadLiveText": "Choisissez les places et un nom si vous voulez. Vous achetez des soirées au moment de commencer.",
+      "squadBetaTitle": "Votre salle Squad est prête",
+      "squadBetaText": "Vous êtes dans la bêta Squad. La salle reprend la taille de groupe de votre demande.",
+      "squadEnter": "Entrer dans la salle"
+    },
+    "recap": {
+      "intro": "Conservés 24 heures après la fin d'une salle, puis supprimés définitivement.",
+      "emptyTitle": "Rien à revoir pour l'instant",
+      "emptyText": "Quand une soirée se termine, son récap vous attend ici 24 heures : vos jeux, vos mots, vos souvenirs. Ensuite, il est supprimé définitivement.",
+      "toRooms": "Voir vos salles"
+    },
+    "profile": {
+      "edit": "Modifier le profil",
+      "history": "Achats et cadeaux"
+    },
+    "plan": {
+      "title": "Votre forfait : {{plan}}",
+      "free": "Séances gratuites de 20 minutes",
+      "active": "Abonnement actif",
+      "dateLeft": "Séances Date Pack restantes : {{n}}",
+      "longLeft": "Séances Long Pack restantes : {{n}}",
+      "togetherLeft": "Crédits Together : {{n}}",
+      "crewLeft": "Crédits Crew : {{n}}",
+      "date_pack": "Trois séances d'une heure",
+      "long_pack": "Cinq séances de deux heures",
+      "together": "Une salle pour deux qui reste ouverte",
+      "crew": "Soirées ciné jusqu'à 5 personnes",
+      "choose": "Choisir {{plan}}",
+      "current": "Votre forfait actuel",
+      "suggested": "Conseillé",
+      "payWith": "Paiement avec {{rail}}.",
+      "payInApp": "Les achats se font dans l'application DateRoom.",
+      "earlyAccess": "Accès anticipé : tout est débloqué pendant la bêta.",
+      "squad": "Une salle pour vos amis, en bêta",
+      "squadLive": "Une salle pour vos amis",
+      "squadOpen": "Ouvrir votre squad",
+      "squadRequest": "Demander l'accès",
+      "squadPending": "Demande envoyée"
+    },
+    "join": {
+      "title": "Rejoindre avec un code"
+    },
+    "setup": {
+      "title": "Avant d'entrer",
+      "intro": "Dites comment vous appeler et confirmez votre âge. La photo est facultative, vous pourrez l'ajouter plus tard.",
+      "photo": "Photo de profil",
+      "addPhoto": "Ajouter une photo (facultatif)",
+      "changePhoto": "Changer la photo",
+      "name": "Votre prénom",
+      "namePlaceholder": "Comment vous appeler ?",
+      "adult": "J'ai 18 ans ou plus.",
+      "saving": "Enregistrement…",
+      "saveError": "Impossible d'enregistrer votre profil."
     }
   }
 }

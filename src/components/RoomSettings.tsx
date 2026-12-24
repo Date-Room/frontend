@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, Copy, Loader2, Palette, Share2 } from "lucide-react";
@@ -19,6 +20,7 @@ type CopiedKey = "code" | "pin" | "link" | null;
  * updates live.
  */
 export function RoomSettings() {
+  useLang();
   const session = useRoomSession();
   const custom = useRoomCustomization();
   const qc = useQueryClient();
@@ -38,7 +40,7 @@ export function RoomSettings() {
 
   const bgId = custom.backgroundId ?? PLAIN_MOOD;
   const bgOptions = [
-    { id: PLAIN_MOOD as string, label: "None" },
+    { id: PLAIN_MOOD as string, label: tx("None") },
     ...AMBIANCE_PRESETS.map((p) => ({ id: p.id as string, label: p.label })),
   ];
 
@@ -49,30 +51,30 @@ export function RoomSettings() {
       setCopied(key);
       setTimeout(() => setCopied((k) => (k === key ? null : k)), 2000);
     } catch {
-      toast.error("Couldn't copy — long-press to select.");
+      toast.error(tx("Couldn't copy — long-press to select."));
     }
   }
 
   async function share() {
     if (!inviteUrl) return;
-    const msg = `Join me on DateRoom: ${inviteUrl}\n\nRoom ID: ${code}   PIN: ${pin}`;
+    const msg = tx("Join me on DateRoom: {{inviteUrl}}\n\nRoom ID: {{code}}   PIN: {{pin}}", { inviteUrl, code, pin });
     if (navigator.share) {
       try {
-        await navigator.share({ title: "DateRoom invite", text: msg });
+        await navigator.share({ title: tx("DateRoom invite"), text: msg });
         return;
       } catch {
         /* fall through to clipboard */
       }
     }
     await navigator.clipboard.writeText(msg).then(
-      () => toast.success("Invite copied."),
-      () => toast.error("Couldn't share."),
+      () => toast.success(tx("Invite copied.")),
+      () => toast.error(tx("Couldn't share.")),
     );
   }
 
   async function pickBackground(id: string) {
     if (!session.canPersist) {
-      toast.error("Only members can change the room.");
+      toast.error(tx("Only members can change the room."));
       return;
     }
     setBusy(true);
@@ -87,9 +89,9 @@ export function RoomSettings() {
         from: session.senderId,
         by: session.displayName,
       });
-      toast.success(`Room set to ${backgroundMoodLabel(id)}.`);
+      toast.success(tx("Room set to {{backgroundMoodLabel}}.", { backgroundMoodLabel: backgroundMoodLabel(id) }));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't update the room.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't update the room."));
     } finally {
       setBusy(false);
     }
@@ -100,19 +102,19 @@ export function RoomSettings() {
       {/* Theme — it used to sit permanently on top of the stage; it belongs
           with the room's own settings, where you come to change the room. */}
       <section className="flex flex-col gap-3">
-        <p className="px-1 text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Room
+        <p className="px-1 text-label font-semibold text-muted-foreground">
+          {tx("Room")}
         </p>
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent("dr:room:open-theme"))}
-          className="focus-ring group flex w-full items-center gap-3 rounded-2xl border border-primary/[0.12] bg-primary/[0.03] px-4 py-3.5 text-left transition hover:border-primary/30 hover:bg-primary/[0.07]"
+          className="focus-ring group flex w-full items-center gap-3 rounded-2xl border border-primary/[0.12] bg-primary/[0.03] px-4 py-3.5 text-start transition hover:border-primary/30 hover:bg-primary/[0.07]"
         >
           <Palette className="h-[18px] w-[18px] shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-body text-cream">Theme</span>
+            <span className="block truncate text-body text-cream">{tx("Theme")}</span>
             <span className="block truncate text-label text-muted-foreground">
-              Set the mood and colour of the room.
+              {tx("Set the mood and colour of the room.")}
             </span>
           </span>
           <ChevronRight
@@ -124,12 +126,12 @@ export function RoomSettings() {
 
       {/* Invite — mirrors the pre-room share block. */}
       <section className="flex flex-col gap-3">
-        <p className="px-1 text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Invite
+        <p className="px-1 text-label font-semibold text-muted-foreground">
+          {tx("Invite")}
         </p>
         <div className="grid grid-cols-2 gap-3">
-          <CodeCopyTile label="Room ID" value={code} copied={copied === "code"} onCopy={() => copy(code, "code")} />
-          <CodeCopyTile label="Passcode (PIN)" value={pin} copied={copied === "pin"} onCopy={() => copy(pin, "pin")} />
+          <CodeCopyTile label={tx("Room ID")} value={code} copied={copied === "code"} onCopy={() => copy(code, "code")} />
+          <CodeCopyTile label={tx("Passcode (PIN)")} value={pin} copied={copied === "pin"} onCopy={() => copy(pin, "pin")} />
         </div>
         <div className="flex flex-col gap-2">
           <button
@@ -143,11 +145,11 @@ export function RoomSettings() {
           >
             {copied === "link" ? (
               <>
-                <Check className="h-3.5 w-3.5" /> Link copied
+                <Check className="h-3.5 w-3.5" /> {" "}{tx("Link copied")}
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" /> Copy invite link
+                <Copy className="h-3.5 w-3.5" /> {" "}{tx("Copy invite link")}
               </>
             )}
           </button>
@@ -158,15 +160,15 @@ export function RoomSettings() {
             className="flex items-center justify-center gap-2 rounded-full py-2.5 text-label font-semibold text-primary-foreground shadow-md transition hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: "var(--room-accent)" }}
           >
-            <Share2 className="h-3.5 w-3.5" /> Invite partner…
+            <Share2 className="h-3.5 w-3.5" /> {" "}{tx("Invite partner…")}
           </button>
         </div>
       </section>
 
       {/* Background — the chosen preset also sets the room accent. */}
       <section className="flex flex-col gap-2">
-        <p className="px-1 text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Background {busy && <Loader2 className="ml-1 inline h-3 w-3 animate-spin" />}
+        <p className="px-1 text-label font-semibold text-muted-foreground">
+          {tx("Background")}{" "} {busy && <Loader2 className="ms-1 inline h-3 w-3 animate-spin" />}
         </p>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {bgOptions.map((b) => (
@@ -181,14 +183,14 @@ export function RoomSettings() {
                   : "border-white/[0.08] bg-white/[0.02] text-muted-foreground hover:text-cream",
               )}
             >
-              {b.label}
+              {tx(b.label)}
             </button>
           ))}
         </div>
       </section>
 
       {!session.canPersist && (
-        <p className="px-1 text-label text-muted-foreground">Sign in as a member to change the room.</p>
+        <p className="px-1 text-label text-muted-foreground">{tx("Sign in as a member to change the room.")}</p>
       )}
     </div>
   );
@@ -205,25 +207,26 @@ function CodeCopyTile({
   copied: boolean;
   onCopy: () => void;
 }) {
+  useLang();
   return (
     <button
       type="button"
       onClick={onCopy}
-      aria-label={`Copy ${label}`}
+      aria-label={tx("Copy {{label}}", { label })}
       className={cn(
-        "group rounded-2xl border border-primary/20 bg-black/25 px-4 py-2 text-left transition hover:border-primary/40 hover:bg-black/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        "group rounded-2xl border border-primary/20 bg-black/25 px-4 py-2 text-start transition hover:border-primary/40 hover:bg-black/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
         copied && "border-emerald-400/40 bg-emerald-400/5",
       )}
     >
       <div className="flex items-center justify-between">
-        <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">{label}</p>
+        <p className="text-label font-semibold text-muted-foreground">{label}</p>
         {copied ? (
           <Check className="h-3 w-3 text-emerald-300" />
         ) : (
-          <Copy className="h-3 w-3 text-muted-foreground/70" />
+          <Copy className="h-3 w-3 text-muted-foreground" />
         )}
       </div>
-      <p className="select-all text-title font-semibold tracking-wider text-primary tabular-nums">{value || "—"}</p>
+      <p className="select-all text-title font-semibold tracking-wider text-primary tabular-nums">{tx(value) || "—"}</p>
     </button>
   );
 }

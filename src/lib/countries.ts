@@ -3,6 +3,8 @@
  * Codes are persisted on /v1/users/me.country.
  */
 
+import { uiLocale } from "@/i18n/tx";
+
 export type Country = { code: string; name: string };
 
 /** Regional-indicator unicode flag for a 2-letter ISO code. Renders
@@ -13,6 +15,17 @@ export function flagFor(code: string): string {
   return String.fromCodePoint(
     ...upper.split("").map((c) => 0x1f1e6 + (c.charCodeAt(0) - 0x41)),
   );
+}
+
+/** The country's name in the app's language. */
+export function countryLabel(c: Country): string {
+  const locale = uiLocale();
+  if (!locale) return c.name;
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(c.code) ?? c.name;
+  } catch {
+    return c.name;
+  }
 }
 
 export function countryByCode(code: string | null | undefined): Country | null {

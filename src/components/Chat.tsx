@@ -3,6 +3,7 @@
  * which owns the messages, the sends, and the unread count for the whole
  * room visit. Message shapes and merging live in lib/chatMessages.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Send, Smile } from "lucide-react";
 import { useRoomSession } from "@/context/RoomSessionContext";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
  *  `names` (user id to name) covers people who aren't in the room right now;
  *  everyone present is named from presence. */
 export function Chat({ names }: { names?: Record<string, string> } = {}) {
+  useLang();
   const room = useRoomSession();
   const chat = useChatRoom();
   const messages = chat?.messages ?? [];
@@ -96,7 +98,7 @@ export function Chat({ names }: { names?: Record<string, string> } = {}) {
       >
         {messages.length === 0 ? (
           <div className="m-auto px-6 text-center text-body text-muted-foreground">
-            {isGroup ? "Say hi to the squad." : "Say something sweet, or just check in."}
+            {isGroup ? tx("Say hi to the squad.") : tx("Say something sweet, or just check in.")}
           </div>
         ) : (
           messages.map((m, idx) => {
@@ -118,8 +120,8 @@ export function Chat({ names }: { names?: Record<string, string> } = {}) {
                 style={{ animationDelay: `${Math.min(idx * 20, 200)}ms` }}
               >
                 {showAttribution && (
-                  <span className="dr-eyebrow mb-1 px-1 text-muted-foreground/80">
-                    {isMine ? "you" : isGroup ? nameOf(m.from_user_id) : "them"}
+                  <span className="dr-eyebrow mb-1 px-1 text-muted-foreground">
+                    {isMine ? tx("you") : isGroup ? nameOf(m.from_user_id) : tx("them")}
                   </span>
                 )}
                 <div
@@ -144,7 +146,7 @@ export function Chat({ names }: { names?: Record<string, string> } = {}) {
 
       {chat && chat.pendingCount > 0 && (
         <p className="shrink-0 px-4 pb-1 text-label text-muted-foreground">
-          Delivered when your date is in the room.
+          {tx("Delivered when your date is in the room.")}
         </p>
       )}
 
@@ -160,22 +162,22 @@ export function Chat({ names }: { names?: Record<string, string> } = {}) {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
             rows={1}
-            placeholder="Type a message…"
-            aria-label="Message"
+            placeholder={tx("Type a message…")}
+            aria-label={tx("Message")}
             className="max-h-32 min-h-[1.75rem] flex-1 resize-none bg-transparent py-1 text-body text-cream outline-none placeholder:text-muted-foreground"
           />
           <button
             type="submit"
             disabled={!text.trim()}
-            aria-label="Send"
+            aria-label={tx("Send")}
             className="focus-ring flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
             style={{ backgroundColor: "var(--room-accent, hsl(var(--primary)))" }}
           >
             <Send className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-1.5 px-1 text-label text-muted-foreground/70">
-          Enter to send · Shift + Enter for a new line
+        <p className="mt-1.5 px-1 text-label text-muted-foreground">
+          {tx("Enter to send · Shift + Enter for a new line")}
         </p>
       </form>
     </div>
@@ -193,6 +195,7 @@ const EMOJI = [
 ];
 
 function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
+  useLang();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -217,14 +220,14 @@ function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label="Add an emoji"
+        aria-label={tx("Add an emoji")}
         aria-expanded={open}
         className="focus-ring flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-white/[0.06] hover:text-cream"
       >
         <Smile className="h-4 w-4" />
       </button>
       {open && (
-        <div className="absolute bottom-full left-0 z-10 mb-2 w-[17rem] rounded-2xl border border-white/10 bg-card/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl animate-fade-in">
+        <div className="absolute bottom-full start-0 z-10 mb-2 w-[17rem] rounded-2xl border border-white/10 bg-card/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl animate-fade-in">
           <div className="grid grid-cols-8 gap-0.5">
             {EMOJI.map((e) => (
               <button
@@ -273,14 +276,14 @@ class ChatErrorBoundary extends Component<
       return (
         <div className="flex flex-col h-full items-center justify-center gap-3 p-6 text-center">
           <p className="text-cream/80 text-body max-w-xs leading-relaxed">
-            Chat hit a snag. Refresh to keep going.
+            {tx("Chat hit a snag. Refresh to keep going.")}
           </p>
           <button
             type="button"
             onClick={this.reset}
-            className="focus-ring text-label uppercase tracking-[0.28em] text-muted-foreground hover:text-cream transition"
+            className="focus-ring text-label text-muted-foreground hover:text-cream transition"
           >
-            try again
+            {tx("Try again")}
           </button>
         </div>
       );

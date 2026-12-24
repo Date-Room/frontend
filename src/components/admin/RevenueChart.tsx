@@ -1,9 +1,10 @@
 /**
- * One series, thin bars, a baseline, four grid lines, a single direct label on
- * the last point, hover tooltip per bar. The series wears the admin primary
- * (electric cyan); one series, so no legend and the title names it.
+ * One series of daily bars: thin columns, a baseline, four quiet grid lines
+ * and real dates along the bottom. Drawn at the size it is shown, so the
+ * labels stay readable on a phone. Point at a day, or use the arrow keys,
+ * to read its value above the chart; the newest day shows otherwise.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type Point = { day: string; value: number };
 
@@ -21,60 +22,98 @@ function fmt(n: number): string {
   return String(n);
 }
 
-export function RevenueChart({ points, unit = "", height = 200 }: { points: Point[]; unit?: string; height?: number }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const w = 760;
-  const padL = 40;
-  const padB = 22;
-  const padT = 14;
+const longDay = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
+const shortDay = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "short" });
+
+export function RevenueChart({ points, unit = "", height = 200, label = "Daily settled revenue" }: { points: Point[]; unit?: string; height?: number; label?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(760);
+  const [at, setAt] = useState<number | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => { if (el.clientWidth > 0) setW(el.clientWidth); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const padL = 38, padR = 4, padB = 24, padT = 8;
   const max = niceMax(Math.max(...points.map((p) => p.value), 0));
-  const bw = (w - padL - 8) / Math.max(points.length, 1);
+  const step = (w - padL - padR) / Math.max(points.length, 1);
+  const bar = Math.max(1, Math.min(step - 2, 22));
   const y = (v: number) => height - padB - (height - padB - padT) * (v / max);
   const last = points.length - 1;
+  const shown = at != null && at <= last ? at : last;
+  const ticks = Math.max(2, Math.min(points.length, Math.floor((w - padL) / 110)));
+  const tickAt = points.length < 2 ? points.map((_, i) => i) : Array.from({ length: ticks }, (_, i) => Math.round((i * last) / (ticks - 1)));
+  const move = (by: number) => setAt(Math.max(0, Math.min(last, shown + by)));
+
   return (
-    <div className="relative">
-      <svg viewBox={`0 0 ${w} ${height}`} width="100%" className="block" role="img" aria-label="Daily settled revenue">
+    <div ref={box}>
+      <p className="flex items-baseline gap-2 text-xs text-muted-foreground" aria-live="polite">
+        {points[shown] ? (
+          <>
+            <span className="text-base font-semibold tabular-nums text-cream">{points[shown].value.toLocaleString("en")}{unit}</span>
+            {longDay(points[shown].day)}
+          </>
+        ) : (
+          "Nothing to show yet."
+        )}
+      </p>
+      <svg
+        width={w}
+        height={height}
+        viewBox={`0 0 ${w} ${height}`}
+        className="mt-1 block max-w-full rounded"
+        role="img"
+        aria-label={`${label}. Left and right arrows read each day.`}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          move(e.key === "ArrowLeft" ? -1 : 1);
+        }}
+        onBlur={() => setAt(null)}
+        onPointerMove={(e) => {
+          const left = e.currentTarget.getBoundingClientRect().left;
+          setAt(Math.max(0, Math.min(last, Math.floor((e.clientX - left - padL) / step))));
+        }}
+        onPointerLeave={() => setAt(null)}
+      >
         {[0.25, 0.5, 0.75, 1].map((g) => (
           <g key={g}>
-            <line x1={padL} x2={w - 8} y1={y(max * g)} y2={y(max * g)} stroke="hsl(222 24% 16%)" strokeWidth="1" />
-            <text x={padL - 6} y={y(max * g) + 4} textAnchor="end" fontSize="10" fill="hsl(215 20% 55%)">{fmt(max * g)}</text>
+            <line x1={padL} x2={w - padR} y1={y(max * g)} y2={y(max * g)} stroke="hsl(var(--border))" strokeWidth="1" />
+            <text x={padL - 8} y={y(max * g) + 4} textAnchor="end" fontSize="11" fill="hsl(var(--muted-foreground))">{fmt(max * g)}</text>
           </g>
         ))}
-        <line x1={padL} x2={w - 8} y1={height - padB} y2={height - padB} stroke="hsl(222 24% 24%)" />
         {points.map((p, i) => {
-          const x = padL + i * bw;
           const h = height - padB - y(p.value);
           return (
             <rect
               key={p.day}
-              x={x + 1.5}
+              x={padL + i * step + (step - bar) / 2}
               y={y(p.value)}
-              width={Math.max(bw - 3, 1)}
-              height={Math.max(h, 0)}
-              rx="2"
-              fill={i === last || i === hover ? "hsl(var(--neon))" : "hsl(var(--neon) / 0.5)"}
-              onMouseEnter={() => setHover(i)}
-              onMouseLeave={() => setHover(null)}
+              width={bar}
+              height={Math.max(h, p.value > 0 ? 2 : 0)}
+              rx={Math.min(3, bar / 2)}
+              fill={i === shown ? "hsl(var(--primary))" : "hsl(var(--primary) / 0.45)"}
             />
           );
         })}
-        {points.length > 0 && (
-          <text x={padL + last * bw + bw / 2} y={y(points[last].value) - 6} textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(210 40% 96%)">
-            {fmt(points[last].value)}{unit}
+        <line x1={padL} x2={w - padR} y1={height - padB + 0.5} y2={height - padB + 0.5} stroke="hsl(var(--muted-foreground) / 0.5)" />
+        {tickAt.map((i, n) => (
+          <text
+            key={`${i}-${n}`}
+            x={n === 0 ? padL : n === tickAt.length - 1 ? w - padR : padL + (i + 0.5) * step}
+            y={height - 6}
+            textAnchor={n === 0 ? "start" : n === tickAt.length - 1 ? "end" : "middle"}
+            fontSize="11"
+            fill="hsl(var(--muted-foreground))"
+          >
+            {shortDay(points[i].day)}
           </text>
-        )}
-        {points.length > 0 && (
-          <>
-            <text x={padL} y={height - 6} fontSize="10" fill="hsl(215 20% 55%)">{points[0].day.slice(5)}</text>
-            <text x={w - 8} y={height - 6} textAnchor="end" fontSize="10" fill="hsl(215 20% 55%)">{points[last].day.slice(5)}</text>
-          </>
-        )}
+        ))}
       </svg>
-      {hover != null && points[hover] && (
-        <div className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-md border border-white/[0.14] bg-card px-2 py-1 text-label text-cream shadow">
-          {points[hover].day} · {points[hover].value.toLocaleString()}{unit}
-        </div>
-      )}
     </div>
   );
 }

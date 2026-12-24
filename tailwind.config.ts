@@ -22,8 +22,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+        sans: ['"DM Sans"', '"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
+        serif: ['"Playfair Display"', '"Amiri"', 'Georgia', 'serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -53,6 +53,10 @@ export default {
           alt: "hsl(var(--primary-fill-alt))",
           foreground: "hsl(var(--on-fill))",
         },
+        /* Admin only: what a number or state means. Defined on `.theme-admin`. */
+        good: "hsl(var(--good))",
+        warn: "hsl(var(--warn))",
+        bad: "hsl(var(--bad))",
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",

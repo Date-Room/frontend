@@ -18,7 +18,7 @@ export function GameStage({
   return (
     <div
       className={cn(
-        "dr-stageroom flex h-full min-h-0 flex-col gap-5 overflow-y-auto p-5 sm:p-6 animate-fade-in",
+        "dr-stageroom flex h-full min-h-0 flex-col gap-5 overflow-y-auto p-5 sm:p-6 [&>*]:shrink-0 animate-fade-in",
         hero && "dr-stageroom--themed",
         dimmed && "dr-stageroom--dim",
         className,

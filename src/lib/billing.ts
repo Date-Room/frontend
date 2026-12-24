@@ -1,6 +1,7 @@
 /**
  * Billing client — Stripe (global) + M-Pesa (KE/TZ/UG) payment rails.
  */
+import { tx, txMark, uiLocale } from "@/i18n/tx";
 import { api } from "@/lib/api";
 import { runMpesaPayment } from "@/lib/mpesaFlow";
 
@@ -11,7 +12,7 @@ export type PaymentProvider = "stripe" | "mpesa" | "store";
 export type BillableProduct = "date_pack" | "long_pack" | "together" | "crew";
 
 /** Shown wherever a store-region user would otherwise see a checkout. */
-export const STORE_ONLY_MESSAGE = "Purchases are available in the DateRoom app.";
+export const STORE_ONLY_MESSAGE = txMark("Purchases are available in the DateRoom app.");
 
 export type SubscriptionSnapshot = {
   id: string;
@@ -144,10 +145,10 @@ export function getMpesaTransactionStatus(
 }
 
 const PRODUCT_LABELS: Partial<Record<BillableProduct, string>> = {
-  date_pack: "Date Pack",
-  long_pack: "Long Pack",
-  together: "Together plan",
-  crew: "Crew plan",
+  date_pack: txMark("Date Pack"),
+  long_pack: txMark("Long Pack"),
+  together: txMark("Together plan"),
+  crew: txMark("Crew plan"),
 };
 
 /** Start checkout on the correct rail. Stripe redirects; M-Pesa returns when done. */
@@ -195,7 +196,7 @@ export async function purchaseProduct(
 export function formatProductPrice(product: BillingProduct): string | null {
   if (product.amount == null) return null;
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(uiLocale(), {
       style: "currency",
       currency: product.currency,
       maximumFractionDigits: 0,
@@ -207,7 +208,7 @@ export function formatProductPrice(product: BillingProduct): string | null {
 
 export function paymentRailLabel(provider: PaymentProvider): string {
   if (provider === "mpesa") return "M-Pesa";
-  if (provider === "store") return "the DateRoom app";
+  if (provider === "store") return tx("the DateRoom app");
   return "Stripe";
 }
 
@@ -231,7 +232,7 @@ export function isCheckoutReady(config: BillingConfig): boolean {
 export function checkoutBlockedMessage(config: BillingConfig): string | null {
   if (isStoreCheckout(config)) return STORE_ONLY_MESSAGE;
   if (!isCheckoutReady(config)) {
-    return `Checkout is not available yet — ${paymentRailLabel(config.payment_provider)} is not configured on the server.`;
+    return tx("Checkout is not available yet — {{paymentRailLabel}} is not configured on the server.", { paymentRailLabel: paymentRailLabel(config.payment_provider) });
   }
   return null;
 }

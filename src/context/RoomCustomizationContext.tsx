@@ -19,6 +19,7 @@
  * values: `bg-[var(--room-accent)]`, `border-[var(--room-accent)]/40`,
  * etc.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRoomByCode, listMyRooms, type InviteCard } from "@/lib/rooms";
@@ -73,6 +74,7 @@ export function RoomCustomizationProvider({
 }: {
   children: React.ReactNode;
 }) {
+  useLang();
   const session = useRoomSession();
   const queryClient = useQueryClient();
 
@@ -107,7 +109,7 @@ export function RoomCustomizationProvider({
 
   const { data: card, dataUpdatedAt: cardUpdatedAt } = useQuery({
     queryKey: ["invite-card", roomCode],
-    queryFn: () => (roomCode ? getRoomByCode(roomCode) : Promise.reject("no code")),
+    queryFn: () => (roomCode ? getRoomByCode(roomCode) : Promise.reject(tx("no code"))),
     enabled: !!roomCode,
     staleTime: 0,
     refetchOnMount: "always",

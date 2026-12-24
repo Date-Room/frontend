@@ -1,11 +1,13 @@
+
+import { tx } from "@/i18n/tx";
 export type ConnectionIntent = "playful" | "heartfelt" | "electric" | "reconnect";
 
 export function connectionIntentLabel(id: ConnectionIntent): string {
   switch (id) {
     case "electric":
-      return "Electric · brave flirt";
+      return tx("Electric · brave flirt");
     case "reconnect":
-      return "Reconnect · soften";
+      return tx("Reconnect · soften");
     case "playful":
       return "Playful";
     case "heartfelt":

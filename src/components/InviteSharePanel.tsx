@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useCallback, useState } from "react";
 import { Check, Copy, Link2 } from "lucide-react";
 import { toast } from "sonner";
@@ -25,6 +26,7 @@ function ZoomCopyButton({
   compactLabel?: string;
   onClick: () => void;
 }) {
+  useLang();
   return (
     <button
       type="button"
@@ -39,13 +41,13 @@ function ZoomCopyButton({
       {copied ? (
         <>
           <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden />
-          <span className="hidden sm:inline">Copied</span>
-          <span className="sm:hidden">Done</span>
+          <span className="hidden sm:inline">{tx("Copied")}</span>
+          <span className="sm:hidden">{tx("Done")}</span>
         </>
       ) : (
         <>
           <Copy className="w-3.5 h-3.5 opacity-70" aria-hidden />
-          <span>{compactLabel ?? "Copy"}</span>
+          <span>{compactLabel ?? tx("Copy")}</span>
         </>
       )}
     </button>
@@ -53,6 +55,7 @@ function ZoomCopyButton({
 }
 
 export function InviteSharePanel({ recipientName, shareLink, guestInviteId, className }: InviteSharePanelProps) {
+  useLang();
   const meetingIdFormatted = formatMeetingIdDisplay(guestInviteId);
   const [copiedKey, setCopiedKey] = useState<CopiedKey>(null);
 
@@ -66,7 +69,7 @@ export function InviteSharePanel({ recipientName, shareLink, guestInviteId, clas
       await navigator.clipboard.writeText(text);
       flashCopied(key);
     } catch {
-      toast.error("Could not copy — try selecting the text manually.");
+      toast.error(tx("Could not copy — try selecting the text manually."));
     }
   }
 
@@ -81,17 +84,17 @@ export function InviteSharePanel({ recipientName, shareLink, guestInviteId, clas
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card text-card-foreground shadow-[0_12px_40px_rgba(0,0,0,0.35)] overflow-hidden text-left",
+        "rounded-xl border border-border bg-card text-card-foreground shadow-[0_12px_40px_rgba(0,0,0,0.35)] overflow-hidden text-start",
         className,
       )}
       role="region"
-      aria-label="Meeting invitation details"
+      aria-label={tx("Meeting invitation details")}
     >
       {/* Zoom-like modal header */}
       <div className="border-b border-border bg-muted/40 px-4 py-3 sm:px-5">
-        <h3 className="text-body font-semibold tracking-tight text-foreground">Share meeting info</h3>
+        <h3 className="text-body font-semibold tracking-tight text-foreground">{tx("Share meeting info")}</h3>
         <p className="text-body text-muted-foreground mt-1 leading-snug">
-          Send the invitation link or meeting ID — same layout as Zoom. Your guest opens it to reach the lobby.
+          {tx("Send the invitation link or meeting ID — same layout as Zoom. Your guest opens it to reach the lobby.")}
         </p>
       </div>
 
@@ -103,14 +106,14 @@ export function InviteSharePanel({ recipientName, shareLink, guestInviteId, clas
               <Link2 className="w-4 h-4 text-muted-foreground" aria-hidden />
             </div>
             <div className="min-w-0 space-y-1.5">
-              <p className="text-body font-semibold text-foreground">Invitation link</p>
+              <p className="text-body font-semibold text-foreground">{tx("Invitation link")}</p>
               <p className="text-body font-mono text-muted-foreground break-all leading-relaxed">{shareLink}</p>
             </div>
           </div>
           <ZoomCopyButton
             copied={copiedKey === "link"}
-            label="Copy invitation link"
-            compactLabel="Copy link"
+            label={tx("Copy invitation link")}
+            compactLabel={tx("Copy link")}
             onClick={() => void copyText(shareLink, "link")}
           />
         </div>
@@ -118,7 +121,7 @@ export function InviteSharePanel({ recipientName, shareLink, guestInviteId, clas
         {/* Meeting ID row */}
         <div className="px-4 py-4 sm:px-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="text-body font-semibold text-foreground">Meeting ID</p>
+            <p className="text-body font-semibold text-foreground">{tx("Meeting ID")}</p>
             <p
               className="text-title font-semibold tracking-[0.2em] font-mono tabular-nums text-foreground select-all"
               translate="no"
@@ -126,13 +129,13 @@ export function InviteSharePanel({ recipientName, shareLink, guestInviteId, clas
               {meetingIdFormatted}
             </p>
             <p className="text-label text-muted-foreground font-mono">
-              Path: /i/{guestInviteId}
+              {tx("Path: /i/{{guestInviteId}}", { guestInviteId })}
             </p>
           </div>
           <ZoomCopyButton
             copied={copiedKey === "meetingId"}
-            label="Copy meeting ID"
-            compactLabel="Copy ID"
+            label={tx("Copy meeting ID")}
+            compactLabel={tx("Copy ID")}
             onClick={() => void copyText(meetingIdPaste, "meetingId")}
           />
         </div>
@@ -145,21 +148,21 @@ export function InviteSharePanel({ recipientName, shareLink, guestInviteId, clas
           onClick={() => void copyText(invitationBody, "invite")}
           className={cn(
             "w-full rounded-lg py-3 px-4 text-body font-semibold transition-all flex items-center justify-center gap-2",
-            "bg-fill text-primary-foreground hover:opacity-[0.96] shadow-[0_4px_24px_rgba(232,166,83,0.28)]",
+            "bg-fill text-primary-foreground hover:opacity-[0.96] shadow-[0_4px_24px_rgba(237,197,148,0.28)]",
           )}
         >
           {copiedKey === "invite" ? (
             <>
-              <Check className="w-4 h-4" aria-hidden /> Invitation copied
+              <Check className="w-4 h-4" aria-hidden /> {" "}{tx("Invitation copied")}
             </>
           ) : (
             <>
-              <Copy className="w-4 h-4 opacity-90" aria-hidden /> Copy invitation
+              <Copy className="w-4 h-4 opacity-90" aria-hidden /> {" "}{tx("Copy invitation")}
             </>
           )}
         </button>
         <p className="text-label text-center text-muted-foreground leading-relaxed px-1">
-          Includes join link and meeting ID — ready to paste into Messages, email, or Calendar.
+          {tx("Includes join link and meeting ID — ready to paste into Messages, email, or Calendar.")}
         </p>
       </div>
     </div>

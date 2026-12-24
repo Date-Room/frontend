@@ -1,3 +1,4 @@
+import { tx, txRich, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useReducedActivity } from "@/lib/activities/useReducedActivity";
@@ -44,6 +45,7 @@ const SET_TONE: Record<number, string> = {
 };
 
 export function Closer() {
+  useLang();
   const { state, emit, senderId } = useReducedActivity(
     "the_36",
     initialClState,
@@ -64,7 +66,7 @@ export function Closer() {
 
   const q = CL_QUESTIONS[Math.min(state.n, CL_TOTAL - 1)];
   const inTurns = state.phase === "turns";
-  const typed = useTypewriter(q.q, inTurns);
+  const typed = useTypewriter(tx(q.q), inTurns);
   const iAnswer = inTurns && state.sub === "answering" &&
     (clAnswererIsStarter(state) ? senderId === state.starter_id : senderId !== state.starter_id);
   const iRule = inTurns && state.sub === "ruling" && state.answerer_id != null && state.answerer_id !== senderId;
@@ -73,20 +75,20 @@ export function Closer() {
   useEffect(() => {
     const snap =
       state.phase === "setup"
-        ? { now: "Pick a stretch: 3, 6 or 12 questions. Stopping later saves your place.", step: 0 }
+        ? { now: tx("Pick a stretch: 3, 6 or 12 questions. Stopping later saves your place."), step: 0 }
         : state.phase === "turns"
           ? state.sub === "answering"
             ? iAnswer
-              ? { now: "Your turn. Answer out loud, then tap That's my answer.", step: 1 }
-              : { now: `Listen — ${partnerName} is answering.`, step: 1 }
+              ? { now: tx("Your turn. Answer out loud, then tap That's my answer."), step: 1 }
+              : { now: tx("Listen — {{partnerName}} is answering.", { partnerName }), step: 1 }
             : iRule
-              ? { now: "Rule what you heard: Answered, Half of it, or Dodged it.", step: 2 }
-              : { now: `${partnerName} is ruling what they heard.`, step: 2 }
+              ? { now: tx("Rule what you heard: Answered, Half of it, or Dodged it."), step: 2 }
+              : { now: tx("{{partnerName}} is ruling what they heard.", { partnerName }), step: 2 }
           : state.phase === "keep"
-            ? { now: `Save one line you heard from ${partnerName}.`, step: 3 }
+            ? { now: tx("Save one line you heard from {{partnerName}}.", { partnerName }), step: 3 }
             : state.phase === "eyes"
-              ? { now: "Four minutes. Just look.", step: 3 }
-              : { now: "Continue together, or stop here — stopping saves your place.", step: 3 };
+              ? { now: tx("Four minutes. Just look."), step: 3 }
+              : { now: tx("Continue together, or stop here — stopping saves your place."), step: 3 };
     setHelpNow("the_36", snap);
   }, [state.phase, state.sub, iAnswer, iRule, partnerName]);
 
@@ -124,13 +126,13 @@ export function Closer() {
     return (
       <GameLanding
         gameId="the_36"
-        title="Closer"
-        promise="The 36 questions from a 1997 closeness study, in short stoppable stretches. You never have to finish it, and stopping saves your place."
-        minutes="≈ 10 min per stretch of 3"
+        title={tx("Closer")}
+        promise={tx("The 36 questions from a 1997 closeness study, in short stoppable stretches. You never have to finish it, and stopping saves your place.")}
+        minutes={tx("≈ 10 min per stretch of 3")}
         beats={[
-          "Pick a stretch: 3, 6 or 12 questions. Every stretch ends on a real off-ramp.",
-          `You both answer each question out loud, in turns. When you finish, ${partnerName} rules it: answered, half of it, or dodged it. That's noticing, not scoring.`,
-          "Each stretch, you both keep one line you heard. The night can close on four minutes of silent eye contact.",
+          tx("Pick a stretch: 3, 6 or 12 questions. Every stretch ends on a real off-ramp."),
+          tx("You both answer each question out loud, in turns. When you finish, {{partnerName}} rules it: answered, half of it, or dodged it. That's noticing, not scoring.", { partnerName }),
+          tx("Each stretch, you both keep one line you heard. The night can close on four minutes of silent eye contact."),
         ]}
       >
         <div className="flex gap-2.5">
@@ -145,23 +147,23 @@ export function Closer() {
               ].join(" ")}
             >
               <span className="font-serif text-display text-cream">{v}</span>
-              <span className="text-label uppercase tracking-[0.16em] text-muted-foreground">
-                {v === 3 ? "a taste · 10 min" : v === 6 ? "a stretch · 25 min" : "a full set · the long one"}
+              <span className="text-label text-muted-foreground">
+                {v === 3 ? tx("a taste · 10 min") : v === 6 ? tx("a stretch · 25 min") : tx("a full set · the long one")}
               </span>
             </button>
           ))}
         </div>
         <div className="flex items-center gap-2 text-label text-muted-foreground">
-          <span>Start at question</span>
+          <span>{tx("Start at question")}</span>
           <button type="button" onClick={() => setStartAt((v) => Math.max(0, v - 1))} className="focus-ring h-7 w-7 rounded-full border border-white/15 text-cream">−</button>
           <span className="w-6 text-center text-body text-cream tabular-nums">{startAt + 1}</span>
           <button type="button" onClick={() => setStartAt((v) => Math.min(CL_TOTAL - 1, v + 1))} className="focus-ring h-7 w-7 rounded-full border border-white/15 text-cream">+</button>
-          <span className="text-muted-foreground/70">(picked up from a past date)</span>
+          <span className="text-muted-foreground">{tx("(picked up from a past date)")}</span>
         </div>
         <Button onClick={() => emit("begin", { stretch: stretchPick, start_at: startAt })} className={accentBtn} style={accentStyle}>
-          Begin at question {startAt + 1}
+          {tx("Begin at question {{startAt}}", { startAt: startAt + 1 })}
         </Button>
-        <p className="text-label text-muted-foreground/70">After Aron et al. (1997).</p>
+        <p className="text-label text-muted-foreground">{tx("After Aron et al. (1997).")}</p>
       </GameLanding>
     );
   }
@@ -175,26 +177,26 @@ export function Closer() {
     return (
       <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5 sm:p-6 animate-fade-in">
         <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="font-serif text-display italic text-cream">{state.banked ? "Banked" : "The whole thing"}</p>
+          <p className="lp-serif text-3xl leading-tight text-cream">{state.banked ? tx("Banked") : tx("The whole thing")}</p>
           <p className="max-w-sm text-label text-muted-foreground">
             {state.banked
-              ? `You stopped at question ${state.n + 1} on purpose. Set ${q.set}, ${CL_SET_NAMES[q.set]}, is where you pick up next date.`
+              ? tx("You stopped at question {{nValue}} on purpose. Set {{set}}, {{CL_SET_NAMES}}, is where you pick up next date.", { nValue: state.n + 1, set: q.set, CL_SET_NAMES: tx(CL_SET_NAMES[q.set]) })
               : state.did_eyes
-                ? "You went all the way through, and sat in the silence."
-                : "All thirty-six, answered."}
+                ? tx("You went all the way through, and sat in the silence.")
+                : tx("All thirty-six, answered.")}
           </p>
         </div>
 
         {state.keeps.length > 0 && (
           <div className="flex flex-col gap-2">
-            <p className="text-label font-semibold uppercase tracking-[0.28em]" style={{ color: "var(--room-accent)" }}>What you kept</p>
+            <p className="text-label font-semibold" style={{ color: "var(--room-accent)" }}>{tx("What you kept")}</p>
             {state.keeps.map((k, i) => (
               <div key={i} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3">
-                <p className="text-label uppercase tracking-[0.16em] text-muted-foreground">{CL_QUESTIONS[k.q]?.q}</p>
-                <p className="mt-1 text-body italic text-cream/90">
-                  &ldquo;{k.note}&rdquo;
-                  <span className="ml-2 text-label not-italic uppercase tracking-[0.16em] text-muted-foreground">
-                    kept by {k.by === senderId ? "you" : partnerName}
+                <p className="text-label text-muted-foreground">{tx(CL_QUESTIONS[k.q]?.q)}</p>
+                <p className="mt-1 text-body text-cream/90">
+                  &ldquo;{tx(k.note)}&rdquo;
+                  <span className="ms-2 text-label text-muted-foreground">
+                    {tx("Kept by {{value}}", { value: k.by === senderId ? tx("you") : partnerName })}
                   </span>
                 </p>
               </div>
@@ -203,15 +205,15 @@ export function Closer() {
         )}
 
         <div className="flex flex-col gap-2">
-          <p className="text-label font-semibold uppercase tracking-[0.28em]" style={{ color: "var(--room-accent)" }}>How you showed up</p>
+          <p className="text-label font-semibold" style={{ color: "var(--room-accent)" }}>{tx("How you showed up")}</p>
           <div className="grid grid-cols-2 gap-2 text-center text-label">
-            {[{ name: "You", e: mine }, theirs ? { name: partnerName, e: theirs } : null].map(
+            {[{ name: tx("You"), e: mine }, theirs ? { name: partnerName, e: theirs } : null].map(
               (row) =>
                 row && (
                   <div key={row.name} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3">
-                    <p className="text-label uppercase tracking-[0.2em] text-muted-foreground">{row.name}</p>
+                    <p className="text-label text-muted-foreground">{row.name}</p>
                     <p className="mt-1 text-cream/90">
-                      {row.e.answered} answered · {row.e.half} half · {row.e.dodged} dodged
+                      {tx("{{answered}} answered · {{half}} half · {{dodged}} dodged", { answered: row.e.answered, half: row.e.half, dodged: row.e.dodged })}
                     </p>
                   </div>
                 ),
@@ -219,14 +221,14 @@ export function Closer() {
           </div>
           {dodged.length > 0 && (
             <p className="text-label text-muted-foreground">
-              Worth returning to: {dodged.map((r) => `"${CL_QUESTIONS[r.q]?.q}"`).join("  ")}
+              {tx("Worth returning to: {{join}}", { join: dodged.map((r) => `"${CL_QUESTIONS[r.q]?.q}"`).join("  ") })}
             </p>
           )}
         </div>
 
         <div className="flex justify-center">
           <Button onClick={() => emit("restart")} variant="outline" className={quietBtn}>
-            Start again
+            {tx("Start again")}
           </Button>
         </div>
       </div>
@@ -239,15 +241,15 @@ export function Closer() {
       <div className="dr-stageroom dr-stageroom--dim flex h-full min-h-0 flex-col items-center justify-center gap-6 p-6 animate-fade-in">
         <div className="dr-stageroom-shade" aria-hidden />
         <div className="relative flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="font-serif text-display italic text-cream">Four minutes</p>
-          <p className="text-label text-muted-foreground">No talking. Look at each other until the time runs out.</p>
+          <p className="lp-serif text-3xl leading-tight text-cream">{tx("Four minutes")}</p>
+          <p className="text-label text-muted-foreground">{tx("No talking. Look at each other until the time runs out.")}</p>
         </div>
         <div className="dr-breathe relative flex h-44 w-44 items-center justify-center rounded-full border border-white/15" aria-hidden>
           <span className="h-24 w-24 rounded-full" style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--room-accent) 35%, transparent), transparent 70%)" }} />
         </div>
         <p className="relative font-serif text-display text-cream tabular-nums">{mmss(eyesLeft)}</p>
         <Button onClick={() => emit("end_eyes")} variant="outline" className={quietBtn + " relative"}>
-          End it early
+          {tx("End it early")}
         </Button>
       </div>
     );
@@ -260,11 +262,11 @@ export function Closer() {
     return (
       <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5 sm:p-6 animate-fade-in">
         <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="text-title italic text-cream">{iKept ? "Kept" : "Keep one"}</p>
+          <p className="lp-serif text-2xl leading-tight text-cream">{iKept ? tx("Kept") : tx("Keep one")}</p>
           <p className="max-w-sm text-label text-muted-foreground">
             {iKept
-              ? `waiting for ${partnerName} to keep one…`
-              : `One answer of ${partnerName}'s from this stretch stays with you. Note what you heard.`}
+              ? tx("waiting for {{partnerName}} to keep one…", { partnerName })
+              : tx("One answer of {{partnerName}}'s from this stretch stays with you. Note what you heard.", { partnerName })}
           </p>
         </div>
         {!iKept && (
@@ -276,11 +278,11 @@ export function Closer() {
                   type="button"
                   onClick={() => setKeepPick(qi)}
                   className={[
-                    "focus-ring rounded-2xl border p-3 text-left text-body transition",
+                    "focus-ring rounded-2xl border p-3 text-start text-body transition",
                     keepPick === qi ? "border-primary bg-primary/10 text-cream" : "border-white/[0.10] text-cream/85 hover:border-primary/50",
                   ].join(" ")}
                 >
-                  {CL_QUESTIONS[qi].q}
+                  {tx(CL_QUESTIONS[qi].q)}
                 </button>
               ))}
             </div>
@@ -291,7 +293,7 @@ export function Closer() {
                   maxLength={CL_NOTE_MAX}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder={`What ${partnerName} said, as you heard it…`}
+                  placeholder={tx("What {{partnerName}} said, as you heard it…", { partnerName })}
                   className="w-full rounded-2xl border border-white/15 bg-secondary/60 p-3 text-body text-cream outline-none focus:border-primary/50"
                 />
                 <div className="flex justify-center">
@@ -301,7 +303,7 @@ export function Closer() {
                     className={accentBtn}
                     style={accentStyle}
                   >
-                    Keep this one
+                    {tx("Keep this one")}
                   </Button>
                 </div>
               </>
@@ -319,35 +321,32 @@ export function Closer() {
     const next = CL_QUESTIONS[Math.min(state.n + 1, CL_TOTAL - 1)];
     return (
       <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-y-auto p-5 sm:p-6 animate-fade-in text-center">
-        <p className="text-title italic text-cream">
-          {atEnd ? "That's all thirty-six" : `Stop here, or ${state.stretch} more`}
+        <p className="lp-serif text-2xl leading-tight text-cream">
+          {atEnd ? tx("That's all thirty-six") : tx("Stop here, or {{stretch}} more", { stretch: state.stretch })}
         </p>
         <p className="max-w-sm text-label text-muted-foreground">
-          {state.n + 1} of {CL_TOTAL} asked · {state.keeps.length} kept.{" "}
-          {atEnd
-            ? "There's one thing left, and it isn't a question."
-            : `This is a real stopping point. Next up: set ${next.set}, ${CL_SET_NAMES[next.set]}.${next.set === 3 && q.set !== 3 ? " Set three goes to heavy places; go there on purpose." : ""}`}
+          {atEnd ? tx("{{nValue}} of {{CL_TOTAL}} asked · {{keeps}} kept. There's one thing left, and it isn't a question.", { nValue: state.n + 1, CL_TOTAL, keeps: state.keeps.length }) : tx("{{nValue}} of {{CL_TOTAL}} asked · {{keeps}} kept. This is a real stopping point. Next up: set {{set}}, {{CL_SET_NAMES}}.{{value}}", { nValue: state.n + 1, CL_TOTAL, keeps: state.keeps.length, set: next.set, CL_SET_NAMES: tx(CL_SET_NAMES[next.set]), value: next.set === 3 && q.set !== 3 ? tx(" Set three goes to heavy places; go there on purpose.") : "" })}
         </p>
         {state.keeps.slice(-2).map((k, i) => (
-          <p key={i} className="max-w-sm text-label italic text-cream/80">
-            &ldquo;{k.note}&rdquo; <span className="not-italic text-muted-foreground">· kept by {k.by === senderId ? "you" : partnerName}</span>
+          <p key={i} className="max-w-sm text-label text-cream/80">
+            &ldquo;{tx(k.note)}&rdquo; <span className="text-muted-foreground">{tx("· kept by {{value}}", { value: k.by === senderId ? tx("you") : partnerName })}</span>
           </p>
         ))}
         <div className="flex flex-wrap justify-center gap-2">
           {!atEnd && tryRoom ? (
-            <TryCurtain line="Your place is saved at this question. The next stretch continues in a date room." />
+            <TryCurtain line={tx("Your place is saved at this question. The next stretch continues in a date room.")} />
           ) : !atEnd ? (
             <Button onClick={() => emit("continue")} disabled={iVoted} className={accentBtn} style={accentStyle}>
-              {iVoted ? `waiting for ${partnerName}…` : `${state.stretch} more`}
+              {iVoted ? tx("waiting for {{partnerName}}…", { partnerName }) : tx("{{stretch}} more", { stretch: state.stretch })}
             </Button>
           ) : null}
           {atEnd ? (
             <Button onClick={() => emit("start_eyes", { at: new Date().toISOString() })} className={accentBtn} style={accentStyle}>
-              The last four minutes
+              {tx("The last four minutes")}
             </Button>
           ) : (
             <Button onClick={() => emit("stop", {}, { event_type: "banked", payload: { text: `stopped at question ${state.n + 1}, set ${q.set}` } })} variant="outline" className={quietBtn}>
-              Stop here — save our place
+              {tx("Stop here — save our place")}
             </Button>
           )}
         </div>
@@ -357,7 +356,7 @@ export function Closer() {
             onClick={() => emit("start_eyes", { at: new Date().toISOString() })}
             className="text-label text-muted-foreground underline hover:text-cream"
           >
-            Skip to the four minutes of silence
+            {tx("Skip to the four minutes of silence")}
           </button>
         )}
       </div>
@@ -374,20 +373,20 @@ export function Closer() {
       <div className="dr-stageroom-shade" aria-hidden />
 
       <div className="relative flex shrink-0 flex-col items-center gap-1 text-center">
-        <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Question {state.n + 1} of {CL_TOTAL} · <span className={SET_TONE[q.set]}>Set {q.set} · {CL_SET_NAMES[q.set]}</span>
+        <p className="text-label font-semibold text-muted-foreground">
+          {txRich("Question {{nValue}} of {{CL_TOTAL}} · <s>Set {{set}} · {{CL_SET_NAMES}}</s>", { nValue: state.n + 1, CL_TOTAL, s: (c) => <span className={SET_TONE[q.set]}>{c}</span>, set: q.set, CL_SET_NAMES: tx(CL_SET_NAMES[q.set]) })}
         </p>
-        <p className="text-title italic text-cream">
-          {state.sub === "ruling" ? `${answererName === "you" ? "Your" : `${partnerName}'s`} answer, ${answererName === "you" ? `${partnerName} rules` : "your call"}` : iAnswer ? "Your turn to answer" : `${partnerName} answers`}
+        <p className="lp-serif text-2xl leading-tight text-cream">
+          {state.sub === "ruling" ? answererName === "you" ? tx("Your answer, {{partnerName}} rules", { partnerName }) : tx("{{partnerName}}'s answer, your call", { partnerName }) : iAnswer ? tx("Your turn to answer") : tx("{{partnerName}} answers", { partnerName })}
         </p>
         <p aria-live="polite" className="min-h-[1rem] text-label text-muted-foreground">
           {state.sub === "ruling"
             ? answererName === "you"
-              ? "Noticing, not scoring."
-              : "Did they really go there? Rule it honestly."
+              ? tx("Noticing, not scoring.")
+              : tx("Did they really go there? Rule it honestly.")
             : iAnswer
-              ? "Out loud, and take longer than feels comfortable. The clock is a suggestion."
-              : `Don't plan your next answer while ${partnerName} is talking.`}
+              ? tx("Out loud, and take longer than feels comfortable. The clock is a suggestion.")
+              : tx("Don't plan your next answer while {{partnerName}} is talking.", { partnerName })}
         </p>
       </div>
 
@@ -408,29 +407,29 @@ export function Closer() {
 
       <div className="relative flex flex-1 flex-col items-center justify-center gap-4">
         <div className="dr-beam" aria-hidden />
-        <blockquote key={state.n} className={["dr-plaque w-full max-w-md text-left", typed.complete ? "dr-plaque--settled" : ""].join(" ")}>
+        <blockquote key={state.n} className={["dr-plaque w-full max-w-md text-start", typed.complete ? "dr-plaque--settled" : ""].join(" ")}>
           <span className="dr-plaque-glyph" aria-hidden>{state.n + 1}</span>
-          <p className="text-title italic leading-snug text-cream">
+          <p className="lp-serif text-2xl leading-snug text-cream">
             {typed.shown}
             {!typed.complete && <span className="dr-caret" aria-hidden />}
           </p>
         </blockquote>
 
         <div className="flex items-center gap-3">
-          <span className={["rounded-full border px-3 py-1 text-label uppercase tracking-[0.18em]", iAnswer || (state.sub === "ruling" && state.answerer_id === senderId) ? "border-primary text-primary" : "border-white/15 text-muted-foreground"].join(" ")}>
-            You
+          <span className={["rounded-full border px-3 py-1 text-label", iAnswer || (state.sub === "ruling" && state.answerer_id === senderId) ? "border-primary text-primary" : "border-white/15 text-muted-foreground"].join(" ")}>
+            {tx("You")}
           </span>
           <span className={["text-title tabular-nums", clock < 0 ? "text-amber-300" : "text-cream"].join(" ")}>
-            {clock < 0 ? `+${mmss(-clock)} over` : mmss(clock)}
+            {clock < 0 ? tx("+{{mmss}} over", { mmss: mmss(-clock) }) : mmss(clock)}
           </span>
-          <span className={["rounded-full border px-3 py-1 text-label uppercase tracking-[0.18em]", !iAnswer && state.sub === "answering" ? "border-rose text-rose" : state.sub === "ruling" && state.answerer_id !== senderId ? "border-rose text-rose" : "border-white/15 text-muted-foreground"].join(" ")}>
+          <span className={["rounded-full border px-3 py-1 text-label", !iAnswer && state.sub === "answering" ? "border-rose text-rose" : state.sub === "ruling" && state.answerer_id !== senderId ? "border-rose text-rose" : "border-white/15 text-muted-foreground"].join(" ")}>
             {partnerName}
           </span>
         </div>
 
         {typed.complete && iAnswer && (
           <Button onClick={() => emit("my_answer")} className={accentBtn + " animate-fade-in"} style={accentStyle}>
-            That&apos;s my answer
+            {tx("That's my answer")}
           </Button>
         )}
 
@@ -438,8 +437,8 @@ export function Closer() {
           <div className="flex flex-wrap justify-center gap-2 animate-fade-in">
             {([
               ["answered", "Answered"],
-              ["half", "Half of it"],
-              ["dodged", "Dodged it"],
+              ["half", tx("Half of it")],
+              ["dodged", tx("Dodged it")],
             ] as [ClVerdict, string][]).map(([v, label]) => (
               <Button
                 key={v}
@@ -460,10 +459,10 @@ export function Closer() {
         )}
 
         {state.sub === "ruling" && state.answerer_id === senderId && (
-          <p className="text-body text-muted-foreground animate-pulse">{partnerName} is ruling it…</p>
+          <p className="text-body text-muted-foreground animate-pulse">{tx("{{partnerName}} is ruling it…", { partnerName })}</p>
         )}
         {state.sub === "answering" && !iAnswer && (
-          <p className="text-body text-muted-foreground animate-pulse">listening…</p>
+          <p className="text-body text-muted-foreground animate-pulse">{tx("listening…")}</p>
         )}
       </div>
     </div>

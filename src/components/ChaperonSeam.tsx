@@ -41,7 +41,7 @@ export function ChaperonSeam({ className }: { className?: string }) {
       aria-hidden
       data-seam={tone}
       className={cn(
-        "pointer-events-none absolute inset-y-0 left-0 z-20 w-[3px] rounded-l-xl transition-colors duration-500",
+        "pointer-events-none absolute inset-y-0 start-0 z-20 w-[3px] rounded-s-xl transition-colors duration-500",
         TONE_CLASS[tone],
         className,
       )}

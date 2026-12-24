@@ -2,6 +2,7 @@
  * Canonical tier list prices — matches marketing (Landing / dateroom.io).
  * M-Pesa checkout amounts from the API take precedence when present.
  */
+import { tx, txMark } from "@/i18n/tx";
 import {
   formatProductPrice,
   type BillableProduct,
@@ -18,26 +19,26 @@ export type TierPricing = {
 
 export const TIER_PRICING: Record<TierId, TierPricing> = {
   try: {
-    priceLabel: "Free",
-    unit: "one session · 20 min",
+    priceLabel: txMark("Free"),
+    unit: txMark("one session · 20 min"),
   },
   date_pack: {
     priceLabel: "$5",
-    unit: "three sessions · 1 hr each",
+    unit: txMark("three sessions · 1 hr each"),
   },
   long_pack: {
     priceLabel: "$10",
-    unit: "five sessions · 2 hr each",
+    unit: txMark("five sessions · 2 hr each"),
   },
   together: {
     priceLabel: "$20",
-    priceSuffix: "/ month",
-    unit: "for two",
+    priceSuffix: txMark("/ month"),
+    unit: txMark("for two"),
   },
   crew: {
     priceLabel: "$25",
-    priceSuffix: "/ month",
-    unit: "watch party · up to 5 people",
+    priceSuffix: txMark("/ month"),
+    unit: txMark("watch party · up to 5 people"),
   },
 };
 
@@ -56,12 +57,12 @@ export function formatTierPrice(
   if (billingProduct?.amount != null) {
     const formatted = formatProductPrice(billingProduct);
     if (formatted) {
-      if (tier === "together" || tier === "crew") return `${formatted}/mo`;
+      if (tier === "together" || tier === "crew") return `${formatted}${tx("/mo")}`;
       return formatted;
     }
   }
   const meta = TIER_PRICING[tier];
-  return `${meta.priceLabel}${meta.priceSuffix ?? ""}`;
+  return `${tx(meta.priceLabel)}${tx(meta.priceSuffix) ?? ""}`;
 }
 
 export function tierPriceForProduct(

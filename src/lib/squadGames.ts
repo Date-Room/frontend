@@ -5,6 +5,7 @@
  * only their own card and move; after every change the room channel gets
  * a `durable.update` on activity "game_<game>" and everyone refetches.
  */
+import { tx, txMark, uiLocale } from "@/i18n/tx";
 import { ApiError, api } from "@/lib/api";
 
 export type SquadGameId = "most_likely" | "who_said_it" | "imposter" | "spill_tea" | "heads_up";
@@ -26,51 +27,51 @@ export type SquadGameInfo = {
 export const SQUAD_GAMES: Record<SquadGameId, SquadGameInfo> = {
   most_likely: {
     id: "most_likely",
-    mood: "Roast each other",
-    label: "Most Likely To",
-    line: "Point at your friends. Everyone votes at once.",
-    how: "Vote for who fits the card. Vote with the room and you score.",
+    mood: txMark("Roast each other"),
+    label: txMark("Most Likely To"),
+    line: txMark("Point at your friends. Everyone votes at once."),
+    how: txMark("Vote for who fits the card. Vote with the room and you score."),
     min: 3,
-    minutes: "2 min a card",
+    minutes: txMark("2 min a card"),
   },
   who_said_it: {
     id: "who_said_it",
-    mood: "Expose each other",
-    label: "Who Said It",
-    line: "Finish the line. Then guess whose answer is whose.",
-    how: "Everyone finishes the line in secret. Guess who wrote each answer: a right guess scores, and so does fooling people.",
+    mood: txMark("Expose each other"),
+    label: txMark("Who Said It"),
+    line: txMark("Finish the line. Then guess whose answer is whose."),
+    how: txMark("Everyone finishes the line in secret. Guess who wrote each answer: a right guess scores, and so does fooling people."),
     min: 3,
-    minutes: "5 min a card",
+    minutes: txMark("5 min a card"),
   },
   imposter: {
     id: "imposter",
-    mood: "Lie to each other",
-    label: "Imposter",
-    line: "Everyone knows the word but one.",
-    how: "Take turns saying one word about the secret word. The imposter doesn't know it and has to blend in. Then vote them out.",
+    mood: txMark("Lie to each other"),
+    label: txMark("Imposter"),
+    line: txMark("Everyone knows the word but one."),
+    how: txMark("Take turns saying one word about the secret word. The imposter doesn't know it and has to blend in. Then vote them out."),
     // Three play two clues each (the server repeats the order).
     min: 3,
-    minutes: "5 min a round",
+    minutes: txMark("5 min a round"),
   },
   spill_tea: {
     id: "spill_tea",
-    mood: "Get messy",
-    label: "Spill the Tea",
-    line: "Fill the blank. The judge picks the best.",
-    how: "Everyone but the judge fills the blank. The judge picks a favourite without knowing who wrote it. The judge changes every round.",
+    mood: txMark("Get messy"),
+    label: txMark("Spill the Tea"),
+    line: txMark("Fill the blank. The judge picks the best."),
+    how: txMark("Everyone but the judge fills the blank. The judge picks a favourite without knowing who wrote it. The judge changes every round."),
     min: 3,
-    minutes: "4 min a card",
+    minutes: txMark("4 min a card"),
   },
   heads_up: {
     id: "heads_up",
-    mood: "Get loud",
+    mood: txMark("Get loud"),
     // Shown as "Clue Me In"; the id stays heads_up (the server, decks and
     // league all key on it).
-    label: "Clue Me In",
-    line: "One of you guesses, the squad gives clues. 60 seconds.",
-    how: "The guesser can't see the words. Everyone else describes them; tap Got it or Pass. The guesser changes every round.",
+    label: txMark("Clue Me In"),
+    line: txMark("One of you guesses, the squad gives clues. 60 seconds."),
+    how: txMark("The guesser can't see the words. Everyone else describes them; tap Got it or Pass. The guesser changes every round."),
     min: 2,
-    minutes: "1 min a round",
+    minutes: txMark("1 min a round"),
   },
 };
 
@@ -189,13 +190,13 @@ export function tallyRows(
 /** Pure: "Amaka", "Amaka and Kofi", "Amaka, Kofi and Tobi". */
 export function listNames(names: string[]): string {
   if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return tx("{{join}} and {{names}}", { join: names.slice(0, -1).join(", "), names: names[names.length - 1] });
 }
 
 /** Pure: why Start is off, or null when a round can start. */
 export function startBlocker(game: SquadGameId, players: number): string | null {
   const min = SQUAD_GAMES[game].min;
-  return players >= min ? null : `${SQUAD_GAMES[game].label} needs at least ${min} players.`;
+  return players >= min ? null : tx("{{label}} needs at least {{min}} players.", { label: SQUAD_GAMES[game].label, min });
 }
 
 /** What the call should do for this round, keyed by participant id (the
@@ -258,7 +259,7 @@ export function stageCueFor(
   if (round.game === "heads_up") {
     // Everyone watches the guesser; the guesser watches the room giving clues.
     return round.lead_id === me
-      ? { ...QUIET, mode: "deciding", hint: "You're guessing. Listen to the squad." }
+      ? { ...QUIET, mode: "deciding", hint: tx("You're guessing. Listen to the squad.") }
       : { ...QUIET, mode: "hero", focus: round.lead_id };
   }
 
@@ -286,10 +287,10 @@ export function stageCueFor(
       faces[p] = { ...faces[p], tappable: turn && !self, picked: mine?.my_move === p, dim: self };
     }
     const hint = moved
-      ? `${waitingLine(round)} Tap another face to change.`
+      ? tx("{{waitingLine}} Tap another face to change.", { waitingLine: waitingLine(round) })
       : round.game === "imposter"
-        ? "Tap who you think it is."
-        : "Tap a face to vote. Only you see your pick.";
+        ? tx("Tap who you think it is.")
+        : tx("Tap a face to vote. Only you see your pick.");
     return { mode: moved ? "waiting" : "deciding", focus: null, faces, hint, vote: turn };
   }
 
@@ -299,7 +300,7 @@ export function stageCueFor(
     for (const p of round.players) {
       faces[p] = { ...faces[p], tappable: p !== me, picked: p === local.guessPick, dim: p === me };
     }
-    return { mode: "deciding", focus: null, faces, hint: "Tap who you think wrote it.", vote: false, guess: true };
+    return { mode: "deciding", focus: null, faces, hint: tx("Tap who you think wrote it."), vote: false, guess: true };
   }
 
   if (round.stage === "answer" && round.game === "spill_tea" && me === round.lead_id) {
@@ -332,11 +333,18 @@ const WAIT_VERB: Record<string, string> = {
 export function waitingLine(round: Round, opts: { judging?: boolean } = {}): string {
   const still = waitingOn(round);
   const expected = still.length + round.submitted.length;
-  const count = `${round.submitted.length} of ${expected}`;
-  if (!still.length) return `That's everyone · ${count}.`;
-  const verb = WAIT_VERB[round.stage] ?? "answer";
-  const head = opts.judging ? "\u{1F451} You're judging · waiting" : "Waiting";
-  return `${head} for the others to ${verb} · ${count}.`;
+  const count = tx("{{submitted}} of {{expected}}", { submitted: round.submitted.length, expected });
+  if (!still.length) return tx("That's everyone · {{countValue}}.", { countValue: count });
+  // Whole sentences, one per verb, so each language can say it its own way.
+  const wait = (
+    {
+      vote: tx("Waiting for the others to vote · {{countValue}}.", { countValue: count }),
+      guess: tx("Waiting for the others to guess · {{countValue}}.", { countValue: count }),
+      pick: tx("Waiting for the others to pick · {{countValue}}.", { countValue: count }),
+    } as Record<string, string>
+  )[WAIT_VERB[round.stage] ?? "answer"] ?? tx("Waiting for the others to answer · {{countValue}}.", { countValue: count });
+  if (!opts.judging) return wait;
+  return uiLocale() ? `${tx("👑 You're judging")} · ${wait}` : `👑 You're judging · ${wait[0].toLowerCase()}${wait.slice(1)}`;
 }
 
 /* ── Everyone moves at their own pace ───────────────────────────────── */
@@ -481,30 +489,30 @@ export function submitFor(args: {
     // Imposter talks first; the ballot isn't up yet, so neither is this.
     if (round.game === "imposter" && !args.imposterReady && !sent) return null;
     const chosen = pick ?? sent;
-    if (!chosen) return { label: "Submit", value: null, ready: false };
-    if (!sent) return { label: "Submit my vote", value: chosen, ready: true };
+    if (!chosen) return { label: tx("Submit"), value: null, ready: false };
+    if (!sent) return { label: tx("Submit my vote"), value: chosen, ready: true };
     return chosen === sent
-      ? { label: "Vote locked in", value: chosen, ready: false }
-      : { label: "Change my vote", value: chosen, ready: true };
+      ? { label: tx("Vote locked in"), value: chosen, ready: false }
+      : { label: tx("Change my vote"), value: chosen, ready: true };
   }
 
   if (round.stage === "pick") {
     const chosen = pick ?? sent;
-    if (!chosen) return { label: "Submit", value: null, ready: false };
-    if (!sent) return { label: "Lock in my pick", value: chosen, ready: true };
+    if (!chosen) return { label: tx("Submit"), value: null, ready: false };
+    if (!sent) return { label: tx("Lock in my pick"), value: chosen, ready: true };
     return chosen === sent
-      ? { label: "Pick locked in", value: chosen, ready: false }
-      : { label: "Change my pick", value: chosen, ready: true };
+      ? { label: tx("Pick locked in"), value: chosen, ready: false }
+      : { label: tx("Change my pick"), value: chosen, ready: true };
   }
 
   if (round.stage === "answer") {
     const body = text.trim();
     if (!sent) {
-      return { label: "Send in secret", value: body, ready: body.length > 0 };
+      return { label: tx("Send in secret"), value: body, ready: body.length > 0 };
     }
     return body && body !== sent
-      ? { label: "Change my answer", value: body, ready: true }
-      : { label: "Answer sent", value: body, ready: false };
+      ? { label: tx("Change my answer"), value: body, ready: true }
+      : { label: tx("Answer sent"), value: body, ready: false };
   }
 
   if (round.stage === "guess") {
@@ -512,7 +520,7 @@ export function submitFor(args: {
     // for the review pass over the lot.
     if (!reviewing) return null;
     const all = guessable.every((a) => draft[a.key]);
-    return { label: "Lock in my guesses", value: draft, ready: all };
+    return { label: tx("Lock in my guesses"), value: draft, ready: all };
   }
 
   return null;
@@ -521,7 +529,7 @@ export function submitFor(args: {
 /** Pure: who to poke (still thinking, not me), and the line for it. */
 export function pokeLine(round: Round, me: string | null, nameOf: (pid: string) => string): { pids: string[]; label: string } | null {
   const pids = waitingOn(round).filter((p) => p !== me);
-  return pids.length ? { pids, label: `Poke ${listNames(pids.map(nameOf))}` } : null;
+  return pids.length ? { pids, label: tx("Poke {{listNames}}", { listNames: listNames(pids.map(nameOf)) }) } : null;
 }
 
 /** Tonight's energy, remembered per room on this device. */
@@ -571,76 +579,76 @@ export type RoleCard = { title: string; steps: { glyph: string; text: string }[]
  *  rules sit behind the ? (ActivityHelp). */
 export const ROLE_CARDS: Record<string, RoleCard> = {
   "most_likely:player": {
-    title: "Most Likely To",
+    title: txMark("Most Likely To"),
     steps: [
-      { glyph: "🃏", text: "Read the card together." },
-      { glyph: "👆", text: "Tap the friend who fits it best. Only you see your pick." },
-      { glyph: "🗳️", text: "The reveal shows who the room chose, never who voted for whom." },
+      { glyph: "🃏", text: txMark("Read the card together.") },
+      { glyph: "👆", text: txMark("Tap the friend who fits it best. Only you see your pick.") },
+      { glyph: "🗳️", text: txMark("The reveal shows who the room chose, never who voted for whom.") },
     ],
-    score: "Vote with the room: 1 point",
+    score: txMark("Vote with the room: 1 point"),
   },
   "who_said_it:player": {
-    title: "Who Said It",
+    title: txMark("Who Said It"),
     steps: [
-      { glyph: "✍️", text: "Finish the line in secret." },
-      { glyph: "🔀", text: "The answers come back shuffled, with no names." },
-      { glyph: "🕵️", text: "Guess who wrote each one." },
+      { glyph: "✍️", text: txMark("Finish the line in secret.") },
+      { glyph: "🔀", text: txMark("The answers come back shuffled, with no names.") },
+      { glyph: "🕵️", text: txMark("Guess who wrote each one.") },
     ],
-    score: "Right guess: 1 point. Fool someone: 1 point",
+    score: txMark("Right guess: 1 point. Fool someone: 1 point"),
   },
   "imposter:imposter": {
-    title: "You're the imposter",
+    title: txMark("You're the imposter"),
     steps: [
-      { glyph: "🤫", text: "Everyone else knows a secret word. You don't." },
-      { glyph: "👂", text: "Listen to the words before your turn." },
-      { glyph: "🎭", text: "When it's your turn, say one word that blends in." },
+      { glyph: "🤫", text: txMark("Everyone else knows a secret word. You don't.") },
+      { glyph: "👂", text: txMark("Listen to the words before your turn.") },
+      { glyph: "🎭", text: txMark("When it's your turn, say one word that blends in.") },
     ],
-    score: "Survive the vote: 2 points",
+    score: txMark("Survive the vote: 2 points"),
   },
   "imposter:word": {
-    title: "You know the word",
+    title: txMark("You know the word"),
     steps: [
-      { glyph: "🔑", text: "Everyone knows the word except one imposter." },
-      { glyph: "🗣️", text: "In the order shown, say one word about it, out loud." },
-      { glyph: "🕵️", text: "Then tap the face you think is faking." },
+      { glyph: "🔑", text: txMark("Everyone knows the word except one imposter.") },
+      { glyph: "🗣️", text: txMark("In the order shown, say one word about it, out loud.") },
+      { glyph: "🕵️", text: txMark("Then tap the face you think is faking.") },
     ],
-    score: "Catch the imposter: 1 point each",
+    score: txMark("Catch the imposter: 1 point each"),
   },
   "spill_tea:writer": {
-    title: "Spill the Tea",
+    title: txMark("Spill the Tea"),
     steps: [
-      { glyph: "✍️", text: "Fill the blank in secret." },
-      { glyph: "👑", text: "The judge reads every answer without names." },
-      { glyph: "🫖", text: "They pick a favourite. The judge changes every round." },
+      { glyph: "✍️", text: txMark("Fill the blank in secret.") },
+      { glyph: "👑", text: txMark("The judge reads every answer without names.") },
+      { glyph: "🫖", text: txMark("They pick a favourite. The judge changes every round.") },
     ],
-    score: "Get picked: 1 point",
+    score: txMark("Get picked: 1 point"),
   },
   "spill_tea:judge": {
-    title: "You're the judge",
+    title: txMark("You're the judge"),
     steps: [
-      { glyph: "⏳", text: "Everyone else fills the blank. You wait." },
-      { glyph: "📜", text: "Read their answers. Nobody's name is on them." },
-      { glyph: "👑", text: "Tap your favourite." },
+      { glyph: "⏳", text: txMark("Everyone else fills the blank. You wait.") },
+      { glyph: "📜", text: txMark("Read their answers. Nobody's name is on them.") },
+      { glyph: "👑", text: txMark("Tap your favourite.") },
     ],
-    score: "Whoever you pick gets 1 point",
+    score: txMark("Whoever you pick gets 1 point"),
   },
   "heads_up:guesser": {
-    title: "You're guessing",
+    title: txMark("You're guessing"),
     steps: [
-      { glyph: "🙈", text: "You can't see the words. The squad can." },
-      { glyph: "👂", text: "They describe each word without saying it." },
-      { glyph: "📣", text: "Shout your guesses. 60 seconds." },
+      { glyph: "🙈", text: txMark("You can't see the words. The squad can.") },
+      { glyph: "👂", text: txMark("They describe each word without saying it.") },
+      { glyph: "📣", text: txMark("Shout your guesses. 60 seconds.") },
     ],
-    score: "1 point for every word you get",
+    score: txMark("1 point for every word you get"),
   },
   "heads_up:clue": {
-    title: "You're giving clues",
+    title: txMark("You're giving clues"),
     steps: [
-      { glyph: "🗣️", text: "Describe the word without saying it." },
-      { glyph: "✅", text: "Tap Got it when they say it." },
-      { glyph: "⏭️", text: "Tap Pass to skip a hard one. 60 seconds." },
+      { glyph: "🗣️", text: txMark("Describe the word without saying it.") },
+      { glyph: "✅", text: txMark("Tap Got it when they say it.") },
+      { glyph: "⏭️", text: txMark("Tap Pass to skip a hard one. 60 seconds.") },
     ],
-    score: "The guesser gets 1 point a word",
+    score: txMark("The guesser gets 1 point a word"),
   },
 };
 
@@ -653,28 +661,28 @@ export function roleCard(game: SquadGameId, role: SquadRole): RoleCard | null {
 export function roleLine(round: Round, role: SquadRole | null, nameOf: (pid: string) => string): string | null {
   const lead = round.lead_id ? nameOf(round.lead_id) : "Someone";
   if (!role) {
-    if (round.game === "spill_tea") return `👑 ${lead} is judging this round.`;
-    if (round.game === "heads_up") return `🎯 ${lead} is guessing this round.`;
+    if (round.game === "spill_tea") return tx("👑 {{lead}} is judging this round.", { lead });
+    if (round.game === "heads_up") return tx("🎯 {{lead}} is guessing this round.", { lead });
     return null;
   }
   switch (role) {
     case "player":
-      if (round.game === "most_likely") return "👆 Tap who fits the card. Match the room to score.";
+      if (round.game === "most_likely") return tx("👆 Tap who fits the card. Match the room to score.");
       return round.stage === "answer"
-        ? "✍️ Finish the line. Nobody sees who wrote it."
-        : "🕵️ Guess who wrote each answer.";
+        ? tx("✍️ Finish the line. Nobody sees who wrote it.")
+        : tx("🕵️ Guess who wrote each answer.");
     case "imposter":
-      return "🤫 You don't know the word. Blend in.";
+      return tx("🤫 You don't know the word. Blend in.");
     case "word":
-      return "🔑 One word each about it, then find the faker.";
+      return tx("🔑 One word each about it, then find the faker.");
     case "judge":
-      return "👑 You're judging. Wait for their answers, then pick your favourite. Nobody knows who wrote what.";
+      return tx("👑 You're judging. Wait for their answers, then pick your favourite. Nobody knows who wrote what.");
     case "writer":
-      return `✍️ Fill the blank. ${lead} picks the best one without names.`;
+      return tx("✍️ Fill the blank. {{lead}} picks the best one without names.", { lead });
     case "guesser":
-      return "🎯 You're guessing. Listen and shout.";
+      return tx("🎯 You're guessing. Listen and shout.");
     case "clue":
-      return `🗣️ Describe the word to ${lead}. Don't say it.`;
+      return tx("🗣️ Describe the word to {{lead}}. Don't say it.", { lead });
   }
 }
 
@@ -726,18 +734,17 @@ export type Beat = {
  *  counts, never who picked whom. */
 export function revealBeats(round: Round, me: string | null, nameOf: (pid: string) => string): Beat[] {
   const r = (round.public.results ?? {}) as Record<string, unknown>;
-  const name = (pid: string) => (pid === me ? "You" : nameOf(pid));
-  const obj = (pid: string) => (pid === me ? "you" : nameOf(pid));
+  const name = (pid: string) => (pid === me ? tx("You") : nameOf(pid));
   const tally = (r.tally ?? {}) as Record<string, number>;
   const cast = Object.values(tally).reduce((a, b) => a + b, 0);
-  const lead: Beat = { mode: "waiting", focus: null, caption: "The votes are in…", ms: 1100 };
+  const lead: Beat = { mode: "waiting", focus: null, caption: tx("The votes are in…"), ms: 1100 };
 
   if (round.game === "most_likely") {
     const top = (r.top ?? []) as string[];
-    if (!top.length) return [{ mode: "reading", focus: null, caption: "Nobody voted.", ms: 0 }];
-    if (top.length > 1) return [lead, { mode: "waiting", focus: null, ring: top, caption: `A tie: ${listNames(top.map(name))}`, ms: 0 }];
+    if (!top.length) return [{ mode: "reading", focus: null, caption: tx("Nobody voted."), ms: 0 }];
+    if (top.length > 1) return [lead, { mode: "waiting", focus: null, ring: top, caption: tx("A tie: {{listNames}}", { listNames: listNames(top.map(name)) }), ms: 0 }];
     const votes = tally[top[0]] ?? 0;
-    const caption = cast > 1 && votes === cast ? "The room has spoken" : `${votes} of ${cast} chose ${obj(top[0])}`;
+    const caption = cast > 1 && votes === cast ? tx("The room has spoken") : top[0] === me ? tx("{{votes}} of {{cast}} chose you", { votes, cast }) : tx("{{votes}} of {{cast}} chose {{who}}", { votes, cast, who: nameOf(top[0]) });
     return [lead, { mode: "spotlight", focus: top[0], caption, ms: 0 }];
   }
 
@@ -750,15 +757,15 @@ export function revealBeats(round: Round, me: string | null, nameOf: (pid: strin
       mode: "waiting",
       focus: null,
       ring: [p],
-      caption: "The votes are in…",
+      caption: tx("The votes are in…"),
       ms: 260,
     }));
     const accuse: Beat = accused
-      ? { mode: "spotlight", focus: accused, caption: `The squad accused ${obj(accused)}`, ms: 1800 }
-      : { mode: "waiting", focus: null, caption: "The squad couldn't agree", ms: 1500 };
+      ? { mode: "spotlight", focus: accused, caption: accused === me ? tx("The squad accused you") : tx("The squad accused {{who}}", { who: nameOf(accused) }), ms: 1800 }
+      : { mode: "waiting", focus: null, caption: tx("The squad couldn't agree"), ms: 1500 };
     const end: Beat = r.caught
-      ? { mode: "spotlight", focus: imp, caption: "Caught 🥂", ms: 0 }
-      : { mode: "spotlight", focus: imp, caption: imp === me ? "You got away with it 😈" : `You got played. It was ${nameOf(imp)}.`, ms: 0 };
+      ? { mode: "spotlight", focus: imp, caption: tx("Caught 🥂"), ms: 0 }
+      : { mode: "spotlight", focus: imp, caption: imp === me ? tx("You got away with it 😈") : tx("You got played. It was {{nameOf}}.", { nameOf: nameOf(imp) }), ms: 0 };
     return [...roll, accuse, end];
   }
 
@@ -766,16 +773,16 @@ export function revealBeats(round: Round, me: string | null, nameOf: (pid: strin
     const per = (r.answers ?? {}) as Record<string, { author: string }>;
     const beats: Beat[] = (round.public.answers ?? [])
       .filter((a) => per[a.key])
-      .map((a) => ({ mode: "spotlight", focus: per[a.key].author, caption: `${name(per[a.key].author)} wrote it`, answer: a.key, ms: 3200 }));
+      .map((a) => ({ mode: "spotlight", focus: per[a.key].author, caption: tx("{{name}} wrote it", { name: name(per[a.key].author) }), answer: a.key, ms: 3200 }));
     return [...beats, { mode: "reading", focus: null, caption: null, ms: 0 }];
   }
 
   if (round.game === "spill_tea") {
     const winner = r.winner ? String(r.winner) : null;
-    if (!winner) return [{ mode: "reading", focus: null, caption: "No pick this time.", ms: 0 }];
+    if (!winner) return [{ mode: "reading", focus: null, caption: tx("No pick this time."), ms: 0 }];
     return [
-      { mode: "waiting", focus: null, caption: "The judge has picked…", ms: 1100 },
-      { mode: "spotlight", focus: winner, caption: `${name(winner)} ${winner === me ? "win" : "wins"} the round`, ms: 0 },
+      { mode: "waiting", focus: null, caption: tx("The judge has picked…"), ms: 1100 },
+      { mode: "spotlight", focus: winner, caption: winner === me ? tx("You win the round") : tx("{{name}} wins the round", { name: name(winner) }), ms: 0 },
     ];
   }
 
@@ -783,7 +790,7 @@ export function revealBeats(round: Round, me: string | null, nameOf: (pid: strin
   const guesser = r.guesser ? String(r.guesser) : null;
   const got = Number(r.got ?? 0);
   if (!guesser) return [{ mode: "reading", focus: null, caption: null, ms: 0 }];
-  return [{ mode: "spotlight", focus: guesser, caption: `${name(guesser)} got ${got} word${got === 1 ? "" : "s"}`, ms: 0 }];
+  return [{ mode: "spotlight", focus: guesser, caption: tx("{{name}} got {{count}} words", { count: got, name: name(guesser) }), ms: 0 }];
 }
 
 /** Pure: a reveal beat as a stage cue. */

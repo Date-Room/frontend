@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
 import { ListMusic, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -56,7 +57,7 @@ function toTracks(items: MediaItem[], senderId: string): DjTrack[] {
       i.source === "soundcloud"
         ? {
             id: crypto.randomUUID(),
-            title: i.title ?? "Loading…",
+            title: i.title ?? tx("Loading…"),
             added_by: senderId,
             channel_title: null,
             video_id: null,
@@ -66,7 +67,7 @@ function toTracks(items: MediaItem[], senderId: string): DjTrack[] {
           }
         : {
             id: crypto.randomUUID(),
-            title: i.title ?? "Loading…",
+            title: i.title ?? tx("Loading…"),
             added_by: senderId,
             channel_title: null,
             video_id: i.media_id,
@@ -83,6 +84,7 @@ export function PlaylistShelf({
   senderId: string;
   onLoad: (tracks: DjTrack[]) => void;
 }) {
+  useLang();
   const available = mediaLibraryAvailable();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -102,7 +104,7 @@ export function PlaylistShelf({
         setCanSave(lib.can_save);
       })
       .catch(() => {
-        if (!cancelled) toast.error("Couldn't reach your playlists.");
+        if (!cancelled) toast.error(tx("Couldn't reach your playlists."));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -124,12 +126,12 @@ export function PlaylistShelf({
       const saved = await upsertMediaCollection("music", trimmed, toItems(tracks));
       setCollections((prev) => [saved, ...prev.filter((c) => c.id !== saved.id)]);
       setName("");
-      toast.success(`Saved "${saved.name}" to your playlists.`);
+      toast.success(tx("Saved \"{{name}}\" to your playlists.", { name: saved.name }));
     } catch (err) {
       if (err instanceof ApiError && err.status === 402) {
-        toast.error("Saved playlists come with any paid pass or Together plan.");
+        toast.error(tx("Saved playlists come with any paid pass or Together plan."));
       } else {
-        toast.error("Couldn't save the playlist.");
+        toast.error(tx("Couldn't save the playlist."));
       }
     } finally {
       setSaving(false);
@@ -142,7 +144,7 @@ export function PlaylistShelf({
       await deleteMediaCollection(c.id);
     } catch {
       setCollections((prev) => [c, ...prev]);
-      toast.error("Couldn't delete it.");
+      toast.error(tx("Couldn't delete it."));
     }
   };
 
@@ -151,24 +153,23 @@ export function PlaylistShelf({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="focus-ring inline-flex items-center gap-1.5 text-label uppercase tracking-[0.18em] text-muted-foreground transition hover:text-cream"
+          className="focus-ring inline-flex items-center gap-1.5 text-label text-muted-foreground transition hover:text-cream"
         >
-          <ListMusic className="h-3.5 w-3.5" /> Playlists
+          <ListMusic className="h-3.5 w-3.5" /> {" "}{tx("Playlists")}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuLabel className="text-label font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Your playlists
+        <DropdownMenuLabel className="text-label font-semibold text-muted-foreground">
+          {tx("Your playlists")}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {loading ? (
           <div className="flex items-center justify-center gap-2 px-3 py-4 text-label text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> {" "}{tx("Loading…")}
           </div>
         ) : collections.length === 0 ? (
           <p className="px-3 py-3 text-label text-muted-foreground">
-            Nothing saved yet. Name the current list below and it follows your
-            account into every room.
+            {tx("Nothing saved yet. Name the current list below and it follows your account into every room.")}
           </p>
         ) : (
           <div className="max-h-56 overflow-y-auto">
@@ -179,19 +180,19 @@ export function PlaylistShelf({
                   onClick={() => {
                     onLoad(toTracks(c.items, senderId));
                     setOpen(false);
-                    toast.success(`"${c.name}" queued up.`);
+                    toast.success(tx("\"{{name}}\" queued up.", { name: c.name }));
                   }}
-                  className="focus-ring min-w-0 flex-1 rounded-md px-1 py-1 text-left transition hover:bg-white/[0.06]"
+                  className="focus-ring min-w-0 flex-1 rounded-md px-1 py-1 text-start transition hover:bg-white/[0.06]"
                 >
                   <span className="block truncate text-body text-cream">{c.name}</span>
                   <span className="block text-label text-muted-foreground">
-                    {c.items.length} song{c.items.length === 1 ? "" : "s"} · tap to queue
+                    {tx("{{count}} songs · tap to queue", { count: c.items.length })}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => void remove(c)}
-                  aria-label={`Delete ${c.name}`}
+                  aria-label={tx("Delete {{name}}", { name: c.name })}
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:text-rose"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -212,7 +213,7 @@ export function PlaylistShelf({
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Save current list as…"
+              placeholder={tx("Save current list as…")}
               maxLength={80}
               className="h-8 bg-secondary/60 text-label border-white/[0.10]"
             />
@@ -223,17 +224,17 @@ export function PlaylistShelf({
               className="h-8 shrink-0 rounded-full text-label text-primary-foreground"
               style={{ backgroundColor: "var(--room-accent)" }}
             >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : tx("Save")}
             </Button>
           </form>
         ) : (
           <p className="px-3 py-2 text-label text-muted-foreground">
-            Add some songs first, then save the list here.
+            {tx("Add some songs first, then save the list here.")}
           </p>
         )}
         {!canSave && !loading && savable.length > 0 && (
           <p className="px-3 pb-2 text-label text-muted-foreground">
-            Saving comes with any paid pass or Together plan.
+            {tx("Saving comes with any paid pass or Together plan.")}
           </p>
         )}
       </DropdownMenuContent>

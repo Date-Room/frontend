@@ -29,6 +29,7 @@ import {
 import { SQUAD_GAMES } from "@/lib/squadGames";
 import { AdminFilterTabs } from "@/components/admin/AdminTabs";
 import { SkeletonList } from "@/components/skeletons/AppSkeletons";
+import { PageHeader, StatTile, StatusChip } from "@/components/admin/AdminUI";
 import { cn } from "@/lib/utils";
 
 const LAUNCH_MODES: { id: SquadLaunchMode; label: string }[] = [
@@ -88,7 +89,7 @@ function LaunchModeSwitch() {
   const current = mode.data?.mode ?? "beta";
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-white/[0.08] bg-card/40 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="text-sm font-medium text-cream">Squad mode</p>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -141,23 +142,18 @@ export default function AdminSquad() {
   const counts = q.data?.counts;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Squad beta</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Requests for Squad (friend nights, 2 to 6 people). Oldest first.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Squad beta">Requests for Squad, friend nights for 2 to 6 people. Oldest first.</PageHeader>
 
       <LaunchModeSwitch />
 
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Stat label="Waiting" value={counts?.pending} />
-        <Stat label="Let in" value={counts?.with_access} />
-        <Stat label="Declined" value={counts?.declined} />
-        <div className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">Waiting by country</p>
-          <p className="mt-1 text-sm text-cream">{counts ? countryLine(counts.pending_by_country) || "None" : "—"}</p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Waiting" value={counts?.pending ?? "—"} />
+        <StatTile label="Let in" value={counts?.with_access ?? "—"} />
+        <StatTile label="Declined" value={counts?.declined ?? "—"} />
+        <div className="admin-tile">
+          <p className="text-xs text-muted-foreground">Waiting by country</p>
+          <p className="mt-2 text-sm text-cream">{counts ? countryLine(counts.pending_by_country) || "None" : "—"}</p>
         </div>
       </div>
 
@@ -165,15 +161,17 @@ export default function AdminSquad() {
         aria-label="Filter requests"
         value={filter}
         onChange={setFilter}
-        options={(["pending", "granted", "declined", "all"] as const).map((f) => ({
-          value: f,
-          label: f,
-        }))}
+        options={[
+          { value: "pending", label: "Pending" },
+          { value: "granted", label: "Granted" },
+          { value: "declined", label: "Declined" },
+          { value: "all", label: "All" },
+        ]}
       />
 
       {q.isLoading && <SkeletonList rows={3} />}
       {q.data && q.data.items.length === 0 && (
-        <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
+        <p className="admin-panel px-4 py-6 text-center text-sm text-muted-foreground">
           Nothing here.
         </p>
       )}
@@ -201,7 +199,7 @@ function SquadRooms() {
     <section className="space-y-3 pt-6" aria-labelledby="squad-rooms-h">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex-1">
-          <h2 id="squad-rooms-h" className="text-xl font-semibold">Squad rooms</h2>
+          <h2 id="squad-rooms-h" className="text-base font-semibold text-cream">Squad rooms</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Newest first. Add nights for free: they&rsquo;re sized to the room&rsquo;s seats and never expire.
           </p>
@@ -221,14 +219,14 @@ function SquadRooms() {
             className="admin-input w-64 rounded-lg px-3 py-1.5 text-sm"
             aria-label="Search squad rooms"
           />
-          <button type="submit" className="rounded-lg border border-white/[0.14] px-3 py-1.5 text-sm text-cream hover:bg-white/[0.06]">
+          <button type="submit" className="rounded-lg border border-border px-3 py-1.5 text-sm text-cream hover:bg-secondary">
             Search
           </button>
         </form>
       </div>
       {rooms.isLoading && <SkeletonList rows={3} />}
       {rooms.data && rooms.data.items.length === 0 && (
-        <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
+        <p className="admin-panel px-4 py-6 text-center text-sm text-muted-foreground">
           {query ? "No squad rooms match." : "No squad rooms yet."}
         </p>
       )}
@@ -256,13 +254,13 @@ function RoomRow({ room }: { room: AdminSquadRoom }) {
   });
 
   return (
-    <div className="rounded-lg border border-white/[0.08] bg-card/40">
+    <div className="admin-panel">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">
             {room.name || "Unnamed squad"} <span className="font-mono text-xs text-muted-foreground">{room.code}</span>
             {room.night_on && (
-              <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-200">night on</span>
+              <span className="ml-2"><StatusChip tone="accent">night on</StatusChip></span>
             )}
           </p>
           <p className="truncate text-xs text-muted-foreground">
@@ -277,14 +275,14 @@ function RoomRow({ room }: { room: AdminSquadRoom }) {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+            className="admin-btn admin-btn-primary"
           >
             Add nights
           </button>
         )}
       </div>
       {open && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
           <span className="text-xs text-muted-foreground">Nights</span>
           {GIFT_NIGHT_CHOICES.map((n) => (
             <button
@@ -294,7 +292,7 @@ function RoomRow({ room }: { room: AdminSquadRoom }) {
               onClick={() => setNights(n)}
               className={cn(
                 "rounded-full border px-3 py-0.5 text-sm tabular-nums",
-                nights === n ? "border-primary/60 bg-primary/15 text-cream" : "border-white/[0.14] text-cream/80",
+                nights === n ? "border-primary/60 bg-primary/15 text-cream" : "border-border text-cream/80",
               )}
             >
               {n}
@@ -313,7 +311,7 @@ function RoomRow({ room }: { room: AdminSquadRoom }) {
             type="button"
             disabled={gift.isPending}
             onClick={() => gift.mutate()}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+            className="admin-btn admin-btn-primary"
           >
             {gift.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             Add {nights} night{nights === 1 ? "" : "s"} free
@@ -330,17 +328,8 @@ function RoomRow({ room }: { room: AdminSquadRoom }) {
 function Mini({ label, value }: { label: string; value: number }) {
   return (
     <div className="text-right">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70">{label}</p>
+      <p className="text-[11px] text-muted-foreground">{label}</p>
       <p className="font-semibold tabular-nums">{value}</p>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number | undefined }) {
-  return (
-    <div className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value ?? "—"}</p>
     </div>
   );
 }
@@ -367,10 +356,10 @@ function RequestCard({ app }: { app: SquadBetaApplication }) {
   });
 
   return (
-    <div className="rounded-lg border border-white/[0.08] bg-card/40">
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.08] px-4 py-3">
+    <div className="admin-panel">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
         <p className="font-semibold">{app.display_name || app.email}</p>
-        {app.is_team && <span className="rounded-full bg-white/[0.12] px-2 py-0.5 text-[11px] text-cream/80">team</span>}
+        {app.is_team && <StatusChip>team</StatusChip>}
         <span className="text-xs text-muted-foreground">{app.email}</span>
         <span className="ml-auto text-xs text-muted-foreground">
           {new Date(app.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
@@ -383,18 +372,18 @@ function RequestCard({ app }: { app: SquadBetaApplication }) {
         <Field label="For" value={app.plans.map((p) => PLAN_LABELS[p] ?? p).join(", ")} />
         {app.note && (
           <div className="sm:col-span-3">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">Note</p>
+            <p className="text-[11px] text-muted-foreground">Note</p>
             <p className="mt-1 text-cream">&ldquo;{app.note}&rdquo;</p>
           </div>
         )}
       </div>
       {app.status === "pending" && (
-        <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.08] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
           <button
             type="button"
             disabled={grant.isPending}
             onClick={() => grant.mutate(withPack ? GIFT_PACK_NIGHTS : 0)}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground neon-btn hover:bg-primary/90 disabled:opacity-40"
+            className="admin-btn admin-btn-primary"
           >
             {grant.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Let them in
           </button>
@@ -409,17 +398,17 @@ function RequestCard({ app }: { app: SquadBetaApplication }) {
             Include a {GIFT_PACK_NIGHTS}-night pack
           </label>
           {!declineOpen ? (
-            <button type="button" onClick={() => setDeclineOpen(true)} className="rounded-lg border border-rose-500/40 bg-rose-500/[0.06] px-4 py-2 text-sm text-rose-200 hover:bg-rose-500/10">
+            <button type="button" onClick={() => setDeclineOpen(true)} className="rounded-lg border border-bad/40 bg-bad/[0.06] px-4 py-2 text-sm text-bad hover:bg-bad/10">
               Decline
             </button>
           ) : (
             <div className="flex flex-wrap items-center gap-1.5">
               {DECLINE_REASONS.map((r) => (
-                <button key={r.id} type="button" onClick={() => setReason(r.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs", reason === r.id ? "border-rose-400/60 bg-rose-500/15 text-rose-100" : "border-white/[0.14] bg-card text-cream/80")}>
+                <button key={r.id} type="button" onClick={() => setReason(r.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs", reason === r.id ? "border-bad/60 bg-bad/15 text-bad" : "border-border bg-card text-cream/80")}>
                   {r.label}
                 </button>
               ))}
-              <button type="button" disabled={decline.isPending} onClick={() => decline.mutate()} className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-40">
+              <button type="button" disabled={decline.isPending} onClick={() => decline.mutate()} className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-white hover:bg-destructive/90 disabled:opacity-40">
                 Confirm decline
               </button>
               <button type="button" onClick={() => setDeclineOpen(false)} className="text-xs text-muted-foreground hover:text-cream">
@@ -427,11 +416,11 @@ function RequestCard({ app }: { app: SquadBetaApplication }) {
               </button>
             </div>
           )}
-          <span className="text-xs text-muted-foreground/70">They only ever see &ldquo;not this round&rdquo;.</span>
+          <span className="text-xs text-muted-foreground">They only ever see &ldquo;not this round&rdquo;.</span>
         </div>
       )}
       {app.status === "granted" && (
-        <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.08] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
           <button
             type="button"
             disabled={grant.isPending}
@@ -441,7 +430,7 @@ function RequestCard({ app }: { app: SquadBetaApplication }) {
             {grant.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             Gift a {GIFT_PACK_NIGHTS}-night pack
           </button>
-          <span className="text-xs text-muted-foreground/70">
+          <span className="text-xs text-muted-foreground">
             Goes to their newest squad room, or their first one when they open it.
           </span>
         </div>
@@ -453,7 +442,7 @@ function RequestCard({ app }: { app: SquadBetaApplication }) {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70">{label}</p>
+      <p className="text-[11px] text-muted-foreground">{label}</p>
       <p className="mt-1 text-cream">{value}</p>
     </div>
   );
@@ -477,7 +466,7 @@ function SkippedCards() {
   return (
     <section className="space-y-3 pt-6" aria-labelledby="squad-cards-h">
       <div>
-        <h2 id="squad-cards-h" className="text-xl font-semibold">Cards the beta skips</h2>
+        <h2 id="squad-cards-h" className="text-base font-semibold text-cream">Cards the beta skips</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Squads can skip a card before anyone plays it. The most skipped are the ones to cut.
           {items.length > 0 && ` ${items.length} cards dealt so far, ${skipped.length} skipped at least once.`}
@@ -485,14 +474,14 @@ function SkippedCards() {
       </div>
       {cards.isLoading && <SkeletonList rows={4} />}
       {cards.data && skipped.length === 0 && (
-        <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
+        <p className="admin-panel px-4 py-6 text-center text-sm text-muted-foreground">
           No skips yet.
         </p>
       )}
       {skipped.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-white/[0.08]">
+        <div className="admin-panel overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-card/60 text-left text-[11px] uppercase tracking-wider text-muted-foreground/70">
+            <thead className="bg-card text-left text-[11px] text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">Card</th>
                 <th className="px-3 py-2 font-medium">Game</th>
@@ -503,7 +492,7 @@ function SkippedCards() {
             </thead>
             <tbody>
               {skipped.slice(0, 50).map((c) => (
-                <tr key={c.id} className="border-t border-white/[0.06]">
+                <tr key={c.id} className="border-t border-border">
                   <td className="max-w-[28rem] px-3 py-2">
                     <span className="block text-cream">{c.text}</span>
                     <span className="font-mono text-[11px] text-muted-foreground">

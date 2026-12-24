@@ -5,6 +5,7 @@
  * approved -> `onApproved` (the lobby joins again, now for real). Also the
  * screens for "not this time", a locked room, and having been removed.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { getMyJoinRequest } from "@/lib/squad";
@@ -22,12 +23,13 @@ export function SquadJoinWaiting({
   state: JoinGateState;
   onApproved: () => void;
 }) {
+  useLang();
   const [status, setStatus] = useState<JoinGateState>(state);
   // The lobby re-renders every second (its clock); keep the poll steady.
   const approved = useRef(onApproved);
   approved.current = onApproved;
-  const host = (invite.host_display_name || "the host").split(" ")[0];
-  const squad = invite.greeting_headline?.trim() || `${host}'s squad`;
+  const host = invite.host_display_name?.split(" ")[0] || tx("the host");
+  const squad = invite.greeting_headline?.trim() || tx("{{host}}'s squad", { host });
   const faces = invite.participants.slice(0, 6);
 
   useEffect(() => setStatus(state), [state]);
@@ -53,31 +55,31 @@ export function SquadJoinWaiting({
 
   const copy: Record<JoinGateState, { title: string; body: string }> = {
     awaiting_approval: {
-      title: `Waiting for ${host} to let you in`,
-      body: "They'll see you're here. This page opens the squad as soon as they say yes.",
+      title: tx("Waiting for {{host}} to let you in", { host }),
+      body: tx("They'll see you're here. This page opens the squad as soon as they say yes."),
     },
     declined: {
-      title: "Not this time",
-      body: `${host} didn't let you in this time. You can ask again tomorrow.`,
+      title: tx("Not this time"),
+      body: tx("{{host}} didn't let you in this time. You can ask again tomorrow.", { host }),
     },
     room_locked: {
-      title: "The room's locked for tonight",
-      body: "The squad locked it for now. Try the link again later.",
+      title: tx("The room's locked for tonight"),
+      body: tx("The squad locked it for now. Try the link again later."),
     },
     removed: {
-      title: "You're no longer in this squad",
-      body: "The squad removed you, so this link doesn't open it any more.",
+      title: tx("You're no longer in this squad"),
+      body: tx("The squad removed you, so this link doesn't open it any more."),
     },
   };
 
   return (
     <div className="mx-auto w-full max-w-md space-y-6 rounded-[1.75rem] border border-white/[0.08] bg-card/40 p-8 text-center shadow-[0_24px_70px_rgba(0,0,0,0.35)] ring-1 ring-white/[0.06] backdrop-blur-xl">
       <div className="space-y-2">
-        <p className="text-[11px] uppercase tracking-[0.28em] text-primary/85">Squad room</p>
-        <h1 className="font-serif text-3xl font-semibold text-cream">{squad}</h1>
+        <p className="text-[13px] text-primary/85">{tx("Squad room")}</p>
+        <h1 className="font-serif font-medium text-3xl text-cream">{squad}</h1>
       </div>
       {faces.length > 0 && (
-        <div className="flex justify-center -space-x-2" aria-label={`${invite.participants.length} in the squad`}>
+        <div className="flex justify-center -space-x-2" aria-label={tx("{{participants}} in the squad", { participants: invite.participants.length })}>
           {faces.map((p) =>
             p.photo_url ? (
               <img
@@ -101,9 +103,9 @@ export function SquadJoinWaiting({
       <div className="space-y-2">
         <p className="flex items-center justify-center gap-2 text-lg font-semibold text-cream">
           {status === "awaiting_approval" && <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden />}
-          {copy[status].title}
+          {tx(copy[status].title)}
         </p>
-        <p className="text-sm leading-relaxed text-muted-foreground">{copy[status].body}</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{tx(copy[status].body)}</p>
       </div>
     </div>
   );

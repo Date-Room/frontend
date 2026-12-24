@@ -1,3 +1,4 @@
+import { txMark } from "@/i18n/tx";
 import { AMBIANCE_PRESETS, PLAIN_MOOD, type AmbiancePresetId, type LobbyMood } from "@/lib/ambiance";
 import { LOBBY_PREVIEW_SCENES } from "@/lib/lobbyPreviewScenes";
 
@@ -33,7 +34,7 @@ export const MOOD_PICKER_OPTIONS: {
   {
     id: PLAIN_MOOD,
     emoji: "⬜",
-    label: "Plain",
-    hint: "Clean dark room — no photo backdrop",
+    label: txMark("Plain"),
+    hint: txMark("Clean dark room — no photo backdrop"),
   },
 ];

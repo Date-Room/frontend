@@ -11,6 +11,7 @@
  * The host's selection is stored on the room row (`curated_activity_ids`)
  * so guests on any device see the same menu as the host.
  */
+import { txMark } from "@/i18n/tx";
 import type { RoomPackage } from "@/lib/rooms";
 
 export type CuratableActivityId =
@@ -47,19 +48,19 @@ export type RoomPlanSnapshot = {
 /** The curatable date activities. `chat` and room management are always
  *  available and intentionally excluded here. */
 export const CURATABLE_ACTIVITIES: CuratableActivityMeta[] = [
-  { id: "vision_board", label: "Vision Board", tagline: "Pin the life you're building together.", emoji: "✨", category: "walls" },
-  { id: "fridge", label: "Bookshelf", tagline: "Books, links, and a shared watch list.", emoji: "📚", category: "walls" },
-  { id: "watch", label: "Watch party", tagline: "Sync up a video and watch together.", emoji: "🎬", category: "watch" },
-  { id: "dj", label: "Music / DJ", tagline: "Take turns picking the soundtrack.", emoji: "🎧", category: "music" },
-  { id: "questions", label: "Open Book", tagline: "Draft topics. The night escalates.", emoji: "📖", category: "games" },
-  { id: "this_or_that", label: "This or That", tagline: "Pick fast. Call theirs.", emoji: "⚖️", category: "games" },
-  { id: "the_36", label: "Closer", tagline: "The 36 questions, without the homework.", emoji: "🫶", category: "games" },
-  { id: "2_truths", label: "2 Truths and a Lie", tagline: "Press one. Stake your call.", emoji: "🎭", category: "games" },
-  { id: "truth_or_dare", label: "Truth or Dare", tagline: "They deal. You deliver. Warm to Bare.", emoji: "🔥", category: "games" },
-  { id: "one_has_to_go", label: "One Has To Go", tagline: "Cut one. Guess theirs. Defend it.", emoji: "🗑️", category: "games" },
-  { id: "pick_a_door", label: "Pick a Door", tagline: "Choose blind. Answer what's behind it.", emoji: "🚪", category: "games" },
-  { id: "rank_it", label: "Rank It", tagline: "Order five things. Compare priorities.", emoji: "📊", category: "games" },
-  { id: "guacamole", label: "Guacamole Panic", tagline: "Fast fingers, hidden bowls, loud sabotage.", emoji: "🥑", category: "games" },
+  { id: "vision_board", label: txMark("Vision Board"), tagline: txMark("Pin the life you're building together."), emoji: "✨", category: "walls" },
+  { id: "fridge", label: txMark("Bookshelf"), tagline: txMark("Books, links, and a shared watch list."), emoji: "📚", category: "walls" },
+  { id: "watch", label: txMark("Watch party"), tagline: txMark("Sync up a video and watch together."), emoji: "🎬", category: "watch" },
+  { id: "dj", label: txMark("Music / DJ"), tagline: txMark("Take turns picking the soundtrack."), emoji: "🎧", category: "music" },
+  { id: "questions", label: txMark("Open Book"), tagline: txMark("Draft topics. The night escalates."), emoji: "📖", category: "games" },
+  { id: "this_or_that", label: txMark("This or That"), tagline: txMark("Pick fast. Call theirs."), emoji: "⚖️", category: "games" },
+  { id: "the_36", label: txMark("Closer"), tagline: txMark("The 36 questions, without the homework."), emoji: "🫶", category: "games" },
+  { id: "2_truths", label: txMark("2 Truths and a Lie"), tagline: txMark("Press one. Stake your call."), emoji: "🎭", category: "games" },
+  { id: "truth_or_dare", label: txMark("Truth or Dare"), tagline: txMark("They deal. You deliver. Warm to Bare."), emoji: "🔥", category: "games" },
+  { id: "one_has_to_go", label: txMark("One Has To Go"), tagline: txMark("Cut one. Guess theirs. Defend it."), emoji: "🗑️", category: "games" },
+  { id: "pick_a_door", label: txMark("Pick a Door"), tagline: txMark("Choose blind. Answer what's behind it."), emoji: "🚪", category: "games" },
+  { id: "rank_it", label: txMark("Rank It"), tagline: txMark("Order five things. Compare priorities."), emoji: "📊", category: "games" },
+  { id: "guacamole", label: txMark("Guacamole Panic"), tagline: txMark("Fast fingers, hidden bowls, loud sabotage."), emoji: "🥑", category: "games" },
 ];
 
 /** Free Try tier — the tasting menu. Utilities always ride along; hosts

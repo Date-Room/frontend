@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useReducedActivity } from "@/lib/activities/useReducedActivity";
@@ -37,6 +38,7 @@ import { TryCurtain } from "@/components/TryCurtain";
 const STAGE_RANK: Record<string, number> = { dim: 0, yours: 1, theirs: 2, verdict: 3 };
 
 export function OneHasToGo() {
+  useLang();
   const { state, emit, senderId } = useReducedActivity(
     "one_has_to_go",
     initialOhtgState,
@@ -54,9 +56,9 @@ export function OneHasToGo() {
 
   const readsBar = (
     <Scoreboard
-      label="Reads"
+      label={tx("Reads")}
       entries={[
-        { name: "You", value: myReads, accent: true },
+        { name: tx("You"), value: myReads, accent: true },
         { name: partnerName, value: theirReads },
       ]}
     />
@@ -82,33 +84,33 @@ export function OneHasToGo() {
   // finished early-return: a hook skipped on the last round crashed the game.
   useEffect(() => {
     const snap = finished
-      ? { now: "That's all the rounds. Tap Play again for another run.", step: 3 }
+      ? { now: tx("That's all the rounds. Tap Play again for another run."), step: 3 }
       : revealing
-        ? { now: "The cuts fall. Say why yours had to go, then tap Next round.", step: 2 }
+        ? { now: tx("The cuts fall. Say why yours had to go, then tap Next round."), step: 2 }
         : guessing
           ? iGuessed
-            ? { now: `Locked. Waiting for ${partnerName}…`, step: 1 }
-            : { now: `Now tap the one you think ${partnerName} cut.`, step: 1 }
+            ? { now: tx("Locked. Waiting for {{partnerName}}…", { partnerName }), step: 1 }
+            : { now: tx("Now tap the one you think {{partnerName}} cut.", { partnerName }), step: 1 }
           : iCut
-            ? { now: `Sealed. Waiting for ${partnerName} to cut.`, step: 0 }
-            : { now: "Tap the one you'd get rid of forever.", step: 0 };
+            ? { now: tx("Sealed. Waiting for {{partnerName}} to cut.", { partnerName }), step: 0 }
+            : { now: tx("Tap the one you'd get rid of forever."), step: 0 };
     setHelpNow("one_has_to_go", snap);
   }, [finished, revealing, guessing, iGuessed, iCut, partnerName]);
 
   if (finished) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-5 p-6 text-center animate-fade-in">
-        <p className="font-serif text-display italic text-cream">That&apos;s all {OHTG_ROUNDS.length} rounds</p>
+        <p className="font-serif text-display text-cream">{tx("That's all {{OHTG_ROUNDS}} rounds", { OHTG_ROUNDS: OHTG_ROUNDS.length })}</p>
         <p className="max-w-xs text-body leading-relaxed text-muted-foreground">
           {myReads === theirReads
-            ? "You read each other equally well. Or equally badly."
+            ? tx("You read each other equally well. Or equally badly.")
             : myReads > theirReads
-              ? `You read ${partnerName} better than they read you. For now.`
-              : `${partnerName} read you better than you read them. Worth fixing.`}
+              ? tx("You read {{partnerName}} better than they read you. For now.", { partnerName })
+              : tx("{{partnerName}} read you better than you read them. Worth fixing.", { partnerName })}
         </p>
         {readsBar}
         <Button onClick={() => emit("restart")} className={accentBtn} style={accentStyle}>
-          Play again
+          {tx("Play again")}
         </Button>
       </div>
     );
@@ -133,37 +135,37 @@ export function OneHasToGo() {
 
   const title = !revealing
     ? guessing
-      ? "Now read your date"
+      ? tx("Now read your date")
       : iCut
-        ? "The cut is sealed"
-        : "One of these has to go"
+        ? tx("The cut is sealed")
+        : tx("One of these has to go")
     : onVerdict
       ? sameCut
         ? round.matchLine
         : round.clashLine
       : rank === 2
-        ? `${partnerName}'s cut`
+        ? tx("{{partnerName}}'s cut", { partnerName })
         : rank === 1
-          ? "Your cut"
-          : "Both cuts are in";
+          ? tx("Your cut")
+          : tx("Both cuts are in");
 
   const status = !revealing
     ? guessing
       ? iGuessed
-        ? "Read locked · waiting for the room…"
-        : `Which one do you think ${partnerName} cut? Calling a same-cut is allowed.`
+        ? tx("Read locked · waiting for the room…")
+        : tx("Which one do you think {{partnerName}} cut? Calling a same-cut is allowed.", { partnerName })
       : iCut
-        ? "Sealed · no take-backs."
+        ? tx("Sealed · no take-backs.")
         : round.lead
     : onVerdict
       ? iReadThem
-        ? "You called it."
-        : `You read ${partnerName} wrong.`
+        ? tx("You called it.")
+        : tx("You read {{partnerName}} wrong.", { partnerName })
       : rank === 2
-        ? `And ${partnerName}'s.`
+        ? tx("And {{partnerName}}'s.", { partnerName })
         : rank === 1
-          ? "It falls off the table."
-          : "Lights down. Nobody can change their mind now.";
+          ? tx("It falls off the table.")
+          : tx("Lights down. Nobody can change their mind now.");
 
   const onOption = (i: number) => {
     if (state.phase === "cutting" && !iCut) {
@@ -180,11 +182,11 @@ export function OneHasToGo() {
   const nextRound = () => {
     const readsLine = sameCut
       ? iReadThem
-        ? `same cut and you called it`
-        : "same cut"
+        ? tx("same cut and you called it")
+        : tx("same cut")
       : [
-          iReadThem ? `you read ${partnerName} right` : `${partnerName} surprised you`,
-          theyReadMe ? `${partnerName} read you` : `your pick surprised ${partnerName}`,
+          iReadThem ? tx("you read {{partnerName}} right", { partnerName }) : tx("{{partnerName}} surprised you", { partnerName }),
+          theyReadMe ? tx("{{partnerName}} read you", { partnerName }) : tx("your pick surprised {{partnerName}}", { partnerName }),
         ].join(" · ");
     emit(
       "next_round",
@@ -196,7 +198,7 @@ export function OneHasToGo() {
   return (
     <GameStage gameId="one_has_to_go" dimmed={revealing && witnessed && !onVerdict}>
       <GameStageHeader
-        kicker={`Round ${state.round + 1} of ${OHTG_ROUNDS.length} · ${round.title}`}
+        kicker={tx("Round {{round}} of {{OHTG_ROUNDS}} · {{title}}", { round: state.round + 1, OHTG_ROUNDS: OHTG_ROUNDS.length, title: tx(round.title) })}
         title={title}
         status={status}
         titleKey={`${state.round}-${title}`}
@@ -206,8 +208,8 @@ export function OneHasToGo() {
       {guessing && !iGuessed && (
         <StagePrompt
           id={`ohtg-guess-${state.round}`}
-          lead="✓ Your cut is sealed"
-          text={`Now tap the one you think ${partnerName} cut.`}
+          lead={tx("✓ Your cut is sealed")}
+          text={tx("Now tap the one you think {{partnerName}} cut.", { partnerName })}
         />
       )}
 
@@ -228,23 +230,24 @@ export function OneHasToGo() {
           else if (waiting) cardState = "faded";
 
           const badges: ChoiceBadge[] = [];
-          if (isRead && !fell) badges.push({ text: "your read", tone: "read" });
-          if (sealed) badges.push({ text: "you cut", tone: "cut" });
+          if (isRead && !fell) badges.push({ text: tx("your read"), tone: "read" });
+          if (sealed) badges.push({ text: tx("you cut"), tone: "cut" });
           if (fell && isMine) {
             badges.push({
-              text: sameCut && theirsFallen ? "you both cut" : "you cut",
+              text: sameCut && theirsFallen ? tx("you both cut") : tx("you cut"),
               tone: "neutral",
             });
           }
-          if (fell && isTheirs && !sameCut) badges.push({ text: `${partnerName} cut`, tone: "partner" });
+          if (fell && isTheirs && !sameCut) badges.push({ text: tx("{{partnerName}} cut", { partnerName }), tone: "partner" });
           if (survivor) badges.push({ text: "survives", tone: "survives" });
 
           return (
             <GameChoiceCard
               key={i}
               size="md"
-              label={opt.label}
+              label={tx(opt.label)}
               emoji={opt.emoji}
+              tone={i}
               disabled={!clickable}
               onClick={() => onOption(i)}
               state={cardState}
@@ -262,7 +265,7 @@ export function OneHasToGo() {
 
       {guessing && !iGuessed && (
         <p className="relative text-center text-label text-muted-foreground">
-          Guessing right is worth a read. Reading yourself only counts if {partnerName} cut it too.
+          {tx("Guessing right is worth a read. Reading yourself only counts if {{partnerName}} cut it too.", { partnerName })}
         </p>
       )}
 
@@ -271,74 +274,74 @@ export function OneHasToGo() {
           <div className="flex w-full flex-col gap-3 animate-fade-in">
             <div className="dr-beam" aria-hidden />
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-white/[0.10] bg-white/[0.03] p-4 text-left">
-                <p className="text-label font-semibold uppercase tracking-[0.28em] text-muted-foreground">The cuts</p>
+              <div className="rounded-2xl border border-white/[0.10] bg-white/[0.03] p-4 text-start">
+                <p className="text-label font-semibold text-muted-foreground">{tx("The cuts")}</p>
                 <p className="mt-2 flex items-center gap-2 text-cream">
-                  <span aria-hidden>{round.options[myCut].emoji}</span> {round.options[myCut].label}
-                  <span className="ml-auto text-label font-sans uppercase tracking-[0.2em] text-primary">you</span>
+                  <span aria-hidden>{round.options[myCut].emoji}</span> {tx(round.options[myCut].label)}
+                  <span className="ms-auto text-label font-sans text-primary">{tx("You")}</span>
                 </p>
                 {!sameCut && (
                   <p className="mt-1 flex items-center gap-2 text-cream">
-                    <span aria-hidden>{round.options[theirCut].emoji}</span> {round.options[theirCut].label}
-                    <span className="ml-auto text-label font-sans uppercase tracking-[0.2em] text-rose">{partnerName}</span>
+                    <span aria-hidden>{round.options[theirCut].emoji}</span> {tx(round.options[theirCut].label)}
+                    <span className="ms-auto text-label font-sans text-rose">{partnerName}</span>
                   </p>
                 )}
                 <p className="mt-2 text-label text-muted-foreground">
                   {sameCut
-                    ? "Same cut · one thing gone, and you both killed it"
-                    : "Two things gone · the table just got smaller"}
+                    ? tx("Same cut · one thing gone, and you both killed it")
+                    : tx("Two things gone · the table just got smaller")}
                 </p>
               </div>
               <div
-                className="rounded-2xl border p-4 text-left"
+                className="rounded-2xl border p-4 text-start"
                 style={{
                   borderColor: "color-mix(in srgb, var(--room-accent) 45%, transparent)",
                   background: "color-mix(in srgb, var(--room-accent) 6%, transparent)",
                 }}
               >
-                <p className="text-label font-semibold uppercase tracking-[0.28em]" style={{ color: "var(--room-accent)" }}>
-                  The read
+                <p className="text-label font-semibold" style={{ color: "var(--room-accent)" }}>
+                  {tx("The read")}
                 </p>
                 <p className="mt-2 flex items-center gap-2 text-cream">
-                  <span aria-hidden>{round.options[myGuess].emoji}</span> {round.options[myGuess].label}
-                  <span className="ml-auto text-label font-sans uppercase tracking-[0.2em] text-muted-foreground">your guess</span>
+                  <span aria-hidden>{round.options[myGuess].emoji}</span> {tx(round.options[myGuess].label)}
+                  <span className="ms-auto text-label font-sans text-muted-foreground">{tx("Your guess")}</span>
                 </p>
                 <p className={["mt-2 text-label", iReadThem ? "text-emerald-300" : "text-cream/80"].join(" ")}>
                   {iReadThem
-                    ? `🎯 Right · you knew what ${partnerName} would let go`
-                    : `Wrong · ${partnerName} actually cut ${round.options[theirCut].label}`}
+                    ? tx("🎯 Right · you knew what {{partnerName}} would let go", { partnerName })
+                    : tx("Wrong · {{partnerName}} actually cut {{label}}", { partnerName, label: tx(round.options[theirCut].label) })}
                 </p>
                 <p className={["mt-1 text-label", theyReadMe ? "text-rose" : "text-muted-foreground"].join(" ")}>
-                  {theyReadMe ? `👀 ${partnerName} read you too` : `${partnerName} missed yours`}
+                  {theyReadMe ? tx("👀 {{partnerName}} read you too", { partnerName }) : tx("{{partnerName}} missed yours", { partnerName })}
                 </p>
               </div>
             </div>
 
             <div className="flex flex-col items-center gap-3 text-center">
-              <p className="text-label font-semibold uppercase tracking-[0.28em]" style={{ color: "var(--room-accent)" }}>
-                What survives · {survivorNames.join(" + ")}
+              <p className="text-label font-semibold" style={{ color: "var(--room-accent)" }}>
+                {tx("What survives · {{join}}", { join: survivorNames.join(" + ") })}
               </p>
-              <p className="max-w-sm text-body italic leading-relaxed text-cream/90">
+              <p className="max-w-sm text-body leading-relaxed text-cream/90">
                 {survivorNames.length === 1
-                  ? `Everything from here is ${survivorNames[0]}. Defend it.`
-                  : `${listOf(survivorNames)} live on. Tell ${partnerName} why ${round.options[myCut].label} had to go.`}
+                  ? tx("Everything from here is {{survivorNames}}. Defend it.", { survivorNames: survivorNames[0] })
+                  : tx("{{listOf}} live on. Tell {{partnerName}} why {{label}} had to go.", { listOf: listOf(survivorNames), partnerName, label: tx(round.options[myCut].label) })}
               </p>
               {readsBar}
               {tryRoom && state.round + 1 >= TRY_CAPS.one_has_to_go_rounds ? (
-                <TryCurtain line="Seven more rounds wait in a date room, ending with The Dangerous One." />
+                <TryCurtain line={tx("Seven more rounds wait in a date room, ending with The Dangerous One.")} />
               ) : (
                 <Button onClick={nextRound} className={accentBtn} style={accentStyle}>
-                  {state.round + 1 >= OHTG_ROUNDS.length ? "Finish" : "Next round"}
+                  {state.round + 1 >= OHTG_ROUNDS.length ? tx("Finish") : tx("Next round")}
                 </Button>
               )}
             </div>
           </div>
         ) : revealing ? null : guessing ? (
           iGuessed ? (
-            <p className="text-body text-muted-foreground animate-pulse">waiting for {partnerName}&apos;s read…</p>
+            <p className="text-body text-muted-foreground animate-pulse">{tx("waiting for {{partnerName}}'s read…", { partnerName })}</p>
           ) : null
         ) : iCut ? (
-          <p className="text-body text-muted-foreground animate-pulse">waiting for {partnerName} to choose…</p>
+          <p className="text-body text-muted-foreground animate-pulse">{tx("waiting for {{partnerName}} to choose…", { partnerName })}</p>
         ) : (
           readsBar
         )}

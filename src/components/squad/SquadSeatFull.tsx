@@ -9,6 +9,7 @@
  * The app follows this rule whether or not the server enforces it yet
  * (SQUAD_SEAT_CONSENT).
  */
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Smartphone } from "lucide-react";
@@ -57,6 +58,7 @@ export function SquadSeatFull({
   /** Try the call again: a seat was added, or someone may have left. */
   onSeated: () => void;
 }) {
+  useLang();
   const session = useMaybeRoomSession();
   // The parent's retry changes on every render; keep listeners steady.
   const seated = useRef(onSeated);
@@ -91,7 +93,7 @@ export function SquadSeatFull({
     return session.channel.onBroadcast((e) => {
       if (e.payload.id !== waitingId) return;
       if (e.kind === SEAT_PAID || (e.kind === SEAT_DECIDED && e.payload.status === "lent")) {
-        toast.success(`${host} got you a seat. Joining…`);
+        toast.success(tx("{{host}} got you a seat. Joining…", { host }));
         seated.current();
       } else if (e.kind === SEAT_DECIDED) {
         setAsk({ status: "declined" });
@@ -133,7 +135,7 @@ export function SquadSeatFull({
         setAsk({ status: "recent" });
         return;
       }
-      toast.error(squadErrorText(e, "Couldn't ask just now. Try again."));
+      toast.error(squadErrorText(e, tx("Couldn't ask just now. Try again.")));
       setAsk({ status: "idle" });
     }
   }
@@ -149,10 +151,10 @@ export function SquadSeatFull({
     setBusy(true);
     try {
       await addSquadSeat(roomId);
-      toast.success("Seat added. Joining…");
+      toast.success(tx("Seat added. Joining…"));
       onSeated();
     } catch (e) {
-      toast.error(squadErrorText(e, "Couldn't add a seat just now."));
+      toast.error(squadErrorText(e, tx("Couldn't add a seat just now.")));
       void nights.refetch();
     } finally {
       setBusy(false);
@@ -176,37 +178,37 @@ export function SquadSeatFull({
         return;
       }
       if (ask.status === "waiting") void cancelSeatRequest(roomId, ask.req.id).catch(() => {});
-      toast.success("Seat paid. Joining…");
+      toast.success(tx("Seat paid. Joining…"));
       onSeated();
     } catch (e) {
-      if (isMpesaStillConfirming(e)) toast.message(e.message);
-      else toast.error(squadErrorText(e, e instanceof Error ? e.message : "Payment didn't go through."));
+      if (isMpesaStillConfirming(e)) toast.message(tx(e.message));
+      else toast.error(squadErrorText(e, e instanceof Error ? e.message : tx("Payment didn't go through.")));
     } finally {
       setBusy(false);
     }
   }
 
-  const seats = full.seats === 1 ? "1 seat" : `${full.seats} seats`;
+  const seats = full.seats === 1 ? tx("1 seat") : tx("{{count}} seats", { count: full.seats });
 
   const payBlock = (note: string) =>
     prices.isLoading ? (
-      <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading the price" />
+      <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" aria-label={tx("Loading the price")} />
     ) : !prices.data || !seat ? (
-      <p className="text-sm text-muted-foreground">The seat price didn't load. Try again in a moment.</p>
+      <p className="text-sm text-muted-foreground">{tx("The seat price didn't load. Try again in a moment.")}</p>
     ) : !canPayHere ? null : (
-      <div className="space-y-3 text-left">
+      <div className="space-y-3 text-start">
         {prices.data.provider === "mpesa" && !prices.data.dev_checkout && (
           <div className="relative">
-            <Smartphone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Smartphone className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              aria-label="M-Pesa number"
+              aria-label={tx("M-Pesa number")}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="07XX XXX XXX"
-              className="auth-input focus-ring pl-10"
+              placeholder={tx("07XX XXX XXX")}
+              className="auth-input focus-ring ps-10"
             />
           </div>
         )}
@@ -214,10 +216,10 @@ export function SquadSeatFull({
           type="button"
           onClick={() => void pay()}
           disabled={busy}
-          className="btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-full py-3 font-semibold disabled:opacity-40"
+          className="btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-full py-3 font-semibold"
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-          Pay for my seat · {formatSquadMoney(seat.amount, seat.currency)}
+          {tx("Pay for my seat · {{formatSquadMoney}}", { formatSquadMoney: formatSquadMoney(seat.amount, seat.currency) })}
         </button>
         <p className="text-center text-xs text-muted-foreground">{note}</p>
       </div>
@@ -228,22 +230,22 @@ export function SquadSeatFull({
       return (
         <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3">
           <p className="flex items-center justify-center gap-2 text-sm font-medium text-cream">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Waiting for {host}…
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {" "}{tx("Waiting for {{host}}…", { host })}
           </p>
-          <p className="text-xs text-muted-foreground">They'll see your ask on their screen.</p>
+          <p className="text-xs text-muted-foreground">{tx("They'll see your ask on their screen.")}</p>
           <button type="button" onClick={() => void withdraw()} className="text-xs text-primary hover:underline">
-            Cancel
+            {tx("Cancel")}
           </button>
         </div>
       );
     }
     const line =
       ask.status === "declined"
-        ? `Not tonight from ${host}.`
+        ? tx("Not tonight from {{host}}.", { host })
         : ask.status === "expired"
-          ? `No answer from ${host} yet.`
+          ? tx("No answer from {{host}} yet.", { host })
           : ask.status === "recent"
-            ? "You asked a moment ago."
+            ? tx("You asked a moment ago.")
             : null;
     return (
       <div className="space-y-2">
@@ -259,7 +261,7 @@ export function SquadSeatFull({
             )}
           >
             {ask.status === "asking" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-            {ask.status === "expired" ? `Ask ${host} again` : `Ask ${host} to lend you a seat`}
+            {ask.status === "expired" ? tx("Ask {{host}} again", { host }) : tx("Ask {{host}} to lend you a seat", { host })}
           </button>
         )}
       </div>
@@ -270,18 +272,18 @@ export function SquadSeatFull({
     <div className="flex h-full items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-4 rounded-2xl border border-white/[0.1] bg-card/60 p-5 text-center">
         <div className="space-y-1">
-          <p className="text-[17px] font-semibold text-cream">Tonight's {seats} are taken</p>
+          <p className="text-[17px] font-semibold text-cream">{tx("Tonight's {{count}} are taken", { count: seats })}</p>
           <p className="text-sm text-muted-foreground">
             {mode === "maxed"
-              ? "This night can't take anyone else. When someone leaves the call, you can take their seat."
+              ? tx("This night can't take anyone else. When someone leaves the call, you can take their seat.")
               : mode === "ask"
-                ? `Pay for your own seat, or ask ${host} to lend you one of the squad's. Nobody has to drop off.`
-                : "Add a seat for tonight and you're on the call. Nobody has to drop off."}
+                ? tx("Pay for your own seat, or ask {{host}} to lend you one of the squad's. Nobody has to drop off.", { host })
+                : tx("Add a seat for tonight and you're on the call. Nobody has to drop off.")}
           </p>
         </div>
 
         {mode === "loading" && (
-          <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" aria-label="Checking the room's nights" />
+          <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" aria-label={tx("Checking the room's nights")} />
         )}
 
         {mode === "use_balance" && (
@@ -290,30 +292,30 @@ export function SquadSeatFull({
               type="button"
               onClick={() => void addFromBalance()}
               disabled={busy}
-              className="btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-full py-3 font-semibold disabled:opacity-40"
+              className="btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-full py-3 font-semibold"
             >
-              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}Add a seat and join
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{tx("Add a seat and join")}
             </button>
-            <p className="text-xs text-muted-foreground">Uses one seat from the room's nights, which belong to the whole squad.</p>
+            <p className="text-xs text-muted-foreground">{tx("Uses one seat from the room's nights, which belong to the whole squad.")}</p>
           </div>
         )}
 
         {mode === "pay" &&
           (canPayHere || prices.isLoading || !prices.data || !seat ? (
-            payBlock("The room has no nights left, so this seat is just for you, tonight.")
+            payBlock(tx("The room has no nights left, so this seat is just for you, tonight."))
           ) : (
-            <p className="text-sm text-muted-foreground">Ask someone already in the squad to add a seat for you.</p>
+            <p className="text-sm text-muted-foreground">{tx("Ask someone already in the squad to add a seat for you.")}</p>
           ))}
 
         {mode === "ask" && (
           <>
-            {payBlock("Just for you, tonight. The squad's nights aren't touched.")}
+            {payBlock(tx("Just for you, tonight. The squad's nights aren't touched."))}
             {askBlock}
           </>
         )}
 
         <button type="button" onClick={onSeated} disabled={busy} className="text-xs text-primary hover:underline disabled:opacity-40">
-          Someone left? Try again
+          {tx("Someone left? Try again")}
         </button>
       </div>
     </div>

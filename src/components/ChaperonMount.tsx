@@ -1,3 +1,4 @@
+import { tx, txMark, useLang } from "@/i18n/tx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -29,9 +30,9 @@ import { cn } from "@/lib/utils";
 
 const SEVERITY_STYLES: Record<ChaperonSeverity, string> = {
   info: "border-white/15 bg-black/60",
-  note: "border-emerald-400/30 bg-emerald-500/10",
+  note: txMark("border-emerald-400/30 bg-emerald-500/10"),
   warn: "border-amber/40 bg-amber/10",
-  alert: "border-rose-500/50 bg-rose-500/15",
+  alert: txMark("border-rose-500/50 bg-rose-500/15"),
 };
 
 const RAIL_OPEN_KEY = "dr_chaperon_rail_open";
@@ -50,6 +51,7 @@ function loadRailOpen(): boolean {
  * and safe if the other party sees the screen. Renders nothing when off.
  */
 export function ChaperonMount() {
+  useLang();
   const ctrl = useChaperonController();
   const session = useRoomSession();
   const partnerName = usePartnerName();
@@ -195,7 +197,7 @@ export function ChaperonMount() {
           can only push the rail down — it can never sit on top of a whisper
           (the old layout floated each piece at its own fixed offset, and the
           status card covered the rail with no way to move it). */}
-      <div className="pointer-events-none fixed left-3 top-16 z-40 flex max-h-[calc(100vh-6rem)] w-[min(15rem,44vw)] flex-col items-start gap-2">
+      <div className="pointer-events-none fixed start-3 top-16 z-40 flex max-h-[calc(100vh-6rem)] w-[min(15rem,44vw)] flex-col items-start gap-2">
         {/* Discreet control cluster — status + toggles the whisper rail. Only
             while the chaperon is on: off means nothing in the call area (the
             way in is the lobby card, the dock, or the pre-room sheet). */}
@@ -256,20 +258,20 @@ export function ChaperonMount() {
               SEVERITY_STYLES[currentWhisper.severity],
             )}
           >
-            <div className="flex items-center gap-2 text-label font-semibold uppercase tracking-[0.14em] text-cream/60">
+            <div className="flex items-center gap-2 text-label font-semibold text-cream/60">
               <FamilyIcon severity={currentWhisper.severity} className="h-3.5 w-3.5" />
-              <span>{currentWhisper.probe ? "Your test" : checkLabel(currentWhisper.check_id)}</span>
+              <span>{currentWhisper.probe ? tx("Your test") : checkLabel(currentWhisper.check_id)}</span>
               <button
                 type="button"
-                aria-label="Dismiss"
+                aria-label={tx("Dismiss")}
                 onClick={dismiss}
-                className="ml-auto rounded-full p-1 text-cream/60 transition hover:bg-white/10 hover:text-cream"
+                className="ms-auto rounded-full p-1 text-cream/60 transition hover:bg-white/10 hover:text-cream"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
             <p className="mt-1.5 text-body italic leading-snug text-cream">
-              {currentWhisper.whisper}
+              {tx(currentWhisper.whisper)}
             </p>
             {currentEventId && (
               <div className="mt-2.5">

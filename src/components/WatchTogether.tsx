@@ -1,3 +1,4 @@
+import { tx, uiLocale, useLang } from "@/i18n/tx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PROGRESS_POLL_MS, useChangeOnlyState } from "@/hooks/useChangeOnlyState";
 import { createPortal } from "react-dom";
@@ -136,6 +137,7 @@ function unlockOrientation(): void {
 }
 
 export function WatchTogether() {
+  useLang();
   const { t } = useTranslation();
   const room = useRoomSession();
   const { session, state: durable } = useActivitySession("watch");
@@ -946,7 +948,7 @@ export function WatchTogether() {
         const pausedAt = playheadOf(e.payload);
         // Squad nights: anyone can pause for everyone, so say who did.
         if (room.roomPackage === "squad" && typeof e.payload.by === "string" && e.payload.by) {
-          toast.message(`${e.payload.by} paused for everyone`);
+          toast.message(tx("{{by}} paused for everyone", { by: e.payload.by }));
         }
         // Same as play above: a remote pause is followed, whoever
         // loaded the video.
@@ -1160,8 +1162,8 @@ export function WatchTogether() {
     }
     toast.error(
       /\.m3u8/i.test(trimmed) && !hlsSupported()
-        ? "This browser can't play HLS streams natively. A plain .mp4 link works everywhere."
-        : "That doesn't look like a YouTube link or a video file link.",
+        ? tx("This browser can't play HLS streams natively. A plain .mp4 link works everywhere.")
+        : tx("That doesn't look like a YouTube link or a video file link."),
     );
   };
 
@@ -1279,7 +1281,7 @@ export function WatchTogether() {
     <>
       <button
         type="button"
-        aria-label="Seek"
+        aria-label={tx("Seek")}
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           seekFraction((e.clientX - rect.left) / rect.width);
@@ -1287,11 +1289,11 @@ export function WatchTogether() {
         className="group relative block h-1.5 w-full cursor-pointer bg-white/10"
       >
         <div
-          className="absolute inset-y-0 left-0 bg-fill transition-[width] duration-500 ease-linear group-hover:brightness-110"
+          className="absolute inset-y-0 start-0 bg-fill transition-[width] duration-500 ease-linear group-hover:brightness-110"
           style={{ width: `${pct}%` }}
         />
       </button>
-      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-1.5 pr-12">
+      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-1.5 pe-12">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black text-body">
           {videoId ? (
             <img alt=""
@@ -1304,13 +1306,13 @@ export function WatchTogether() {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-body font-semibold text-cream">{videoTitle ?? "Watching"}</p>
+          <p className="truncate text-body font-semibold text-cream">{videoTitle ?? tx("Watching")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={() => seekBy(-10)}
-            aria-label="Back 10 seconds"
+            aria-label={tx("Back 10 seconds")}
             className="flex h-9 w-9 items-center justify-center rounded-full text-cream transition hover:bg-white/10"
           >
             <Rewind className="h-[18px] w-[18px]" />
@@ -1318,7 +1320,7 @@ export function WatchTogether() {
           <button
             type="button"
             onClick={togglePlayback}
-            aria-label={livePlaying ? "Pause" : "Play"}
+            aria-label={livePlaying ? tx("Pause") : tx("Play")}
             className="flex h-9 w-9 items-center justify-center rounded-full text-primary-foreground transition hover:opacity-90"
             style={{ backgroundColor: "var(--room-accent)" }}
           >
@@ -1327,16 +1329,16 @@ export function WatchTogether() {
           <button
             type="button"
             onClick={() => seekBy(10)}
-            aria-label="Forward 10 seconds"
+            aria-label={tx("Forward 10 seconds")}
             className="flex h-9 w-9 items-center justify-center rounded-full text-cream transition hover:bg-white/10"
           >
             <FastForward className="h-[18px] w-[18px]" />
           </button>
-          <div className="ml-1 hidden items-center gap-1.5 sm:flex">
+          <div className="ms-1 hidden items-center gap-1.5 sm:flex">
             <button
               type="button"
               onClick={() => setVolume((v) => (v === 0 ? 100 : 0))}
-              aria-label={volume === 0 ? "Unmute" : "Mute"}
+              aria-label={volume === 0 ? tx("Unmute") : tx("Mute")}
               className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:text-cream"
             >
               {volume === 0 ? (
@@ -1351,7 +1353,7 @@ export function WatchTogether() {
               max={100}
               value={volume}
               onChange={(e) => setVolume(Number(e.target.value))}
-              aria-label="Volume"
+              aria-label={tx("Volume")}
               className="h-1 w-20 cursor-pointer appearance-none rounded-full bg-white/15"
               style={{ accentColor: "var(--room-accent)" }}
             />
@@ -1359,7 +1361,7 @@ export function WatchTogether() {
           <button
             type="button"
             onClick={toggleFullscreen}
-            aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+            aria-label={fullscreen ? tx("Exit full screen") : tx("Full screen")}
             className="flex h-9 w-9 items-center justify-center rounded-full text-cream transition hover:bg-white/10"
           >
             {fullscreen ? <Minimize className="h-[18px] w-[18px]" /> : <Maximize className="h-[18px] w-[18px]" />}
@@ -1369,8 +1371,8 @@ export function WatchTogether() {
       <button
         type="button"
         onClick={stopVideo}
-        aria-label="Close player"
-        className="absolute right-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:text-cream"
+        aria-label={tx("Close player")}
+        className="absolute end-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:text-cream"
       >
         <X className="h-[18px] w-[18px]" />
       </button>
@@ -1392,13 +1394,13 @@ export function WatchTogether() {
           variant="outline"
           size="icon"
           onClick={() => setListOpen((v) => !v)}
-          aria-label={listOpen ? "Hide the list" : "Show the list"}
+          aria-label={listOpen ? tx("Hide the list") : tx("Show the list")}
           aria-pressed={listOpen}
           className="focus-ring relative hidden shrink-0 rounded-full border-white/[0.10] bg-secondary/60 hover:bg-white/[0.06] sm:inline-flex"
         >
           <ListMusic className="h-4 w-4" />
           {queue.length > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-fill px-1 text-label font-semibold text-primary-foreground">
+            <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-fill px-1 text-label font-semibold text-primary-foreground">
               {queue.length}
             </span>
           )}
@@ -1414,13 +1416,13 @@ export function WatchTogether() {
                 aria-label={t("room.watchHistory")}
               >
                 <Clock className="h-4 w-4" />
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-fill px-1 text-label font-semibold text-primary-foreground">
+                <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-fill px-1 text-label font-semibold text-primary-foreground">
                   {history.length}
                 </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72 max-h-64 overflow-y-auto">
-              <DropdownMenuLabel className="flex items-center gap-1.5 text-label font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              <DropdownMenuLabel className="flex items-center gap-1.5 text-label font-semibold text-muted-foreground">
                 <Clock className="h-3 w-3" />
                 {t("room.watchHistory")}
               </DropdownMenuLabel>
@@ -1442,10 +1444,10 @@ export function WatchTogether() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body">
-                      {entry.title ?? "YouTube video"}
+                      {entry.title ?? tx("YouTube video")}
                     </span>
                     <span className="block text-label text-muted-foreground">
-                      {new Date(entry.addedAt).toLocaleDateString(undefined, {
+                      {new Date(entry.addedAt).toLocaleDateString(uiLocale(), {
                         month: "short",
                         day: "numeric",
                       })}
@@ -1510,7 +1512,7 @@ export function WatchTogether() {
                   setPlaying(false);
                   persistWatch({ video_id: null, playing: false, timestamp_seconds: 0 });
                 }}
-                onError={() => toast.error("That video link couldn't be played.")}
+                onError={() => toast.error(tx("That video link couldn't be played."))}
               />
             )}
             {/* No shield — the user can click the video directly to play/pause.
@@ -1520,8 +1522,8 @@ export function WatchTogether() {
               <div className="absolute inset-0">
                 <EmptyState
                   variant="watch"
-                  title="Watch"
-                  subtitle="Paste a YouTube link — or a direct video file link (.mp4), for something of your own."
+                  title={tx("Watch")}
+                  subtitle={tx("Paste a YouTube link above, or a link to your own video file (.mp4).")}
                 />
               </div>
             )}
@@ -1547,16 +1549,16 @@ export function WatchTogether() {
       {listOpen && !fullscreen && (
         <aside className="relative hidden w-72 shrink-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-card/60 sm:block">
           <PlaylistPanel
-            title="Up next"
-            subtitle="Everyone sees the same list."
-            addLabel="Add a video"
-            searchHint="Search the list"
-            emptyLine="Paste a link to start the list."
+            title={tx("Up next")}
+            subtitle={tx("Everyone sees the same list.")}
+            addLabel={tx("Add a video")}
+            searchHint={tx("Search the list")}
+            emptyLine={tx("Paste a link to start the list.")}
             confirmNoun="watching"
             entries={queue.map((q) => ({
               id: q.videoId,
               title: q.title?.trim() ? q.title : `youtu.be/${q.videoId}`,
-              subtitle: q.addedBy === userId ? "Added by you" : null,
+              subtitle: q.addedBy === userId ? tx("Added by you") : null,
               thumbnailUrl: `https://i.ytimg.com/vi/${q.videoId}/mqdefault.jpg`,
             }))}
             nowPlayingId={videoId}

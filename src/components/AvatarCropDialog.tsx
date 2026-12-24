@@ -11,6 +11,7 @@
  * with what gets saved.
  */
 
+import { tx, useLang } from "@/i18n/tx";
 import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -41,6 +42,7 @@ type Props = {
 };
 
 export default function AvatarCropDialog({ file, onCancel, onConfirm }: Props) {
+  useLang();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const decodedRef = useRef<DecodedImage | null>(null);
   // Live gesture state is kept in refs, not state: a pointermove must read
@@ -103,7 +105,7 @@ export default function AvatarCropDialog({ file, onCancel, onConfirm }: Props) {
       } catch (e) {
         if (cancelled) return;
         setError(
-          e instanceof AvatarImageError ? e.message : "Couldn't open that photo. Try another.",
+          e instanceof AvatarImageError ? tx(e.message) : tx("Couldn't open that photo. Try another."),
         );
       }
     })();
@@ -220,7 +222,7 @@ export default function AvatarCropDialog({ file, onCancel, onConfirm }: Props) {
       });
       onConfirm(renderAvatarCrop(decoded, rect));
     } catch (e) {
-      setError(e instanceof AvatarImageError ? e.message : "Couldn't save that crop.");
+      setError(e instanceof AvatarImageError ? tx(e.message) : tx("Couldn't save that crop."));
     }
   }
 
@@ -228,7 +230,7 @@ export default function AvatarCropDialog({ file, onCancel, onConfirm }: Props) {
     <Dialog open={!!file} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="max-w-sm border-border bg-card p-0 text-cream">
         <DialogHeader className="px-5 pt-5">
-          <DialogTitle className="font-serif text-lg italic text-cream">Frame your photo</DialogTitle>
+          <DialogTitle className="font-serif text-lg italic text-cream">{tx("Frame your photo")}</DialogTitle>
         </DialogHeader>
 
         <div className="px-5 pb-5">
@@ -247,7 +249,7 @@ export default function AvatarCropDialog({ file, onCancel, onConfirm }: Props) {
               // the dialog out from under the finger.
               className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
               style={{ width: VIEWPORT, height: VIEWPORT }}
-              aria-label="Drag to position, pinch or scroll to zoom"
+              aria-label={tx("Drag to position, pinch or scroll to zoom")}
             />
             {!ready && !error && (
               <div className="absolute inset-0 flex items-center justify-center">
@@ -257,8 +259,8 @@ export default function AvatarCropDialog({ file, onCancel, onConfirm }: Props) {
           </div>
 
           <label className="mt-4 flex items-center gap-3">
-            <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              Zoom
+            <span className="text-[13px] text-muted-foreground">
+              {tx("Zoom")}
             </span>
             <input
               type="range"
@@ -280,15 +282,15 @@ export default function AvatarCropDialog({ file, onCancel, onConfirm }: Props) {
               onClick={onCancel}
               className="flex-1 rounded-[1.15rem] border border-border py-3 text-sm font-medium text-muted-foreground transition hover:text-cream"
             >
-              Cancel
+              {tx("Cancel")}
             </button>
             <button
               type="button"
               onClick={confirm}
               disabled={!ready}
-              className="btn-primary flex-1 rounded-[1.15rem] py-3 text-sm font-semibold disabled:opacity-50"
+              className="btn-primary flex-1 py-3 text-sm font-semibold"
             >
-              Use photo
+              {tx("Use photo")}
             </button>
           </div>
         </div>

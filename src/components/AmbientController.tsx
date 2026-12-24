@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalParticipant, useRoomContext } from "@livekit/components-react";
@@ -24,6 +25,7 @@ const POINTERMOVE_THROTTLE_MS = 1_000;
  * while ambient; otherwise headless.
  */
 export function AmbientController() {
+  useLang();
   const session = useRoomSession();
   const lkRoom = useRoomContext();
   const { localParticipant } = useLocalParticipant();
@@ -146,7 +148,7 @@ export function AmbientController() {
     <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center">
       <div className="flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-label text-ondark/90 backdrop-blur">
         <Moon className="h-3.5 w-3.5" aria-hidden />
-        Ambient — tap or talk to wake
+        {tx("Ambient — tap or talk to wake")}
       </div>
     </div>
   );

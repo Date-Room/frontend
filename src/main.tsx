@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
-import "@/i18n/config";
+import { i18nReady } from "@/i18n/config";
 import { initCatalogDefaultsFromBundle } from "@/lib/catalogRuntime";
 import { applyTheme, loadThemeMode } from "@/lib/themeMode";
 
@@ -25,4 +25,5 @@ window.addEventListener("vite:preloadError", (event) => {
   window.location.reload();
 });
 
-createRoot(document.getElementById("root")!).render(<App />);
+const show = () => createRoot(document.getElementById("root")!).render(<App />);
+void i18nReady.then(show, show);

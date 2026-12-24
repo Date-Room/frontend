@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import {
@@ -88,6 +89,7 @@ export async function fetchOEmbed(videoId: string): Promise<OEmbed | null> {
 type Reaction = { id: string; emoji: string };
 
 export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
+  useLang();
   const room = useRoomSession();
   const userId = room.senderId;
   const { session, state: durable } = useActivitySession("dj");
@@ -142,7 +144,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
     }
     return map;
   }, [room.presence]);
-  const djName = currentDj ? names[currentDj] || (currentDj === userId ? "You" : "Your partner") : "Nobody yet";
+  const djName = currentDj ? names[currentDj] || (currentDj === userId ? "You" : tx("Your partner")) : tx("Nobody yet");
 
   function persistDj(
     patch: Record<string, unknown>,
@@ -383,7 +385,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
     (id: string) => {
       const track: DjTrack = {
         id,
-        title: "Loading…",
+        title: tx("Loading…"),
         added_by: userId,
         channel_title: null,
         video_id: id,
@@ -444,7 +446,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
     e.preventDefault();
     const id = extractId(url.trim());
     if (!id) {
-      setUrlError("Drop a YouTube link.");
+      setUrlError(tx("Drop a YouTube link."));
       return;
     }
     setUrlError(null);
@@ -544,7 +546,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
 
       {/* Hidden audio-only YT mount. */}
       {shouldMountDJPlayer && (
-        <div className="pointer-events-none fixed bottom-2 right-2" style={{ width: 320, height: 180, opacity: 0.001, zIndex: -1 }} aria-hidden>
+        <div className="pointer-events-none fixed bottom-2 end-2" style={{ width: 320, height: 180, opacity: 0.001, zIndex: -1 }} aria-hidden>
           <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
         </div>
       )}
@@ -591,13 +593,13 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
         <div>
           <p className="truncate text-body font-semibold text-cream">
             {silence
-              ? `Silence, chosen by ${djName}`
-              : trackTitle ?? "Nothing playing yet"}
+              ? tx("Silence, chosen by {{djName}}", { djName })
+              : trackTitle ?? tx("Nothing playing yet")}
           </p>
           {!silence && trackChannel ? (
             <p className="truncate text-label text-muted-foreground">{trackChannel}</p>
           ) : !silence && !trackTitle ? (
-            <p className="text-label text-muted-foreground">Paste a YouTube link below to start the queue.</p>
+            <p className="text-label text-muted-foreground">{tx("Paste a YouTube link below to start the queue.")}</p>
           ) : null}
         </div>
 
@@ -620,7 +622,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
             className="w-full rounded-full py-2.5 text-body font-medium text-primary-foreground hover:opacity-90"
             style={{ backgroundColor: "var(--room-accent)" }}
           >
-            Tap to enable audio
+            {tx("Tap to enable audio")}
           </button>
         )}
 
@@ -634,11 +636,11 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
               max={100}
               value={volume}
               onChange={(e) => setVolume(Number(e.target.value))}
-              aria-label="Volume"
+              aria-label={tx("Volume")}
               className="flex-1"
               style={{ accentColor: "var(--room-accent)" }}
             />
-            <span className="w-8 text-right text-label tabular-nums text-muted-foreground">{volume}</span>
+            <span className="w-8 text-end text-label tabular-nums text-muted-foreground">{volume}</span>
           </div>
         )}
       </section>
@@ -650,16 +652,16 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
       {queue.length > 0 && (
         <section className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between px-1">
-            <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Up next · {queue.length}
+            <p className="text-label font-semibold text-muted-foreground">
+              {tx("Up next · {{queue}}", { queue: queue.length })}
             </p>
             {isDJ && (
               <button
                 type="button"
                 onClick={() => persistDj({ queue: [] })}
-                className="text-label uppercase tracking-[0.18em] text-muted-foreground transition hover:text-cream"
+                className="text-label text-muted-foreground transition hover:text-cream"
               >
-                Clear
+                {tx("Clear")}
               </button>
             )}
           </div>
@@ -683,7 +685,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
                     )}
                   </div>
                   <p className="min-w-0 flex-1 truncate text-body text-cream">
-                    {t.title || "Track"}
+                    {t.title || tx("Track")}
                   </p>
                   {isDJ && (
                     <button
@@ -693,7 +695,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
                           queue: queue.filter((_, i) => i !== idx),
                         })
                       }
-                      aria-label="Remove from queue"
+                      aria-label={tx("Remove from queue")}
                       className="text-label text-muted-foreground transition hover:text-cream"
                     >
                       ✕
@@ -709,14 +711,14 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
       {/* ───────── 5. Paste-URL field — DJ-only ───────── */}
       {isDJ && (
         <form onSubmit={playUrl} className="space-y-1">
-          <p className="px-1 text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Add a track
+          <p className="px-1 text-label font-semibold text-muted-foreground">
+            {tx("Add a track")}
           </p>
           <div className="flex gap-2">
             <Input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="Paste a YouTube link…"
+              placeholder={tx("Paste a YouTube link…")}
               className="focus-ring bg-secondary/60 border-white/[0.10] focus-visible:border-primary/40"
             />
             <button
@@ -724,7 +726,7 @@ export function DJ({ watchActive = false }: { watchActive?: boolean } = {}) {
               className="focus-ring rounded-full px-5 text-body font-medium text-primary-foreground hover:opacity-90"
               style={{ backgroundColor: "var(--room-accent)" }}
             >
-              Add
+              {tx("Add")}
             </button>
           </div>
           {urlError && <p className="px-1 text-label text-rose">{urlError}</p>}
@@ -760,6 +762,7 @@ export function TransportRow({
   onTogglePlay: () => void;
   onNext: () => void;
 }) {
+  useLang();
   return (
     <div className="flex items-center justify-center gap-5 py-2">
       {/* Prev — placeholder. Web state-machine only walks forward, so
@@ -768,8 +771,8 @@ export function TransportRow({
       <button
         type="button"
         disabled
-        aria-label="Previous (unavailable)"
-        className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground/40"
+        aria-label={tx("Previous (unavailable)")}
+        className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground"
       >
         <SkipBack className="h-5 w-5" strokeWidth={2} />
       </button>
@@ -779,7 +782,7 @@ export function TransportRow({
         type="button"
         onClick={onTogglePlay}
         disabled={!enabled}
-        aria-label={playing ? "Pause" : "Play"}
+        aria-label={playing ? tx("Pause") : tx("Play")}
         className={cn(
           "flex h-16 w-16 items-center justify-center rounded-full text-primary-foreground transition-transform",
           enabled ? "hover:scale-105 active:scale-95" : "opacity-40",
@@ -796,10 +799,10 @@ export function TransportRow({
         type="button"
         onClick={onNext}
         disabled={!canSkip}
-        aria-label="Pass the aux"
+        aria-label={tx("Pass the aux")}
         className={cn(
           "flex h-10 w-10 items-center justify-center rounded-full transition-colors",
-          canSkip ? "text-cream hover:bg-white/10" : "text-muted-foreground/40",
+          canSkip ? "text-cream hover:bg-white/10" : "text-muted-foreground",
         )}
       >
         <SkipForward className="h-5 w-5" strokeWidth={2} />
@@ -847,11 +850,12 @@ export function DjFooter({
   onTake: () => void;
   onEnd: () => void;
 }) {
+  useLang();
   const statusLine = !hasDj
-    ? "Nobody's DJ yet — take the aux to start the queue."
+    ? tx("Nobody's DJ yet — take the aux to start the queue.")
     : isDj
-      ? `You're the DJ${remainingLabel ? ` · ${remainingLabel} left` : ""}`
-      : `${djName} is the DJ${remainingLabel ? ` · ${remainingLabel} left` : ""}`;
+      ? remainingLabel ? tx("You're the DJ · {{remainingLabel}} left", { remainingLabel }) : tx("You're the DJ")
+      : remainingLabel ? tx("{{djName}} is the DJ · {{remainingLabel}} left", { djName, remainingLabel }) : tx("{{djName}} is the DJ", { djName });
 
   return (
     <div className="mt-auto rounded-2xl border border-white/[0.06] bg-card/50 p-4">
@@ -865,7 +869,7 @@ export function DjFooter({
             className="rounded-full px-4 py-1.5 text-label font-semibold text-primary-foreground hover:opacity-90"
             style={{ backgroundColor: "var(--room-accent)" }}
           >
-            Take turn
+            {tx("Take turn")}
           </button>
         )}
         {isDj && (
@@ -878,7 +882,7 @@ export function DjFooter({
               color: "var(--room-accent)",
             }}
           >
-            End turn
+            {tx("End turn")}
           </button>
         )}
       </div>

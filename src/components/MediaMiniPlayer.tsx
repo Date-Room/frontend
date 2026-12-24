@@ -9,6 +9,7 @@
  * parent to open the activity in the tray (mobile) or the docked
  * panel (desktop) — exactly mirrors mobile media_mini_player.dart.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { useMemo } from "react";
 import { FastForward, Pause, Play, Rewind, SkipForward } from "lucide-react";
 import { useActivitySession } from "@/hooks/useActivitySession";
@@ -32,6 +33,7 @@ type DjTrack = {
 };
 
 export function MediaMiniPlayer({ currentActivityId, onOpenActivity, bottomOffsetPx = 0 }: Props) {
+  useLang();
   const room = useRoomSession();
   const dj = useActivitySession("dj");
   const watch = useActivitySession("watch");
@@ -62,7 +64,7 @@ export function MediaMiniPlayer({ currentActivityId, onOpenActivity, bottomOffse
   const playing = active === "dj" ? djPlaying : watchPlaying;
   const title = active === "dj"
     ? djTrack?.title || "Track"
-    : `YouTube · ${watchVideoId}`;
+    : tx("YouTube · {{watchVideoId}}", { watchVideoId });
   const subtitle = active === "dj"
     ? (djTrack?.channel_title || "DJ")
     : "Watch";
@@ -119,12 +121,12 @@ export function MediaMiniPlayer({ currentActivityId, onOpenActivity, bottomOffse
         // surrounding LiveRoom canvas has the docked activity panel
         // taking up the right column, so a narrow pill keeps the
         // visual weight light.
-        "fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/[0.08] bg-black/65 px-2 py-2 pr-3 backdrop-blur-xl transition hover:bg-black/75",
+        "fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/[0.08] bg-black/65 px-2 py-2 pe-3 backdrop-blur-xl transition hover:bg-black/75",
         "w-[min(96vw,520px)] shadow-[0_14px_40px_rgba(0,0,0,0.45)]",
         "lg:w-[384px] lg:shadow-[0_22px_60px_rgba(0,0,0,0.55)]",
       )}
       style={{ bottom: 12 + bottomOffsetPx }}
-      aria-label={`Open ${active === "dj" ? "DJ" : "Watch"}`}
+      aria-label={active === "dj" ? tx("Open DJ") : tx("Open Watch")}
     >
       {/* Thumbnail (44pt) */}
       <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-secondary">
@@ -136,7 +138,7 @@ export function MediaMiniPlayer({ currentActivityId, onOpenActivity, bottomOffse
       </div>
 
       {/* Title + subtitle */}
-      <div className="min-w-0 flex-1 text-left">
+      <div className="min-w-0 flex-1 text-start">
         <p className="truncate text-body font-semibold text-cream">{title}</p>
         <p className="truncate text-label text-muted-foreground">{subtitle}</p>
       </div>
@@ -146,7 +148,7 @@ export function MediaMiniPlayer({ currentActivityId, onOpenActivity, bottomOffse
         <button
           type="button"
           onClick={(e) => seekWatch(-10, e)}
-          aria-label="Back 10 seconds"
+          aria-label={tx("Back 10 seconds")}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-cream transition hover:bg-white/10"
         >
           <Rewind className="h-[18px] w-[18px]" />
@@ -157,7 +159,7 @@ export function MediaMiniPlayer({ currentActivityId, onOpenActivity, bottomOffse
       <button
         type="button"
         onClick={togglePlay}
-        aria-label={playing ? "Pause" : "Play"}
+        aria-label={playing ? tx("Pause") : tx("Play")}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-foreground transition hover:opacity-90"
         style={{ backgroundColor: "var(--room-accent)" }}
       >
@@ -169,7 +171,7 @@ export function MediaMiniPlayer({ currentActivityId, onOpenActivity, bottomOffse
         <button
           type="button"
           onClick={(e) => seekWatch(10, e)}
-          aria-label="Forward 10 seconds"
+          aria-label={tx("Forward 10 seconds")}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-cream transition hover:bg-white/10"
         >
           <FastForward className="h-[18px] w-[18px]" />
@@ -181,7 +183,7 @@ export function MediaMiniPlayer({ currentActivityId, onOpenActivity, bottomOffse
         <button
           type="button"
           onClick={skipNext}
-          aria-label="Pass the aux"
+          aria-label={tx("Pass the aux")}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-cream transition hover:bg-white/10"
         >
           <SkipForward className="h-4 w-4" />

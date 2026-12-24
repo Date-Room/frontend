@@ -11,6 +11,7 @@
  * when healthy, specific when not: four green dots on every good call is
  * noise people learn to ignore, one red dot is a report we can act on.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { Compass, ShieldCheck } from "lucide-react";
 import { Indicator, healthSummary } from "@/components/ChaperonStatusPanel";
 import type { AgentStatus, ChaperonStatus } from "@/hooks/useChaperon";
@@ -30,7 +31,7 @@ function Badge({ n, tone }: { n: number; tone: "protect" | "coach" | "alert" }) 
   return (
     <span
       className={cn(
-        "absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-label font-bold tabular-nums",
+        "absolute -end-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-label font-bold tabular-nums",
         tone === "alert"
           ? "bg-rose-500 text-white"
           : tone === "protect"
@@ -62,8 +63,9 @@ export function ChaperonChip({
   onOpenRail: (filter: RailFilter) => void;
   onOpenStatus: () => void;
 }) {
+  useLang();
   const summary = healthSummary(status, agent, remoteName);
-  const title = `${coached ? "Protect + Coach" : "Protect"} · ${
+  const title = `${coached ? tx("Protect + Coach") : "Protect"} · ${
     status === "watching" ? "listening" : status
   }`;
 
@@ -73,7 +75,7 @@ export function ChaperonChip({
         type="button"
         onClick={onOpenStatus}
         title={title}
-        aria-label={`Chaperon: ${summary.sentence}`}
+        aria-label={tx("Chaperon: {{sentence}}", { sentence: tx(summary.sentence) })}
         className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-2.5 py-1.5 backdrop-blur transition hover:bg-black/75"
       >
         <span className="flex items-center gap-1">
@@ -81,7 +83,7 @@ export function ChaperonChip({
             <Indicator key={i} state={st} />
           ))}
         </span>
-        <span className="text-label text-cream/80">{summary.sentence}</span>
+        <span className="text-label text-cream/80">{tx(summary.sentence)}</span>
       </button>
     );
   }
@@ -91,7 +93,7 @@ export function ChaperonChip({
   return (
     <div
       role="group"
-      aria-label="Chaperon"
+      aria-label={tx("Chaperon")}
       title={title}
       className={cn(
         "pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10 bg-black/50 px-1 backdrop-blur",
@@ -101,7 +103,7 @@ export function ChaperonChip({
       <button
         type="button"
         onClick={() => onOpenRail("protect")}
-        aria-label={`Protect${unread.protect ? `, ${unread.protect} unread` : ""}`}
+        aria-label={`Protect${unread.protect ? tx(", {{count}} unread", { count: unread.protect }) : ""}`}
         className={iconBtn}
       >
         <ShieldCheck className="h-4 w-4" />
@@ -111,7 +113,7 @@ export function ChaperonChip({
         <button
           type="button"
           onClick={() => onOpenRail("coach")}
-          aria-label={`Coach${unread.coach ? `, ${unread.coach} unread` : ""}`}
+          aria-label={`Coach${unread.coach ? tx(", {{count}} unread", { count: unread.coach }) : ""}`}
           className={iconBtn}
         >
           <Compass className="h-4 w-4" />

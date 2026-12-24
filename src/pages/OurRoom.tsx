@@ -1,3 +1,4 @@
+import { tx, txMark, uiLocale, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,10 +24,10 @@ import { listJournal, type JournalEntry } from "@/lib/journal";
 type Tab = "tonight" | "journal" | "library" | "about";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "tonight", label: "Tonight" },
-  { id: "journal", label: "Journal" },
-  { id: "library", label: "Library" },
-  { id: "about", label: "About us" },
+  { id: "tonight", label: txMark("Tonight") },
+  { id: "journal", label: txMark("Journal") },
+  { id: "library", label: txMark("Library") },
+  { id: "about", label: txMark("About us") },
 ];
 
 /**
@@ -41,6 +42,7 @@ const TABS: { id: Tab; label: string }[] = [
  *   About us — placeholder for curated relationship facts; same.
  */
 export default function OurRoom() {
+  useLang();
   const { id } = useParams();
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("tonight");
@@ -85,10 +87,10 @@ export default function OurRoom() {
       <PageShell>
         <div className="mx-auto max-w-xl px-6 pt-24 pb-16">
           <button onClick={() => navigate("/home")} className="btn-ghost focus-ring mb-6 text-sm inline-flex items-center gap-1">
-            <ArrowLeft className="h-4 w-4" /> Back
+            <ArrowLeft className="h-4 w-4" /> {" "}{tx("Back")}
           </button>
           <div className="editorial-card p-8 text-center text-muted-foreground">
-            This Our Room isn&apos;t available.
+            {tx("This room isn't available.")}
           </div>
         </div>
       </PageShell>
@@ -104,35 +106,35 @@ export default function OurRoom() {
           onClick={() => navigate("/home")}
           className="btn-ghost focus-ring mb-6 inline-flex items-center gap-1 text-sm"
         >
-          <ArrowLeft className="h-4 w-4" /> Back
+          <ArrowLeft className="h-4 w-4" /> {" "}{tx("Back")}
         </button>
 
         {/* Header: avatar + 'You & <name>' + last-met. */}
         <header className="flex items-center gap-4 pb-8 border-b border-white/[0.06]">
-          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-rosegold/30 bg-rosegold/[0.08] flex items-center justify-center">
+          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-primary/30 bg-primary/[0.08] flex items-center justify-center">
             <UserAvatarImg
               src={connection.partner.photo_url}
               alt=""
               className="h-full w-full object-cover"
               fallback={
-                <span className="font-serif text-xl text-rosegold">
+                <span className="font-serif font-medium text-xl text-primary">
                   {name ? name[0].toUpperCase() : "·"}
                 </span>
               }
             />
           </div>
           <div className="min-w-0">
-            <h1 className="font-serif text-2xl italic text-cream">
-              {name ? `You & ${name}` : "Our Room"}
+            <h1 className="font-serif font-medium text-2xl text-cream">
+              {name ? tx("You & {{name}}", { name }) : tx("Our Room")}
             </h1>
-            <p className="mt-1 text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {lastMetLabel(connection)}
             </p>
           </div>
         </header>
 
         {/* Tab bar — pills, mirrors mobile's tab order. */}
-        <nav className="mt-6 flex gap-2 overflow-x-auto pb-2" aria-label="Our Room sections">
+        <nav className="mt-6 flex gap-2 overflow-x-auto pb-2" aria-label={tx("Our Room sections")}>
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -145,7 +147,7 @@ export default function OurRoom() {
                   : "focus-ring rounded-full px-4 py-2 text-sm text-muted-foreground hover:text-cream transition"
               }
             >
-              {t.label}
+              {tx(t.label)}
             </button>
           ))}
         </nav>
@@ -154,17 +156,17 @@ export default function OurRoom() {
           {tab === "tonight" && <TonightPanel connection={connection} />}
           {tab === "journal" && <JournalPanel connectionId={connection.id} />}
           {tab === "library" && <PlaceholderPanel
-            title="Library"
-            subtitle="Saved questions, watched videos, playlists — grouped here once you start journaling moments together."
+            title={tx("Library")}
+            subtitle={tx("Saved questions, watched videos, playlists — grouped here once you start journaling moments together.")}
             items={[
-              { icon: BookmarkPlus, label: "Saved questions" },
-              { icon: Play, label: "Watched together" },
-              { icon: Music, label: "Playlists" },
+              { icon: BookmarkPlus, label: tx("Saved questions") },
+              { icon: Play, label: tx("Watched together") },
+              { icon: Music, label: tx("Playlists") },
             ]}
           />}
           {tab === "about" && <PlaceholderPanel
-            title="About us"
-            subtitle="A space for the things you two want to remember about each other. Coming soon."
+            title={tx("About us")}
+            subtitle={tx("A space for the things you two want to remember about each other. Coming soon.")}
             items={[]}
           />}
         </section>
@@ -174,6 +176,7 @@ export default function OurRoom() {
 }
 
 function TonightPanel({ connection }: { connection: Connection }) {
+  useLang();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -193,7 +196,7 @@ function TonightPanel({ connection }: { connection: Connection }) {
       queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
       navigate(`/rooms/${room.id}/pre`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't open a room.");
+      setError(e instanceof Error ? tx(e.message) : tx("Couldn't open a room."));
     } finally {
       setBusy(false);
     }
@@ -205,19 +208,19 @@ function TonightPanel({ connection }: { connection: Connection }) {
         type="button"
         onClick={openRoomNow}
         disabled={busy}
-        className="focus-ring group w-full text-left rounded-[1.5rem] p-6 border border-primary/30 bg-gradient-to-br from-primary/[0.10] to-transparent shadow-[0_22px_60px_-20px_rgba(232,166,83,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] hover-lift-strong disabled:opacity-60 disabled:cursor-wait"
+        className="focus-ring group w-full text-start rounded-[1.5rem] p-6 border border-primary/30 bg-gradient-to-br from-primary/[0.10] to-transparent shadow-[0_22px_60px_-20px_rgba(237,197,148,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] hover-lift-strong disabled:opacity-60 disabled:cursor-wait"
       >
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-rosegold/15 border border-rosegold/25 flex items-center justify-center ring-1 ring-rosegold/20">
-            {busy ? <Loader2 className="w-6 h-6 text-rosegold animate-spin" /> : <Play className="w-6 h-6 text-rosegold" />}
+          <div className="w-14 h-14 rounded-2xl bg-primary/15 border border-primary/25 flex items-center justify-center ring-1 ring-primary/20">
+            {busy ? <Loader2 className="w-6 h-6 text-primary animate-spin" /> : <Play className="w-6 h-6 text-primary" />}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-serif text-xl text-cream">Open a room now</h3>
+            <h3 className="font-serif font-medium text-xl text-cream">{tx("Open a room now")}</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Spin up a fresh session — your partner will see it in their My Rooms.
+              {tx("Spin up a fresh session — your partner will see it in their My Rooms.")}
             </p>
           </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground/60" />
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
         </div>
       </button>
 
@@ -233,9 +236,9 @@ function TonightPanel({ connection }: { connection: Connection }) {
         <div className="w-10 h-10 rounded-xl bg-amber/10 border border-amber/20 flex items-center justify-center">
           <Calendar className="w-5 h-5 text-amber" />
         </div>
-        <div className="flex-1 text-left">
-          <p className="text-sm font-medium text-cream">Schedule something</p>
-          <p className="text-xs text-muted-foreground">Plan a future date for the two of you</p>
+        <div className="flex-1 text-start">
+          <p className="text-sm font-medium text-cream">{tx("Schedule something")}</p>
+          <p className="text-xs text-muted-foreground">{tx("Plan a future date for the two of you")}</p>
         </div>
         <ChevronRight className="w-4 h-4 text-muted-foreground" />
       </button>
@@ -244,6 +247,7 @@ function TonightPanel({ connection }: { connection: Connection }) {
 }
 
 function JournalPanel({ connectionId }: { connectionId: string }) {
+  useLang();
   const { data: page, isLoading, error } = useQuery({
     queryKey: ["journal", connectionId],
     queryFn: () => listJournal(connectionId),
@@ -260,7 +264,7 @@ function JournalPanel({ connectionId }: { connectionId: string }) {
   if (error) {
     return (
       <div className="editorial-card p-6 text-center text-sm text-muted-foreground">
-        Couldn&apos;t load the journal. Refresh to try again.
+        {tx("Couldn't load the journal. Refresh to try again.")}
       </div>
     );
   }
@@ -268,10 +272,10 @@ function JournalPanel({ connectionId }: { connectionId: string }) {
   if (items.length === 0) {
     return (
       <div className="editorial-card p-8 text-center animate-float-up">
-        <Sparkles className="mx-auto h-8 w-8 text-rosegold/70 mb-3" />
-        <h3 className="font-serif text-lg text-cream italic">Your journal will fill up here</h3>
+        <Sparkles className="mx-auto h-8 w-8 text-primary/70 mb-3" />
+        <h3 className="font-serif font-medium text-lg text-cream">{tx("Your journal will fill up here")}</h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          Questions you answered, tracks you played — they land here once you spend time together.
+          {tx("Questions you answered, tracks you played — they land here once you spend time together.")}
         </p>
       </div>
     );
@@ -286,30 +290,31 @@ function JournalPanel({ connectionId }: { connectionId: string }) {
 }
 
 function JournalRow({ entry }: { entry: JournalEntry }) {
+  useLang();
   const meta: Record<JournalEntry["type"], { icon: typeof Sparkles; label: string }> = {
-    question_answered: { icon: HelpCircle, label: "Question answered" },
-    this_or_that_round: { icon: Sparkles, label: "This or That round" },
-    video_watched: { icon: Play, label: "Video watched" },
-    dj_track: { icon: Headphones, label: "Track played" },
-    chat_highlight: { icon: BookmarkPlus, label: "Chat highlight" },
-    captured_moment: { icon: Sparkles, label: "Moment captured" },
-    gesture: { icon: Sparkles, label: "Gesture" },
-    milestone: { icon: Sparkles, label: "Milestone" },
-    memory: { icon: BookmarkPlus, label: "Memory" },
+    question_answered: { icon: HelpCircle, label: tx("Question answered") },
+    this_or_that_round: { icon: Sparkles, label: tx("This or That round") },
+    video_watched: { icon: Play, label: tx("Video watched") },
+    dj_track: { icon: Headphones, label: tx("Track played") },
+    chat_highlight: { icon: BookmarkPlus, label: tx("Chat highlight") },
+    captured_moment: { icon: Sparkles, label: tx("Moment captured") },
+    gesture: { icon: Sparkles, label: tx("Gesture") },
+    milestone: { icon: Sparkles, label: tx("Milestone") },
+    memory: { icon: BookmarkPlus, label: tx("Memory") },
   };
   const { icon: Icon, label } = meta[entry.type];
   const preview = previewFromPayload(entry.payload);
   const when = new Date(entry.created_at);
   return (
     <li className="editorial-card hover-lift p-4 flex items-start gap-4">
-      <div className="h-10 w-10 shrink-0 rounded-xl border border-rosegold/25 bg-rosegold/10 flex items-center justify-center">
-        <Icon className="h-5 w-5 text-rosegold" />
+      <div className="h-10 w-10 shrink-0 rounded-xl border border-primary/25 bg-primary/10 flex items-center justify-center">
+        <Icon className="h-5 w-5 text-primary" />
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-cream">{label}</p>
         {preview && <p className="mt-0.5 text-xs text-muted-foreground truncate">{preview}</p>}
-        <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-muted-foreground/70">
-          {when.toLocaleDateString()} · {when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+        <p className="mt-1 text-xs text-muted-foreground">
+          {when.toLocaleDateString(uiLocale())} · {when.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}
         </p>
       </div>
     </li>
@@ -333,10 +338,11 @@ function PlaceholderPanel({
   subtitle: string;
   items: { icon: typeof Sparkles; label: string }[];
 }) {
+  useLang();
   return (
     <div className="space-y-4 animate-float-up">
       <div className="editorial-card p-6">
-        <h3 className="font-serif text-lg italic text-cream">{title}</h3>
+        <h3 className="font-serif font-medium text-lg text-cream">{title}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
       </div>
       {items.map((it) => (
@@ -345,8 +351,8 @@ function PlaceholderPanel({
             <it.icon className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-medium text-cream">{it.label}</p>
-            <p className="text-xs text-muted-foreground">Coming soon</p>
+            <p className="text-sm font-medium text-cream">{tx(it.label)}</p>
+            <p className="text-xs text-muted-foreground">{tx("Coming soon")}</p>
           </div>
         </div>
       ))}

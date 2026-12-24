@@ -59,7 +59,7 @@ export default function Terms() {
       body: (
         <>
           <p>Don't use {BRAND_NAME} to:</p>
-          <ul className="list-disc pl-5 space-y-2 marker:text-rosegold/60">
+          <ul className="list-disc pl-5 space-y-2 marker:text-primary/60">
             <li>harass, threaten, or stalk anyone;</li>
             <li>contact, expose, or attempt to involve a minor;</li>
             <li>
@@ -94,7 +94,7 @@ export default function Terms() {
             {BRAND_NAME} offers paid products. How you are billed depends on
             where you buy:
           </p>
-          <ul className="list-disc pl-5 space-y-2 marker:text-rosegold/60">
+          <ul className="list-disc pl-5 space-y-2 marker:text-primary/60">
             <li>
               <span className="text-cream/90">On iOS</span>, all purchases — the
               Together subscription, the Date Pack and Long Pack, and any
@@ -216,7 +216,7 @@ export default function Terms() {
             conversational suggestions. How it handles data is described in the
             Privacy policy. By using it you agree that:
           </p>
-          <ul className="mt-3 list-disc pl-5 space-y-2 marker:text-rosegold/60">
+          <ul className="mt-3 list-disc pl-5 space-y-2 marker:text-primary/60">
             <li>
               <span className="text-cream/90">It is an aid, not a
               guarantee.</span> Chaperon is automated, can miss things, and can
@@ -308,7 +308,7 @@ export default function Terms() {
           over any dispute, unless a mandatory consumer-protection law in your
           place of residence says otherwise. We'd prefer to resolve issues by
           email first — write to{" "}
-          <a className="text-rosegold hover:underline" href={`mailto:${LEGAL_EMAIL}`}>
+          <a className="text-primary hover:underline" href={`mailto:${LEGAL_EMAIL}`}>
             {LEGAL_EMAIL}
           </a>{" "}
           and we'll do our best to make it right.
@@ -333,7 +333,7 @@ export default function Terms() {
       body: (
         <p>
           Questions, concerns, or feedback?{" "}
-          <a className="text-rosegold hover:underline" href={`mailto:${LEGAL_EMAIL}`}>
+          <a className="text-primary hover:underline" href={`mailto:${LEGAL_EMAIL}`}>
             {LEGAL_EMAIL}
           </a>
           .
@@ -344,6 +344,7 @@ export default function Terms() {
 
   return (
     <LegalShell
+      englishOnly
       eyebrow="Terms of service"
       title="Terms of service"
       intro={`The agreement between you and ${BRAND_NAME} when you use the service.`}

@@ -30,20 +30,14 @@
   },
   "auth": {
     "signIn": "Sign in",
-    "signInTitle": "Welcome back",
-    "signInSubtitle": "Sign in to create rooms, save your wall, and pick up where you left off.",
     "email": "Email",
     "emailPlaceholder": "you@example.com",
     "sendCode": "Send code",
     "checkEmail": "Check your email",
     "codeSubtitle": "We sent a 6-digit code to {{email}}. Enter it below, or tap the link in the email.",
-    "codeHint": "We sent a 6-digit code to the address below.",
-    "codeTapLink": "Or open the email and tap the sign-in link.",
     "useDifferentEmail": "Use a different email",
     "codePlaceholder": "6-digit code",
-    "verify": "Verify",
     "resend": "Resend code",
-    "backToEmail": "Back to email",
     "continueWithGoogle": "Continue with Google",
     "continueWithApple": "Continue with Apple",
     "notConfigured": "Sign-in isn't configured yet (missing API URL).",
@@ -52,7 +46,17 @@
     "appleNotConfigured": "Apple sign-in isn't configured on the server yet.",
     "couldNotSendCode": "Could not send the code.",
     "invalidCode": "Invalid or expired code.",
-    "signedIn": "You're in."
+    "title": "Sign in to your rooms",
+    "newHere": "New here? The same steps open your account.",
+    "or": "or",
+    "sending": "Sending…",
+    "verifying": "Checking…",
+    "resendIn": "Resend code in {{seconds}}s",
+    "resent": "New code sent. Use the latest email.",
+    "adult": "By continuing you confirm you are 18 or older.",
+    "signingIn": "Opening the door…",
+    "failed": "That sign-in didn't go through",
+    "tryAgain": "Try again"
   },
   "home": {
     "rooms": "Rooms",
@@ -74,6 +78,7 @@
     "partnerLightWasOn": "Their light was on {{time}} ago",
     "partnerNearby": "Your partner is nearby",
     "yourPartner": "Your partner",
+    "youAnd": "You and {{name}}",
     "partnerJoinedRoom": "{{name}} joined the room",
     "partnerJoinedRoomDesc": "They're here with you now.",
     "partnerJoinedCall": "{{name}} joined the call",
@@ -135,7 +140,7 @@
     "sayHiHint": "Your mic is muted. Tap to unmute."
   },
   "settings": {
-    "title": "Profile",
+    "title": "Edit profile",
     "account": "Account",
     "details": "Details",
     "name": "Name",
@@ -153,7 +158,30 @@
     "saved": "Saved.",
     "changePhoto": "Change profile photo",
     "searchCountry": "Search countries…",
-    "noCountry": "No country found."
+    "noCountry": "No country found.",
+    "you": "You",
+    "language": "Language",
+    "planSection": "Plan and codes",
+    "enterCode": "Enter code",
+    "apply": "Apply",
+    "invalidCode": "That code didn't work.",
+    "upToDate": "Everything is saved",
+    "saveChanges": "Save changes",
+    "saveError": "Couldn't save.",
+    "loadError": "Couldn't load your profile.",
+    "photoSaved": "Photo updated.",
+    "photoError": "Couldn't upload the photo.",
+    "invite": "Invite a friend",
+    "inviteText": "Your personal link takes friends to DateRoom, where they can sign up.",
+    "inviteLoading": "Your invite link is loading. Refresh if it doesn't appear.",
+    "joined": "Friends joined: {{n}}",
+    "share": "Share your link",
+    "copied": "Invite link copied.",
+    "copyError": "Couldn't copy.",
+    "signOutAsk": "Sign out?",
+    "signOutText": "You can sign back in any time.",
+    "signingOut": "Signing out…",
+    "countryTitle": "Country"
   },
   "nav": {
     "privacy": "Privacy",
@@ -366,59 +394,115 @@
   },
   "landing2": {
     "nav": {
-      "dates": "The dates",
-      "inside": "Inside a room",
+      "room": "The room",
       "chaperon": "Chaperon",
-      "pricing": "Pricing",
+      "pricing": "Prices",
       "login": "Log in",
       "write": "Write an invitation",
-      "receivedShort": "Received one?"
+      "join": "Join a room",
+      "menu": "Menu",
+      "close": "Close menu"
     },
     "hero": {
-      "eyebrow": "DateRoom requests the pleasure",
-      "title": "Every room\nis a date.",
-      "subtitle": "And every date deserves an invitation. A private code and PIN, no phone numbers swapped, opens on any phone or laptop. Inside: things to do together, and a chaperon if you would like one.",
+      "title": "Every room\nis a date",
+      "subtitle": "A private room online, opened with a code. No phone numbers, nothing to install, and your first date is free.",
       "write": "Write an invitation",
-      "received": "Received one?",
       "enterCode": "Enter your code",
-      "fine": "Your first date is free · Nothing for them to install",
-      "roomWith": "With Amara",
-      "roomLeft": "42:18 left",
-      "chaperonOn": "Chaperon on",
-      "deckLabel": "The Deck · card 7",
-      "deckQuestion": "What is a small thing that made your week better, that nobody else noticed?",
-      "next": "Next card",
-      "skip": "Skip",
-      "caption": "Inside the room: a question card between you, games one tap away."
+      "comeIn": "Come in"
     },
-    "invites": {
-      "eyebrow": "Three kinds of date",
+    "room": {
+      "title": "Come in, sit down",
+      "subtitle": "It is a video call with something to do. Try it before anyone arrives.",
+      "them": "Amara",
+      "you": "You",
+      "example": "Example room",
+      "tabs": {
+        "deck": "The Deck",
+        "tot": "This or That"
+      },
+      "deck": {
+        "back": "A question for you both",
+        "turn": "Turn the card",
+        "next": "Next card",
+        "count": "Card {{n}} of {{total}}",
+        "questions": [
+          "What small thing made your week better, that nobody else noticed?",
+          "What did you believe at sixteen that you would argue against now?",
+          "Which meal would you cook for someone you wanted to stay?",
+          "What are you quietly proud of?",
+          "Where do you go when you need to think?"
+        ]
+      },
+      "tot": {
+        "prompt": "Pick one. Then see what Amara picked",
+        "theyPicked": "Amara picked {{pick}}",
+        "next": "Next pair",
+        "pairs": [
+          {
+            "a": "Mountains",
+            "b": "Ocean",
+            "theirs": "b",
+            "same": "Same view. Easy start",
+            "split": "One wants height, one wants horizon"
+          },
+          {
+            "a": "Call first",
+            "b": "Text first",
+            "theirs": "a",
+            "same": "Neither of you will be left on read",
+            "split": "Somebody’s phone is about to ring"
+          },
+          {
+            "a": "Plan the trip",
+            "b": "Miss the train",
+            "theirs": "b",
+            "same": "You will have stories",
+            "split": "One of you is holding both tickets"
+          }
+        ]
+      },
+      "alsoLabel": "Also in the room",
+      "also": [
+        "The 36",
+        "Truth or Dare",
+        "Two Truths",
+        "Rank It",
+        "Pick a Door",
+        "Guacamole Panic",
+        "Watch a film in sync",
+        "Play each other songs"
+      ]
+    },
+    "invite": {
       "title": "Who is it for?",
-      "subtitle": "Someone new, the one you love, or the people you miss. Write the invitation, send the code, and the room is ready when they are.",
+      "choose": "Choose who you are inviting",
       "to": "To",
       "invited": "You are warmly invited to",
       "bring": "Bring",
+      "code": "Code",
       "pin": "PIN",
       "cards": [
         {
+          "tab": "Someone new",
           "to": "Someone new",
           "what": "a first date",
           "when": "Thursday, nine o’clock",
-          "bring": "Nothing. Not even your number.",
-          "note": "A chaperon will be present, should you wish.",
+          "bring": "Nothing. Not even your number",
+          "note": "A chaperon will be present, should you wish",
           "admit": "Admit two",
-          "terms": "Free · 20 min",
+          "terms": "Free, 20 minutes",
           "code": "K7M 2QX",
           "pin": "4821",
           "cta": "Write a first-date invitation",
-          "alt": "Two coffee cups by a rainy window"
+          "alt": "A table laid for two with candles, red roses and champagne"
         },
         {
+          "tab": "My person",
           "to": "My person",
           "what": "a date night",
           "when": "Friday, our usual time",
-          "bring": "The film we started. The note you left on the fridge.",
-          "note": "Our room. It stays open.",
+          "bring": "The film we started",
+          "note": "Our room. It stays open",
           "admit": "Admit two",
           "terms": "$20 a month",
           "code": "H4R 9TB",
@@ -427,11 +511,12 @@
           "alt": "A fridge covered in notes and magnets"
         },
         {
-          "to": "Amaka, Kofi & Salma",
+          "tab": "Our people",
+          "to": "Amaka, Kofi and Salma",
           "what": "a night in",
           "when": "Saturday, after the kids sleep",
-          "bring": "Opinions. Snacks. Your worst secret.",
-          "note": "Invitation only, while in beta.",
+          "bring": "Opinions, snacks, your worst secret",
+          "note": "By request while Squad is in beta",
           "admit": "Up to five",
           "terms": "From $0.99 a seat",
           "code": "P2W 6NC",
@@ -439,147 +524,111 @@
           "cta": "Request Squad access",
           "alt": "Drinks on a table under a warm bulb"
         }
-      ]
-    },
-    "programme": {
-      "eyebrow": "On the evening’s programme",
-      "title": "Not a video call.",
-      "titleItalic": "A date.",
-      "subtitle": "Every room comes with things to do together, so a quiet moment turns into a laugh instead of a stare.",
-      "also": "Also: a film in sync, a song for each other, and a photograph of you both to keep.",
-      "tiles": [
+      ],
+      "steps": [
         {
-          "name": "The Deck",
-          "line": "Questions past the small talk"
+          "t": "Write it",
+          "d": "Choose who, when and how long"
         },
         {
-          "name": "The 36",
-          "line": "The questions that build closeness"
+          "t": "Send it",
+          "d": "A code and PIN, in whatever app you already talk in"
         },
         {
-          "name": "This or That",
-          "line": "Fast choices, real answers"
-        },
-        {
-          "name": "Truth or Dare",
-          "line": "You choose how brave"
-        },
-        {
-          "name": "Two Truths",
-          "line": "And one lie. Spot it."
-        },
-        {
-          "name": "Rank It",
-          "line": "Put it in order, then argue"
-        },
-        {
-          "name": "Pick a Door",
-          "line": "Two doors, one choice"
-        },
-        {
-          "name": "Guacamole Panic",
-          "line": "A race against the clock"
-        },
-        {
-          "name": "Most Likely To",
-          "line": "For a night with your people"
-        },
-        {
-          "name": "Imposter",
-          "line": "One of you is bluffing"
+          "t": "Open the door",
+          "d": "They join from any phone or laptop"
         }
       ]
     },
     "chaperon": {
-      "eyebrow": "Safety, the old-fashioned way",
-      "title": "A chaperon will be present, should you wish.",
-      "body": "Meeting someone new? Turn on Chaperon, our AI that keeps you company on the call. It quietly points out anything worth a second look, and only you see it. You decide whether your date is told it is there.",
+      "title": "A chaperon will be present, should you wish",
+      "body": "Chaperon is an AI that keeps you company on a first date. It points out anything worth a second look, and only you see it.",
       "protect": "Protect",
-      "protectBody": "Looks out for you on a first date. Your first protected date is free.",
-      "coach": "Coach · beta",
-      "coachBody": "Private nudges on pace and chemistry, while it is happening.",
-      "also": "Also on every date: no phone numbers swapped, a private code and PIN, report a concern in one tap, and a first-date room that closes when the date ends.",
-      "noteLabel": "Chaperon · only you can see this",
+      "protectBody": "Looks out for you. Your first protected date is free",
+      "coach": "Coach, in beta",
+      "coachBody": "Private nudges on pace and chemistry",
+      "view": "Whose screen",
+      "yours": "What you see",
+      "theirs": "What they see",
+      "noteLabel": "Chaperon, only you can see this",
       "noteBody": "They have asked twice which part of town you live in. You do not have to answer that yet.",
+      "theirsNone": "Nothing, unless you choose to tell them",
+      "theirsTold": "If you tell them: “Your date has a chaperon on”",
       "example": "Example",
-      "seesLabel": "What your date sees, if you choose to tell them",
-      "seesBody": "Amara has a chaperon on."
-    },
-    "how": {
-      "title": "From “we should” to",
-      "titleItalic": "“we did” in two minutes.",
-      "steps": [
-        {
-          "n": "One",
-          "t": "Write the invitation",
-          "d": "Who it is for, when, and how long. You get a private code and PIN to send."
-        },
-        {
-          "n": "Two",
-          "t": "Send it",
-          "d": "In whatever app you talk in. They open it on any phone or laptop. Nothing to install."
-        },
-        {
-          "n": "Three",
-          "t": "Open the door",
-          "d": "Talk, play, watch. A first-date room closes when the date ends."
-        }
-      ]
+      "also": "On every first date: no phone numbers swapped, a report button one tap away, and a room that closes when the date ends."
     },
     "pricing": {
-      "title": "Pay for the date,",
-      "titleItalic": "not a subscription.",
-      "note": "Prices shown in US dollars; you pay in your own currency at checkout. M-Pesa in Kenya. Packs never expire.",
-      "plans": [
+      "title": "Pay by the date, or keep the room",
+      "note": "Prices in US dollars. You pay in your own currency at checkout, or with M-Pesa in Kenya. Packs never expire.",
+      "free": "Free",
+      "groups": [
         {
-          "group": "First date",
-          "name": "Try",
-          "unit": "One 20-minute date",
+          "name": "First date",
+          "admit": "Admits two",
+          "plans": [
+            {
+              "name": "Try",
+              "unit": "One 20-minute date"
+            },
+            {
+              "name": "Date Pack",
+              "unit": "Three 1-hour dates"
+            },
+            {
+              "name": "Long Pack",
+              "unit": "Five 2-hour dates"
+            }
+          ],
           "cta": "Start free"
         },
         {
-          "group": "First date",
-          "name": "Date Pack",
-          "unit": "Three 1-hour dates",
-          "cta": "Get the pack"
-        },
-        {
-          "group": "First date",
-          "name": "Long Pack",
-          "unit": "Five 2-hour dates",
-          "cta": "Get the pack"
-        },
-        {
-          "group": "Date night",
-          "name": "Together",
-          "unit": "A month, for two. Your room stays open.",
+          "name": "Date night",
+          "admit": "Admits two",
+          "plans": [
+            {
+              "name": "Together",
+              "unit": "A month, for two. Your room stays open"
+            }
+          ],
           "cta": "Open Together"
         },
         {
-          "group": "A night in",
-          "name": "Squad",
-          "price": "$0.99",
-          "unit": "A seat per night in a 4-night pack. Beta.",
+          "name": "A night in",
+          "admit": "Admits up to five",
+          "plans": [
+            {
+              "name": "Squad",
+              "unit": "A seat per night, in a 4-night pack. In beta"
+            }
+          ],
           "cta": "Request access"
         }
       ]
     },
     "final": {
-      "title": "Open the door.",
-      "subtitle": "Write the invitation. Send the code. The next move is theirs.",
+      "title": "Open the door",
+      "subtitle": "Write the invitation. The next move is theirs.",
+      "received": "Received an invitation?",
       "appStoreTop": "Download on the",
       "googleTop": "Get it on"
     },
+    "join": {
+      "hint": "Type the code and PIN your host shared",
+      "code": "Room code",
+      "pin": "PIN",
+      "submit": "Join the room",
+      "error": "Enter the 6-character code and the 4-digit PIN"
+    },
     "footer": {
-      "tagline": "Every room is a date.",
-      "dates": "The dates",
-      "pricing": "Pricing",
+      "tagline": "The room before the phone number",
+      "dates": "Who it is for",
+      "pricing": "Prices",
       "help": "Help",
       "safety": "Safety",
       "privacy": "Privacy",
       "terms": "Terms",
       "contact": "Contact us",
-      "copyright": "© DateRoom, {{year}}."
+      "copyright": "© DateRoom, {{year}}"
     }
   },
   "devices": {
@@ -589,6 +638,7 @@
     "flipCameraFailed": "Couldn't switch camera."
   },
   "bookshelf": {
+    "emptyHint": "Books and films to share, and who has finished what.",
     "toReadTab": "To read & watch ({{count}})",
     "finishedTab": "Finished ({{count}})",
     "add": "Add to shelf",
@@ -623,6 +673,99 @@
       "tv": "TV",
       "music": "Music",
       "link": "Link"
+    }
+  },
+  "app": {
+    "nav": "Main",
+    "search": "Search rooms",
+    "clearSearch": "Clear search",
+    "noMatches": "No room matches that.",
+    "host": "Host",
+    "guest": "Guest",
+    "kinds": {
+      "all": "All",
+      "dates": "Dates",
+      "squads": "Squads"
+    },
+    "rooms": {
+      "new": "New room",
+      "join": "Join with a code",
+      "others": "Your other rooms",
+      "with": "With {{name}}",
+      "seats": "{{taken}} of {{seats}} seats taken",
+      "freeSeat": "Free seat",
+      "justYou": "Just you so far",
+      "lastHere": "You were here {{when}}",
+      "unopened": "Not opened yet",
+      "rejoin": "Go back in",
+      "openSquad": "Open the squad",
+      "yourSquad": "Your squad",
+      "open": "Open the room",
+      "justNow": "just now",
+      "resting": "Resting",
+      "closing": "Closing",
+      "monthEnded": "Month ended",
+      "readOnly": "Read only",
+      "dateTitle": "Plan a date for two",
+      "dateText": "Set the mood, then send the invitation.",
+      "joinText": "Someone sent you a room code and PIN.",
+      "emptyTitle": "The table is set",
+      "emptyText": "Create your first room and send the invitation, or join with a code.",
+      "create": "Create a room",
+      "squadLiveTitle": "Open a squad room",
+      "squadLiveText": "Pick your seats and name it if you like. You buy nights when you want to start.",
+      "squadBetaTitle": "Your squad room is ready",
+      "squadBetaText": "You're in the Squad beta. The room uses the group size from your request.",
+      "squadEnter": "Enter the room"
+    },
+    "recap": {
+      "intro": "Kept for 24 hours after a room ends, then deleted for good.",
+      "emptyTitle": "Nothing to look back on yet",
+      "emptyText": "When an evening ends, its recap waits here for 24 hours: what you played, what you said, what you kept. Then it's deleted for good.",
+      "toRooms": "Go to your rooms"
+    },
+    "profile": {
+      "edit": "Edit profile",
+      "history": "Purchases and gifts"
+    },
+    "plan": {
+      "title": "Your plan: {{plan}}",
+      "free": "Free sessions of 20 minutes",
+      "active": "Subscription active",
+      "dateLeft": "Date Pack sessions left: {{n}}",
+      "longLeft": "Long Pack sessions left: {{n}}",
+      "togetherLeft": "Together credits: {{n}}",
+      "crewLeft": "Crew credits: {{n}}",
+      "date_pack": "Three sessions, one hour each",
+      "long_pack": "Five sessions, two hours each",
+      "together": "A room for two that stays open",
+      "crew": "Watch parties for up to 5 people",
+      "choose": "Choose {{plan}}",
+      "current": "Your plan now",
+      "suggested": "Suggested",
+      "payWith": "You pay with {{rail}}.",
+      "payInApp": "Purchases happen in the DateRoom app.",
+      "earlyAccess": "Early access: everything is unlocked during the beta.",
+      "squad": "A room for your friends, in beta",
+      "squadLive": "A room for your friends",
+      "squadOpen": "Open your squad",
+      "squadRequest": "Request access",
+      "squadPending": "Request sent"
+    },
+    "join": {
+      "title": "Join with a code"
+    },
+    "setup": {
+      "title": "Before you go in",
+      "intro": "Tell people what to call you and confirm your age. A photo is optional; you can add one later.",
+      "photo": "Profile photo",
+      "addPhoto": "Add a photo (optional)",
+      "changePhoto": "Change photo",
+      "name": "Your name",
+      "namePlaceholder": "What should they call you?",
+      "adult": "I am 18 years of age or older.",
+      "saving": "Saving…",
+      "saveError": "Couldn't save your profile."
     }
   }
 }

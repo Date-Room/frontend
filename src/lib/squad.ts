@@ -4,6 +4,7 @@
  * signed-in person answers a few short questions, and the team lets groups
  * in from the admin queue. Mirrors backend `api/v1/squad.py`.
  */
+import { tx, txMark, uiLocale } from "@/i18n/tx";
 import { ApiError, api } from "@/lib/api";
 
 export type SquadBetaStatus = "none" | "pending" | "granted" | "declined";
@@ -34,11 +35,11 @@ export type SquadBetaRequest = {
 };
 
 export const SQUAD_PLAN_OPTIONS: { id: SquadPlan; label: string }[] = [
-  { id: "films", label: "Films" },
-  { id: "games", label: "Games" },
-  { id: "catch_up", label: "Catching up" },
-  { id: "trip", label: "Planning a trip" },
-  { id: "other", label: "Something else" },
+  { id: "films", label: txMark("Films") },
+  { id: "games", label: txMark("Games") },
+  { id: "catch_up", label: txMark("Catching up") },
+  { id: "trip", label: txMark("Planning a trip") },
+  { id: "other", label: txMark("Something else") },
 ];
 
 export const SQUAD_GROUP_SIZES = [2, 3, 4, 5, 6] as const;
@@ -210,8 +211,8 @@ export function nightSizes(n: SquadNights): number[] {
 export function nightsAndSpare(seatNights: number, size: number): string {
   const nights = size > 0 ? Math.floor(seatNights / size) : 0;
   const spare = size > 0 ? seatNights % size : 0;
-  const n = nights === 1 ? "1 night" : `${nights} nights`;
-  return spare ? `${n} + ${spare} spare seat${spare === 1 ? "" : "s"}` : n;
+  const n = tx("{{count}} nights", { count: nights });
+  return spare ? tx("{{nValue}} + {{count}} spare seats", { count: spare, nValue: n }) : n;
 }
 
 /** One more seat for tonight from the room's nights (any member can). 402 when the room has none left. */
@@ -269,7 +270,7 @@ export function getSquadMembers(roomId: string) {
 export function formatSquadMoney(amount: number, currency: string): string {
   const whole = currency === "KES" || currency === "NGN" || Number.isInteger(amount);
   try {
-    return new Intl.NumberFormat("en", {
+    return new Intl.NumberFormat(uiLocale(), {
       style: "currency",
       currency,
       currencyDisplay: "code",
@@ -291,23 +292,23 @@ export function seatsTakenLabel(n: SquadNights): { text: string; full: boolean }
   if (!night || n.on_call == null || n.on_call <= 0) return null;
   const taken = Math.min(n.on_call, night.seats);
   const full = n.on_call >= night.seats;
-  return { text: `${taken} of ${night.seats} seat${night.seats === 1 ? "" : "s"} taken`, full };
+  return { text: tx("{{taken}} of {{count}} seats taken", { count: night.seats, taken }), full };
 }
 
 export function nightsLeftLabel(n: SquadNights): string {
   const spare = n.spare_seats ?? 0;
-  const spareText = spare ? ` + ${spare} spare seat${spare === 1 ? "" : "s"}` : "";
-  if (n.nights_left === 0) return spare ? `No full nights · ${spare} spare seat${spare === 1 ? "" : "s"}` : "No nights left";
-  return (n.nights_left === 1 ? "1 night left" : `${n.nights_left} nights left`) + spareText;
+  const spareText = spare ? tx(" + {{count}} spare seats", { count: spare }) : "";
+  if (n.nights_left === 0) return spare ? tx("No full nights · {{count}} spare seats", { count: spare }) : tx("No nights left");
+  return tx("{{count}} nights left", { count: n.nights_left }) + spareText;
 }
 
 /** "Joshua added 1 night · 3 Oct" / "DateRoom gifted 3 nights · 3 Oct", or null. */
 export function lastTopUpLabel(n: SquadNights): string | null {
   const t = n.last_top_up;
   if (!t) return null;
-  const nights = t.nights === 1 ? "1 night" : `${t.nights} nights`;
-  const when = new Date(t.at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  return t.source === "admin" ? `DateRoom gifted ${nights} · ${when}` : `${t.by} added ${nights} · ${when}`;
+  const nights = tx("{{count}} nights", { count: t.nights });
+  const when = new Date(t.at).toLocaleDateString(uiLocale(), { day: "numeric", month: "short" });
+  return t.source === "admin" ? tx("DateRoom gifted {{nights}} · {{when}}", { nights, when }) : tx("{{by}} added {{nights}} · {{when}}", { by: t.by, nights, when });
 }
 
 /** The share link for a room (same shape as every invite: /i/CODE/PIN). */
@@ -318,20 +319,20 @@ export function squadInviteUrl(code: string, pin: string, origin = window.locati
 /** Pure: format an API `YYYY-MM-DD` calendar day for "use by" copy. */
 export function formatSquadCalendarDay(isoDate: string): string {
   const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return new Date(y, m - 1, d).toLocaleDateString(uiLocale(), { day: "numeric", month: "short" });
 }
 
 /** Pure: banner when a free beta night is still unused. */
 export function freeNightNote(n: Pick<SquadNights, "free_night_use_by" | "free_night_expires_at">): string | null {
   if (n.free_night_use_by) {
-    return `Your free night is waiting. Use it by ${formatSquadCalendarDay(n.free_night_use_by)}.`;
+    return tx("Your free night is waiting. Use it by {{formatSquadCalendarDay}}.", { formatSquadCalendarDay: formatSquadCalendarDay(n.free_night_use_by) });
   }
   if (!n.free_night_expires_at) return null;
   const lapse = new Date(n.free_night_expires_at);
   if (lapse.getTime() <= Date.now()) return null;
   const lastValid = new Date(lapse.getTime() - 1);
-  const label = lastValid.toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  return `Your free night is waiting. Use it by ${label}.`;
+  const label = lastValid.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" });
+  return tx("Your free night is waiting. Use it by {{label}}.", { label });
 }
 
 /** Tell the squad where I am (city optional, zone from the browser). */
@@ -520,16 +521,16 @@ export function cancelSeatRequest(roomId: string, requestId: string) {
 /** Pure: the cost of saying yes, in the squad's own terms.
  *  "Lending a seat leaves 3 nights + 1 spare seat (was 4 nights)." */
 export function seatEffectLine(e: SeatEffect): string {
-  if (!e.can_lend) return "The squad has no seats left to lend.";
+  if (!e.can_lend) return tx("The squad has no seats left to lend.");
   const after = nightsAndSpare(e.seats_after, e.night_size);
   const before = nightsAndSpare(e.seats_before, e.night_size);
-  return `Lending a seat leaves ${after} (was ${before}).`;
+  return tx("Lending a seat leaves {{after}} (was {{before}}).", { after, before });
 }
 
 /** Pure: the squad owner's first name, for "Ask Joshua". */
 export function ownerFirstName(m: SquadMembers | undefined): string {
   const owner = m?.members.find((x) => x.role === "owner");
-  return (owner?.display_name || "the host").split(" ")[0];
+  return owner?.display_name?.split(" ")[0] || tx("the host");
 }
 
 /** Pure: the error code on a squad API refusal, if any. */
@@ -593,7 +594,7 @@ export function joinGate(e: unknown): "awaiting_approval" | "declined" | "room_l
 export function joinAskLine(reqs: { display_name: string }[]): string {
   const names = reqs.map((r) => (r.display_name || "Someone").split(" ")[0]);
   if (names.length === 0) return "";
-  if (names.length === 1) return `${names[0]} wants to join the squad`;
-  if (names.length === 2) return `${names[0]} and ${names[1]} want to join the squad`;
-  return `${names[0]}, ${names[1]} and ${names.length - 2} other${names.length === 3 ? "" : "s"} want to join the squad`;
+  if (names.length === 1) return tx("{{names}} wants to join the squad", { names: names[0] });
+  if (names.length === 2) return tx("{{names}} and {{names2}} want to join the squad", { names: names[0], names2: names[1] });
+  return tx("{{names}}, {{names2}} and {{count}} others want to join the squad", { names: names[0], names2: names[1], count: names.length - 2 });
 }

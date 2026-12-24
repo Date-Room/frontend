@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -141,13 +142,14 @@ function CompactRow({
   className?: string;
   onOpen: () => void;
 }) {
+  useLang();
   const t = TONE[view.tone];
   return (
     <button
       type="button"
       onClick={onOpen}
       className={cn(
-        "focus-ring relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border bg-[#100e14]/85 px-3.5 py-2.5 text-left backdrop-blur-md",
+        "focus-ring relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border bg-background/85 px-3.5 py-2.5 text-start backdrop-blur-md",
         t.border,
         className,
       )}
@@ -161,14 +163,14 @@ function CompactRow({
         <t.Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-serif text-body italic text-cream">{view.headline}</span>
-        <span className="block truncate text-label uppercase tracking-[0.18em] text-muted-foreground">
-          {view.eyebrow}
+        <span className="block truncate font-serif text-body italic text-cream">{tx(view.headline)}</span>
+        <span className="block truncate text-label text-muted-foreground">
+          {tx(view.eyebrow)}
         </span>
       </span>
       {view.showKeep && (
         <span className={cn("shrink-0 rounded-full px-3 py-1.5 text-label font-semibold", t.button)}>
-          Keep the room
+          {tx("Keep the room")}
         </span>
       )}
     </button>
@@ -188,6 +190,7 @@ function Card({
   onChanged?: (room: Room) => void;
   onSnooze: () => void;
 }) {
+  useLang();
   const t = TONE[view.tone];
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -206,9 +209,9 @@ function Card({
     try {
       const fresh = await renewRoom(room.id);
       await refresh(fresh);
-      toast.success("The room is back.");
+      toast.success(tx("The room is back."));
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Couldn't keep the room.";
+      const msg = e instanceof Error ? e.message : tx("Couldn't keep the room.");
       if (/subscription|credit|402/i.test(msg)) {
         navigate(`/paywall?room=${room.id}`);
         return;
@@ -224,9 +227,9 @@ function Card({
     try {
       const blob = await exportRoom(room.id);
       downloadBlob(blob, `dateroom-${room.code}.zip`);
-      toast.success("Your copy is downloading.");
+      toast.success(tx("Your copy is downloading."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't save a copy.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't save a copy."));
     } finally {
       setBusy(null);
     }
@@ -237,9 +240,9 @@ function Card({
     try {
       const fresh = await cancelRoomClosing(room.id);
       await refresh(fresh);
-      toast.success("The room is staying open.");
+      toast.success(tx("The room is staying open."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't keep the room.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't keep the room."));
     } finally {
       setBusy(null);
     }
@@ -250,9 +253,9 @@ function Card({
     try {
       await requestRoomDestroyOtp(room.id);
       setCloseStep("code");
-      toast.success("We emailed you a code.");
+      toast.success(tx("We emailed you a code."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't send the code.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't send the code."));
     } finally {
       setBusy(null);
     }
@@ -264,10 +267,10 @@ function Card({
     try {
       await confirmRoomDestroy(room.id, code.trim());
       await refresh();
-      toast.success("The room has closed.");
+      toast.success(tx("The room has closed."));
       navigate("/home");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't close the room.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't close the room."));
     } finally {
       setBusy(null);
     }
@@ -279,7 +282,7 @@ function Card({
     <section
       aria-live="polite"
       className={cn(
-        "relative overflow-hidden rounded-[1.35rem] border bg-[#100e14]/85 px-5 py-5 backdrop-blur-xl sm:px-6",
+        "relative overflow-hidden rounded-[1.35rem] border bg-background/85 px-5 py-5 backdrop-blur-xl sm:px-6",
         t.border,
         className,
       )}
@@ -292,8 +295,8 @@ function Card({
           />
         </span>
       )}
-      <p className="text-label font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-        {view.eyebrow}
+      <p className="text-label font-semibold text-muted-foreground">
+        {tx(view.eyebrow)}
       </p>
       <span
         className={cn(
@@ -304,9 +307,9 @@ function Card({
         <t.Icon className="h-5 w-5" strokeWidth={1.6} aria-hidden />
       </span>
       <h2 className="mt-3 font-serif text-2xl italic leading-tight text-cream sm:text-[1.7rem]">
-        {view.headline}
+        {tx(view.headline)}
       </h2>
-      <p className="mt-2 max-w-prose text-body leading-relaxed text-muted-foreground">{view.body}</p>
+      <p className="mt-2 max-w-prose text-body leading-relaxed text-muted-foreground">{tx(view.body)}</p>
 
       {closeStep === "code" ? (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -315,7 +318,7 @@ function Card({
             autoComplete="one-time-code"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="6-digit code"
+            placeholder={tx("6-digit code")}
             className="w-full rounded-full border border-white/10 bg-black/30 px-4 py-2.5 text-body text-ondark placeholder:text-muted-foreground/50 sm:max-w-[200px]"
           />
           <button
@@ -324,14 +327,14 @@ function Card({
             disabled={busy !== null || code.trim().length < 4}
             className="rounded-full bg-white/[0.12] px-4 py-2.5 text-body font-semibold text-cream hover:bg-white/[0.18] disabled:opacity-50"
           >
-            {busy === "close" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : "Close the room"}
+            {busy === "close" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : tx("Close the room")}
           </button>
           <button
             type="button"
             onClick={() => setCloseStep(null)}
             className="rounded-full px-4 py-2.5 text-body text-muted-foreground hover:text-cream"
           >
-            Never mind
+            {tx("Never mind")}
           </button>
         </div>
       ) : (
@@ -342,7 +345,7 @@ function Card({
               onClick={() => navigate("/create")}
               className={cn("rounded-full px-5 py-2.5 text-body font-semibold transition", t.button)}
             >
-              Open a new room
+              {tx("Open a new room")}
             </button>
           ) : null}
           {view.showKeep && view.tone !== "closing" && (
@@ -352,7 +355,7 @@ function Card({
               disabled={busy !== null}
               className={cn("rounded-full px-5 py-2.5 text-body font-semibold transition disabled:opacity-60", t.button)}
             >
-              {busy === "keep" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : "Keep the room"}
+              {busy === "keep" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : tx("Keep the room")}
             </button>
           )}
           {view.tone === "closing" && (
@@ -362,7 +365,7 @@ function Card({
               disabled={busy !== null}
               className={cn("rounded-full px-5 py-2.5 text-body font-semibold transition disabled:opacity-60", t.button)}
             >
-              {busy === "cancel" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : "Keep the room"}
+              {busy === "cancel" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : tx("Keep the room")}
             </button>
           )}
           {view.showSaveCopy && (
@@ -377,7 +380,7 @@ function Card({
               ) : (
                 <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden />
               )}
-              Save a copy
+              {tx("Save a copy")}
             </button>
           )}
           {view.showSnooze && (
@@ -386,7 +389,7 @@ function Card({
               onClick={onSnooze}
               className="rounded-full px-4 py-2.5 text-body text-muted-foreground hover:text-cream"
             >
-              Remind me later
+              {tx("Remind me later")}
             </button>
           )}
           {otherAskedToClose && closeStep === null && (
@@ -394,9 +397,9 @@ function Card({
               type="button"
               onClick={() => void sendCloseCode()}
               disabled={busy !== null}
-              className="ml-auto rounded-full px-4 py-2.5 text-body text-muted-foreground hover:text-cream disabled:opacity-60"
+              className="ms-auto rounded-full px-4 py-2.5 text-body text-muted-foreground hover:text-cream disabled:opacity-60"
             >
-              {busy === "close" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : "Close it now"}
+              {busy === "close" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : tx("Close it now")}
             </button>
           )}
         </div>

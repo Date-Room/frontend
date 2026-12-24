@@ -8,13 +8,14 @@
  * the server's 40s double-tap guard); closing the panel leaves the payment
  * confirming in the background, and a late confirmation still lands.
  */
+import { tx } from "@/i18n/tx";
 import { api } from "@/lib/api";
 import { getMpesaTransactionStatus, type MpesaTransactionStatus } from "@/lib/billing";
 
 /** Thrown when the payer closes the panel before M-Pesa confirms. Not a failure. */
 export class MpesaStillConfirming extends Error {
   constructor(label: string) {
-    super(`We're still confirming your M-Pesa payment. Your ${label} will be added as soon as it's confirmed.`);
+    super(tx("We're still confirming your M-Pesa payment. Your {{label}} will be added as soon as it's confirmed.", { label }));
     this.name = "MpesaStillConfirming";
   }
 }
@@ -125,7 +126,7 @@ async function poll(flowId: number): Promise<void> {
       }
       if (status.status === "completed") return settle(flowId, status);
       if (status.status === "failed" && tid === latest && state?.id === flowId && state.phase !== "failed") {
-        update({ phase: "failed", failure: status.result_description || "M-Pesa didn't complete the payment." });
+        update({ phase: "failed", failure: status.result_description || tx("M-Pesa didn't complete the payment.") });
       }
     }
     if (state?.id === flowId && state.phase !== "failed") {
@@ -178,10 +179,10 @@ export async function resendPrompt(): Promise<void> {
       lastPushAt: Date.now(),
       phase: "waiting",
       failure: undefined,
-      notice: "New prompt sent. Check your phone.",
+      notice: tx("New prompt sent. Check your phone."),
     });
   } catch (e) {
-    update({ notice: e instanceof Error ? e.message : "Couldn't send another prompt." });
+    update({ notice: e instanceof Error ? e.message : tx("Couldn't send another prompt.") });
   } finally {
     if (state?.id === flowId) update({ resending: false });
   }
@@ -199,9 +200,9 @@ export async function checkNow(): Promise<void> {
       );
       if (status.status === "completed") return settle(flowId, status);
     }
-    update({ notice: "Not confirmed yet. If you've paid, it'll be added automatically." });
+    update({ notice: tx("Not confirmed yet. If you've paid, it'll be added automatically.") });
   } catch {
-    update({ notice: "Couldn't check right now. We'll keep trying in the background." });
+    update({ notice: tx("Couldn't check right now. We'll keep trying in the background.") });
   } finally {
     if (state?.id === flowId) update({ checking: false });
   }

@@ -181,7 +181,7 @@ describe("the two platforms agree", () => {
     // stage — richer than the shared panel, with its own Spotify and
     // SoundCloud resolution. So it gets search and the confirm rather
     // than being replaced by a thinner screen.
-    expect(music).toContain('aria-label="Search the playlist"');
+    expect(music).toContain('aria-label={tx("Search the playlist")}');
     expect(music).toContain("setAsking(t)");
     expect(music).toContain("Keep listening");
     // Filtered rows are not draggable here either.
