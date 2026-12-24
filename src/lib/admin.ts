@@ -718,6 +718,20 @@ export type AnalyticsPurchaseGroup = {
   amount: number | null;
 };
 
+export type MarketRevenue = {
+  market: "KE" | "MA" | "other";
+  /** The currency this market is shown in; `amount` is in it. */
+  currency: string;
+  amount: number;
+  sales: number;
+  buyers: number;
+  /** Sales whose store reports no price (Google Play). Counted in `sales`. */
+  no_amount: number;
+  /** The exact amounts behind the total; `converted` is null without a rate. */
+  paid: { currency: string; amount: number; converted: number | null }[];
+};
+export type RevenueRates = { as_of: string; source: string; per_usd: Record<string, number> };
+
 export type AnalyticsReport = {
   days: number;
   include_team: boolean;
@@ -741,6 +755,9 @@ export type AnalyticsReport = {
     median_call_seconds: number | null;
   }[];
   revenue?: { product: string; currency: string | null; sales: number; buyers: number; amount: number | null }[];
+  /** Real money by where the payer is. Missing on servers older than backend#139. */
+  revenue_by_market?: MarketRevenue[];
+  revenue_rates?: RevenueRates;
   /** Real money from team and test accounts, left out of `revenue` (empty
    *  with include_team on). Missing on servers older than backend#112. */
   team_revenue?: { product: string; currency: string | null; sales: number; buyers: number; amount: number | null }[];

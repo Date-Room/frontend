@@ -1,12 +1,13 @@
 /**
- * Growth answers "are people staying?": who got from sign-up to a real
- * date and back again, what rooms opened and how they were paid for, and
+ * Growth answers "who is here, where are they, and are they staying?": how
+ * many people, how fast that grows, what they pay, the world map, who got
+ * from sign-up to a real date and back again, what rooms opened and how they were paid for, and
  * which permanent rooms nobody is paying for. Read from the analytics log,
  * which outlives room purges; team and test accounts are left out (friends
  * the founders invite are real users, and rooms they share with a founder
  * count).
  */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -22,9 +23,11 @@ import {
 import { ApiError } from "@/lib/api";
 import { RevenueChart } from "@/components/admin/RevenueChart";
 import { BreakdownBars, CountryBars, countryName, flag } from "@/components/admin/CountryBars";
-import { PageHeader, Panel, PeriodSwitch, StatTile, StatusChip } from "@/components/admin/AdminUI";
-import { fromGrowth } from "@/components/admin/world/worldData";
-import { useMinute, WorldStage } from "@/components/admin/world/WorldPanel";
+import { HeadlineTile, PageHeader, Panel, PeriodSwitch, StatTile, StatusChip } from "@/components/admin/AdminUI";
+import { formatMoney } from "@/components/admin/money";
+import { RevenueByMarket } from "@/components/admin/RevenueByMarket";
+import { aroundNow, useWorld } from "@/components/admin/world/worldData";
+import { WorldPanel } from "@/components/admin/world/WorldPanel";
 import { cn } from "@/lib/utils";
 
 const FUNNEL_LABELS: Record<AnalyticsFunnelStep["step"], string> = {
@@ -116,13 +119,6 @@ export function filterSummary(f: {
 /** Pure: "40%" of a total, or "—" when there's nothing to divide. */
 export function share(n: number, of: number): string {
   return of ? `${Math.round((100 * n) / of)}%` : "—";
-}
-
-/** Pure: "KES 1,200" / "USD 4.99" / "—". */
-export function formatMoney(amount: number | null | undefined, currency: string | null | undefined): string {
-  if (amount == null || !currency) return "—";
-  const decimals = Number.isInteger(amount) ? 0 : 2;
-  return `${currency} ${amount.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: 2 })}`;
 }
 
 const PACKAGE_LABELS: Record<string, string> = {
@@ -223,6 +219,45 @@ export function eventLine(kind: string, props: Record<string, unknown>): string 
     default:
       return kind;
   }
+}
+
+/**
+ * Pure: everyone who signed up, how many of them in the period, and the
+ * growth that is: new people for every hundred there were before. `growth` is
+ * null when there was nobody before, because no percentage is true then.
+ */
+export function growthNumbers(r: Pick<AnalyticsReport, "funnel" | "daily">): { users: number; added: number; before: number; growth: number | null } {
+  const users = r.funnel[0]?.users ?? 0;
+  const added = r.daily.reduce((n, d) => n + (d.signups || 0), 0);
+  const before = Math.max(0, users - added);
+  return { users, added, before, growth: before > 0 ? (100 * added) / before : null };
+}
+
+/** Pure: "+16.4%", "0%", "New" when everyone is new, "—" with nobody at all. */
+export function growthLabel({ added, growth }: { added: number; growth: number | null }): string {
+  if (growth == null) return added > 0 ? "New" : "—";
+  if (added === 0) return "0%";
+  const shown = growth >= 100 ? Math.round(growth).toLocaleString("en") : growth.toFixed(1).replace(/\.0$/, "");
+  return shown === "0" ? "+<0.1%" : `+${shown}%`;
+}
+
+/** Pure: at most `max` bars, neighbouring days added together, oldest first. */
+export function signupBars(daily: { signups: number }[], max = 30): number[] {
+  const size = Math.max(1, Math.ceil(daily.length / max));
+  const bars: number[] = [];
+  // Counted back from today, so the newest bar is always a full one.
+  for (let end = daily.length; end > 0; end -= size) bars.unshift(daily.slice(Math.max(0, end - size), end).reduce((n, d) => n + d.signups, 0));
+  return bars;
+}
+
+function SignupBars({ daily }: { daily: AnalyticsReport["daily"] }) {
+  const bars = signupBars(daily);
+  const max = Math.max(1, ...bars);
+  return (
+    <div aria-hidden className="flex h-10 items-end gap-[3px]">
+      {bars.map((n, i) => <span key={i} className={cn("min-w-0 flex-1 rounded-t-[2px]", n > 0 ? "bg-good" : "bg-border")} style={{ height: `${Math.max(5, (100 * n) / max)}%` }} />)}
+    </div>
+  );
 }
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -376,7 +411,7 @@ const SELECT = "rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs te
 export default function AdminGrowth() {
   const [days, setDays] = useState<7 | 30 | 90 | 365>(30);
   const [includeTeam, setIncludeTeam] = useState(false);
-  // In the address, so the world map can open this page on one country.
+  // In the address, so the Dashboard map can open this page on one country.
   const [params, setParams] = useSearchParams();
   const country = params.get("country");
   const setCountry = (next: string | null) =>
@@ -392,8 +427,14 @@ export default function AdminGrowth() {
     placeholderData: (prev) => prev,
   });
   const r = q.data;
-  const now = useMinute();
-  const placed = useMemo(() => fromGrowth(r?.countries ?? []).rows, [r?.countries]);
+  const world = useWorld(includeTeam);
+  const [everyCountry, setEveryCountry] = useState(false);
+  // The live counts can't be split by platform, channel or room kind.
+  const split = Boolean(platform || channel || kind);
+  const around = split ? null : aroundNow(world.data, country);
+  const onCall = world.data?.live ? Object.fromEntries(Object.entries(world.data.counts).map(([c, n]) => [c, n.on_call_now])) : undefined;
+  const period = `last ${days === 365 ? "year" : `${days} days`}`;
+  const people = r && growthNumbers(r);
   const daily = r?.daily ?? [];
   const active = daily.map((d) => d.active_users);
   const avgActive = active.length ? Math.round(active.reduce((a, b) => a + b, 0) / active.length) : 0;
@@ -401,7 +442,7 @@ export default function AdminGrowth() {
   return (
     <div className="space-y-6">
       <PageHeader title="Growth" actions={<PeriodSwitch value={days} options={[7, 30, 90, 365] as const} onChange={setDays} />}>
-        Are people staying · {filterSummary({ country, platform, channel, kind })}last {days === 365 ? "year" : `${days} days`}
+        Who is here, where they are, and whether they stay · {filterSummary({ country, platform, channel, kind })}{period}
         {r && (r.tracking_since ? ` · exact since ${day(r.tracking_since)}` : " · tracking starts with the next room")}
       </PageHeader>
       <div className="flex flex-wrap items-center gap-2">
@@ -470,37 +511,63 @@ export default function AdminGrowth() {
       })()}
       {!r && !q.isError && <AdminPageSkeleton stats={4} rows={4} />}
 
-      {r && (
+      {r && people && (
         <>
+          <div className="grid gap-3 md:grid-cols-2">
+            <HeadlineTile
+              label={country ? `Users · ${countryName(country)}` : "Users"}
+              value={people.users.toLocaleString("en")}
+              trend={{ text: `+${people.added.toLocaleString("en")}`, tone: people.added > 0 ? "up" : "flat" }}
+              sub={`in the ${period}`}
+            >
+              {around && (
+                <p className="text-sm text-cream/90">
+                  <b className="tabular-nums">{around.today.toLocaleString("en")}</b> active today · <b className="tabular-nums">{around.onCall.toLocaleString("en")}</b> on a call now
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">Everyone who signed up{includeTeam ? ", with the team." : ", without the team."}</p>
+            </HeadlineTile>
+            <HeadlineTile
+              label="Platform growth"
+              value={growthLabel(people)}
+              tone="good"
+              sub={people.before > 0 ? `${people.added.toLocaleString("en")} new on top of ${people.before.toLocaleString("en")}, ${period}` : people.added > 0 ? `All ${people.added.toLocaleString("en")} joined in the ${period}` : "Nobody has signed up yet"}
+            >
+              <SignupBars daily={daily} />
+            </HeadlineTile>
+          </div>
+
+          {r.revenue_by_market && <RevenueByMarket markets={r.revenue_by_market} rates={r.revenue_rates} period={period} country={country} roomFilter={Boolean(kind)} />}
+
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Dates" value={String(sum(daily, "dates"))} sub="both people on the call" />
-            <StatTile label="Rooms opened" value={String(sum(daily, "opened"))} sub={`${sum(daily, "opened_paid")} paid · ${sum(daily, "opened_free")} free`} />
-            <StatTile label="Visits per day" value={String(avgActive)} sub={`signed in · ${active[active.length - 1] ?? 0} today`} />
+            <StatTile label="Dates" value={sum(daily, "dates").toLocaleString("en")} sub="both people on the call" />
+            <StatTile label="Rooms opened" value={sum(daily, "opened").toLocaleString("en")} sub={`${sum(daily, "opened_paid")} paid · ${sum(daily, "opened_free")} free`} />
+            <StatTile label="Visits per day" value={avgActive.toLocaleString("en")} sub={`signed in · ${active[active.length - 1] ?? 0} today`} />
             <StatTile label="Typical call" value={formatDuration(r.median_call_seconds)} sub="median, ended rooms" />
           </div>
 
-          <Panel
-            title="Where people are"
-            hint="sign-ups by location, and how many from each stay · click a country to filter"
-            right={country ? <button type="button" onClick={() => setCountry(null)} className="text-xs text-primary hover:underline">Show all</button> : undefined}
-          >
-            {placed.length > 0 && (
-              <WorldStage rows={placed} metric="people" view="flat" selected={country} onSelect={setCountry} now={now} className="h-[min(56vw,420px)] border-b border-border" />
-            )}
+          <WorldPanel includeTeam={includeTeam} selected={country} onSelect={setCountry}>
+            {split && <p className="border-t border-border px-4 py-2.5 text-xs text-warn">The map and this list show everyone. Only the country filter changes them.</p>}
             {r.countries ? (
-              <CountryBars rows={r.countries} selected={country} onSelect={setCountry} />
+              <div className="border-t border-border">
+                <CountryBars rows={r.countries} selected={country} onSelect={setCountry} onCall={onCall} top={everyCountry ? Infinity : undefined} />
+                {r.countries.length > 11 && (
+                  <button type="button" aria-expanded={everyCountry} onClick={() => setEveryCountry((v) => !v)} className="w-full border-t border-border px-4 py-2.5 text-left text-xs font-medium text-primary hover:underline">
+                    {everyCountry ? "Show the top 10" : `Show all ${r.countries.length} countries`}
+                  </button>
+                )}
+              </div>
             ) : (
-              <p className="px-4 py-6 text-sm text-muted-foreground">
+              <p className="border-t border-border px-4 py-6 text-sm text-muted-foreground">
                 The country breakdown arrives with the next server update.
               </p>
             )}
-            {r.countries && (
-              <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
-                A country comes from the app store, else where they signed up, else their last visit, else their profile. IP geolocation by{" "}
-                <a href="https://db-ip.com" target="_blank" rel="noreferrer" className="underline hover:text-cream/80">DB-IP</a>.
-              </p>
-            )}
-          </Panel>
+            <p className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
+              Countries only, never cities or addresses. A country comes from the app store, else where they signed up, else
+              their last visit, else their profile, so a VPN can make it wrong. IP geolocation by{" "}
+              <a href="https://db-ip.com" target="_blank" rel="noreferrer" className="underline hover:text-cream">DB-IP</a>.
+            </p>
+          </WorldPanel>
 
           {(r.channels || r.platforms) && (
             <div className="grid gap-4 2xl:grid-cols-2">

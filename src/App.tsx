@@ -46,7 +46,6 @@ const SquadNew = lazy(() => import("./pages/SquadNew"));
 const SquadRoom = lazy(() => import("./pages/SquadRoom"));
 const GuestLink = lazy(() => import("./pages/GuestLink"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
-const AdminWorld = lazy(() => import("./pages/admin/AdminWorld"));
 const AdminGrowth = lazy(() => import("./pages/admin/AdminGrowth"));
 const AdminFeatures = lazy(() => import("./pages/admin/AdminFeatures"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
@@ -63,6 +62,7 @@ const AdminLayout = lazy(() =>
 import { AuthGuard } from "./components/AuthGuard";
 import { AdminGuard } from "./components/admin/AdminGuard";
 import { ScrollToTop } from "./components/ScrollToTop";
+import { WorldRedirect } from "./pages/admin/WorldRedirect";
 
 const queryClient = new QueryClient();
 
@@ -165,7 +165,7 @@ const App = () => {
               }
             >
               <Route index element={<AdminDashboard />} />
-              <Route path="world" element={<AdminWorld />} />
+              <Route path="world" element={<WorldRedirect />} />
               <Route path="growth" element={<AdminGrowth />} />
               <Route path="features" element={<AdminFeatures />} />
               <Route path="users" element={<AdminUsers />} />
