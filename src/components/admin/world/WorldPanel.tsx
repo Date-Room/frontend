@@ -5,7 +5,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Globe2, Map as MapIcon, X } from "lucide-react";
+import { ArrowRight, Globe2, Map as MapIcon, Maximize2, X, ZoomIn, ZoomOut } from "lucide-react";
 import { AdminFilterTabs } from "@/components/admin/AdminTabs";
 import { countryName, flag } from "@/components/admin/CountryBars";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import { placeOf } from "./places";
 import { PHASE_LABEL, skyPhase } from "./sun";
 import { eveningLine, METRICS, useWorld, type WorldData, type WorldMetric, type WorldRow } from "./worldData";
 import type { GlobeView } from "./WorldGlobe";
+import { MAX_ZOOM, MIN_ZOOM, RESET, zoomAt, type Camera } from "./zoom";
 
 const WorldGlobe = lazy(() => import("./WorldGlobe"));
 
@@ -27,6 +28,8 @@ export function useMinute(): Date {
   }, []);
   return now;
 }
+
+const ZOOM_BTN = "flex h-8 w-8 items-center justify-center rounded-lg border border-[#5a4334] bg-[#1c1311]/90 text-[#f5ebdc] shadow-lg hover:bg-[#2a1d19] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffd696]";
 
 /** Just the picture: lights, hover label, loading state. */
 export function WorldStage({
@@ -49,13 +52,33 @@ export function WorldStage({
   children?: React.ReactNode;
 }) {
   const [hover, setHover] = useState<{ code: string; x: number; y: number } | null>(null);
+  const [camera, setCamera] = useState<Camera>(RESET);
+  // Each view opens whole: a new shape starts unzoomed.
+  useEffect(() => {
+    setCamera(RESET);
+  }, [view]);
+  // Multiply the zoom about the middle of the frame.
+  const zoomBy = (factor: number) => setCamera((c) => zoomAt(c, c.k * factor, { x: 0, y: 0 }, { x: 0, y: 0 }));
   const lights = useMemo(() => rows.map((r) => ({ code: r.country, value: r[metric], live: r.on_call_now > 0 })), [rows, metric]);
   const over = hover && rows.find((r) => r.country === hover.code);
   return (
     <div className={cn("world-stage relative overflow-hidden", className)}>
       <Suspense fallback={<p className="absolute inset-0 flex items-center justify-center text-sm text-[#d8c3a8]">Lighting the map…</p>}>
-        <WorldGlobe lights={lights} view={view} selected={selected} onSelect={onSelect} onHover={setHover} now={now} />
+        <WorldGlobe lights={lights} view={view} selected={selected} onSelect={onSelect} onHover={setHover} now={now} camera={camera} onCamera={setCamera} />
       </Suspense>
+      <div className="absolute right-3 top-3 z-10 flex flex-col gap-1">
+        <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.5)} disabled={camera.k >= MAX_ZOOM} className={ZOOM_BTN}>
+          <ZoomIn className="h-4 w-4" aria-hidden />
+        </button>
+        <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.5)} disabled={camera.k <= MIN_ZOOM} className={ZOOM_BTN}>
+          <ZoomOut className="h-4 w-4" aria-hidden />
+        </button>
+        {camera.k > MIN_ZOOM && (
+          <button type="button" aria-label="Reset zoom" onClick={() => setCamera(RESET)} className={ZOOM_BTN}>
+            <Maximize2 className="h-4 w-4" aria-hidden />
+          </button>
+        )}
+      </div>
       {over && hover && (
         <div
           aria-hidden
