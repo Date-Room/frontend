@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { getChoiceTheme } from "@/lib/stagecraft/gameVisuals";
@@ -10,6 +11,9 @@ export type ChoiceBadge = {
 export type GameChoiceCardProps = {
   label: string;
   emoji: string;
+  /** Which of the evening's colours this card takes. Give neighbours
+   *  consecutive numbers and no two of them match. */
+  tone?: number;
   disabled?: boolean;
   onClick?: () => void;
   size?: "lg" | "md";
@@ -43,6 +47,7 @@ const BADGE_CLASS: Record<ChoiceBadge["tone"], string> = {
 export function GameChoiceCard({
   label,
   emoji,
+  tone,
   disabled,
   onClick,
   size = "lg",
@@ -51,7 +56,8 @@ export function GameChoiceCard({
   overlay,
   className,
 }: GameChoiceCardProps) {
-  const theme = getChoiceTheme(label);
+  useLang();
+  const theme = getChoiceTheme(tone ?? label);
   const clickable = !disabled && Boolean(onClick);
 
   return (
@@ -61,7 +67,7 @@ export function GameChoiceCard({
       onClick={onClick}
       className={cn(
         "dr-choice-card focus-ring group relative flex flex-col items-center justify-end overflow-hidden rounded-2xl border p-0 text-center",
-        size === "lg" ? "min-h-[11rem] flex-1" : "min-h-[8rem]",
+        size === "lg" ? "min-h-[11rem] min-w-0 flex-1" : "min-h-[8rem]",
         state === "swell" && "dr-choice-card--swell",
         state === "tug-l" && "dr-choice-card--tug-l",
         state === "tug-r" && "dr-choice-card--tug-r",
@@ -82,18 +88,18 @@ export function GameChoiceCard({
         {emoji}
       </span>
       <span className="dr-choice-card__body">
-        <span className="text-title italic leading-tight text-cream">{label}</span>
+        <span className="text-title font-medium leading-tight text-cream">{label}</span>
         {badges.length > 0 && (
           <span className="mt-2 flex min-h-[1.3rem] flex-wrap justify-center gap-1.5">
             {badges.map((b) => (
               <span
                 key={b.text}
                 className={cn(
-                  "rounded-full border px-2 py-0.5 text-label uppercase tracking-[0.18em]",
+                  "rounded-full border px-2 py-0.5 text-label",
                   BADGE_CLASS[b.tone],
                 )}
               >
-                {b.text}
+                {tx(b.text)}
               </span>
             ))}
           </span>

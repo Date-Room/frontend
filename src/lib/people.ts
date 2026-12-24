@@ -20,12 +20,13 @@
  *
  * The twin of mobile's `lib/people.dart`.
  */
+import { tx, txMark } from "@/i18n/tx";
 
 /** Second person, for the one person reading the screen. */
-export const YOU = "You";
+export const YOU = txMark("You");
 
 /** When there is genuinely no name to show. Not "?", and not a blank. */
-export const SOMEONE = "Someone";
+export const SOMEONE = txMark("Someone");
 
 /**
  * The letter to draw on a face, or null when there is none to draw.
@@ -55,9 +56,9 @@ export function personName(
   name: string | null | undefined,
   isMe = false,
 ): string {
-  if (isMe) return YOU;
+  if (isMe) return tx(YOU);
   const trimmed = name?.trim();
-  return trimmed ? trimmed : SOMEONE;
+  return trimmed ? trimmed : tx(SOMEONE);
 }
 
 /**
@@ -83,14 +84,14 @@ export function personLabel(
 ): string {
   if (!isMe) return personName(name);
   const trimmed = name?.trim();
-  return trimmed ? `${trimmed} (${YOU})` : YOU;
+  return trimmed ? `${trimmed} (${tx(YOU)})` : tx(YOU);
 }
 
 /** The parenthetical half of a label, for a caller rendering the two
  *  parts separately. Null when there is nothing to mark. */
 export function youMark(isMe: boolean, name?: string | null): string | null {
   if (!isMe) return null;
-  return name?.trim() ? `(${YOU})` : null;
+  return name?.trim() ? `(${tx(YOU)})` : null;
 }
 
 /**
@@ -99,9 +100,9 @@ export function youMark(isMe: boolean, name?: string | null): string | null {
  */
 export function listPeople(names: string[]): string {
   const real = names.filter((n) => n.trim());
-  if (real.length === 0) return SOMEONE;
+  if (real.length === 0) return tx(SOMEONE);
   if (real.length === 1) return real[0];
-  return `${real.slice(0, -1).join(", ")} and ${real[real.length - 1]}`;
+  return tx("{{join}} and {{real}}", { join: real.slice(0, -1).join(", "), real: real[real.length - 1] });
 }
 
 /**
@@ -119,8 +120,8 @@ export function peopleAre(
 ): { subject: string; verb: string } {
   const includesMe = opts.includesMe ?? false;
   const others = names.filter((n) => n.trim());
-  const parts = includesMe ? [YOU, ...others] : others;
-  if (parts.length === 0) return { subject: SOMEONE, verb: "is" };
+  const parts = includesMe ? [tx(YOU), ...others] : others;
+  if (parts.length === 0) return { subject: tx(SOMEONE), verb: "is" };
   // "You" is grammatically plural even alone, and so is any group.
   const plural = parts.length > 1 || includesMe;
   return { subject: listPeople(parts), verb: plural ? "are" : "is" };

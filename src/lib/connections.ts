@@ -5,6 +5,7 @@
  * The list is partner-oriented: the server hides canonical a/b ordering
  * and gives the caller "the other user from their POV" via `partner`.
  */
+import { tx, uiLocale } from "@/i18n/tx";
 import { api } from "@/lib/api";
 
 export type ConnectionStatus = "active" | "grace" | "archived";
@@ -37,15 +38,15 @@ export function getConnection(id: string): Promise<Connection> {
 
 /** "Last met 2d ago" / "New Our Room" — display helper for tiles. */
 export function lastMetLabel(c: Connection, now: number = Date.now()): string {
-  if (!c.last_room_at) return "New Our Room";
+  if (!c.last_room_at) return tx("New Our Room");
   const ms = now - new Date(c.last_room_at).getTime();
   const m = Math.floor(ms / 60_000);
-  if (m < 60) return "Last met just now";
+  if (m < 60) return tx("Last met just now");
   const h = Math.floor(m / 60);
-  if (h < 24) return `Last met ${h}h ago`;
+  if (h < 24) return tx("Last met {{hValue}}h ago", { hValue: h });
   const d = Math.floor(h / 24);
-  if (d < 7) return `Last met ${d}d ago`;
-  if (d < 30) return `Last met ${Math.floor(d / 7)}w ago`;
+  if (d < 7) return tx("Last met {{dValue}}d ago", { dValue: d });
+  if (d < 30) return tx("Last met {{floor}}w ago", { floor: Math.floor(d / 7) });
   const t = new Date(c.last_room_at);
-  return `Last met ${t.getMonth() + 1}/${t.getDate()}`;
+  return tx("Last met {{day}}", { day: t.toLocaleDateString(uiLocale(), { month: "numeric", day: "numeric" }) });
 }

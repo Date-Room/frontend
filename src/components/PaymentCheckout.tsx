@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { isMpesaStillConfirming } from "@/lib/mpesaFlow";
 import { useMemo, useState } from "react";
 import { Loader2, MapPin, Smartphone } from "lucide-react";
@@ -12,7 +13,7 @@ import {
   type BillableProduct,
   type CheckoutReturnPaths,
 } from "@/lib/billing";
-import { COUNTRIES, flagFor } from "@/lib/countries";
+import { COUNTRIES, countryLabel, flagFor } from "@/lib/countries";
 import { tierPriceForProduct } from "@/lib/tierPricing";
 import { updateMe } from "@/lib/users";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,7 @@ export function PaymentCheckout({
   onBusyChange,
   onConfigRefresh,
 }: PaymentCheckoutProps) {
+  useLang();
   const [phone, setPhone] = useState("");
   const [countryQuery, setCountryQuery] = useState("");
   const [savingCountry, setSavingCountry] = useState(false);
@@ -64,7 +66,7 @@ export function PaymentCheckout({
     const q = countryQuery.trim().toLowerCase();
     if (!q) return COUNTRIES.slice(0, 8);
     return COUNTRIES.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q),
+      (c) => c.name.toLowerCase().includes(q) || countryLabel(c).toLowerCase().includes(q) || c.code.toLowerCase().includes(q),
     ).slice(0, 12);
   }, [countryQuery]);
 
@@ -75,9 +77,9 @@ export function PaymentCheckout({
       await onConfigRefresh?.();
       // Routing follows the server-persisted billing region, not this
       // profile country — so saving here doesn't change the payment rail.
-      toast.success("Location saved to your profile.");
+      toast.success(tx("Location saved to your profile."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save country.");
+      toast.error(e instanceof Error ? tx(e.message) : tx("Could not save country."));
     } finally {
       setSavingCountry(false);
     }
@@ -93,12 +95,12 @@ export function PaymentCheckout({
     try {
       const result = await purchaseProduct(product, config, phone, returnPaths);
       if (result === "completed") {
-        toast.success("Payment received — you're all set.");
+        toast.success(tx("Payment received — you're all set."));
         await onComplete?.();
       }
     } catch (e) {
-      if (isMpesaStillConfirming(e)) toast.message(e.message);
-      else toast.error(e instanceof Error ? e.message : "Payment could not start.");
+      if (isMpesaStillConfirming(e)) toast.message(tx(e.message));
+      else toast.error(e instanceof Error ? tx(e.message) : tx("Payment could not start."));
       setBusy(false);
     }
   }
@@ -128,17 +130,17 @@ export function PaymentCheckout({
         <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/20 p-3">
           <label
             htmlFor="checkout-country"
-            className="flex items-center gap-2 text-label uppercase tracking-[0.22em] text-muted-foreground"
+            className="flex items-center gap-2 text-label text-muted-foreground"
           >
             <MapPin className="h-3.5 w-3.5" aria-hidden />
-            Your location
+            {tx("Your location")}
           </label>
           <input
             id="checkout-country"
             type="search"
             value={countryQuery}
             onChange={(e) => setCountryQuery(e.target.value)}
-            placeholder="Search country…"
+            placeholder={tx("Search country…")}
             className="w-full rounded-xl border border-white/[0.08] bg-black/25 py-3 px-4 text-body text-ondark placeholder:text-muted-foreground/45 focus:border-primary/25 focus:outline-none focus:ring-2 focus:ring-primary/35"
           />
           <ul className="max-h-40 space-y-1 overflow-y-auto">
@@ -148,11 +150,11 @@ export function PaymentCheckout({
                   type="button"
                   disabled={savingCountry}
                   onClick={() => void handleCountryPick(c.code)}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-body text-cream transition hover:bg-white/[0.06] disabled:opacity-50"
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-body text-cream transition hover:bg-white/[0.06] disabled:opacity-50"
                 >
                   <span aria-hidden>{flagFor(c.code)}</span>
-                  <span className="flex-1">{c.name}</span>
-                  <span className="text-label uppercase tracking-wider text-muted-foreground">
+                  <span className="flex-1">{countryLabel(c)}</span>
+                  <span className="text-label text-muted-foreground">
                     {c.code}
                   </span>
                 </button>
@@ -160,8 +162,7 @@ export function PaymentCheckout({
             ))}
           </ul>
           <p className="text-label leading-relaxed text-muted-foreground">
-            Saved to your profile. Your payment region is set separately, so this
-            doesn&apos;t change how you pay.
+            {tx("Saved to your profile. Your payment region is set separately, so this doesn't change how you pay.")}
           </p>
         </div>
       )}
@@ -170,13 +171,13 @@ export function PaymentCheckout({
         <div className="space-y-2">
           <label
             htmlFor="mpesa-phone"
-            className="block text-label uppercase tracking-[0.22em] text-muted-foreground"
+            className="block text-label text-muted-foreground"
           >
-            M-Pesa number
+            {tx("M-Pesa number")}
           </label>
           <div className="relative">
             <Smartphone
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <input
@@ -186,22 +187,19 @@ export function PaymentCheckout({
               autoComplete="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="07XX XXX XXX"
-              className="w-full rounded-xl border border-white/[0.08] bg-black/25 py-3.5 pl-10 pr-4 text-body text-ondark placeholder:text-muted-foreground/45 focus:border-primary/25 focus:outline-none focus:ring-2 focus:ring-primary/35"
+              placeholder={tx("07XX XXX XXX")}
+              className="w-full rounded-xl border border-white/[0.08] bg-black/25 py-3.5 ps-10 pe-4 text-body text-ondark placeholder:text-muted-foreground/45 focus:border-primary/25 focus:outline-none focus:ring-2 focus:ring-primary/35"
             />
           </div>
           <p className="text-label leading-relaxed text-muted-foreground">
-            You&apos;ll get an STK prompt on this phone. Pay with{" "}
-            {paymentRailLabel(config.payment_provider)}
-            {priceHint ? ` · ${priceHint}` : ""}.
+            {priceHint ? tx("You'll get an STK prompt on this phone. Pay with {{paymentRailLabel}} · {{priceHint}}.", { paymentRailLabel: paymentRailLabel(config.payment_provider), priceHint }) : tx("You'll get an STK prompt on this phone. Pay with {{paymentRailLabel}}.", { paymentRailLabel: paymentRailLabel(config.payment_provider) })}
           </p>
         </div>
       )}
 
       {!needsCountry && !isMpesa && !blocked && (
         <p className="text-label leading-relaxed text-muted-foreground">
-          You&apos;ll complete checkout on Stripe
-          {priceHint ? ` · ${priceHint}` : ""}.
+          {priceHint ? tx("You'll complete checkout on Stripe · {{priceHint}}.", { priceHint }) : tx("You'll complete checkout on Stripe.")}
         </p>
       )}
 
@@ -214,15 +212,15 @@ export function PaymentCheckout({
           needsCountry ||
           (isMpesa && !needsCountry && !phone.trim())
         }
-        className="btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-[1.15rem] py-4 font-semibold disabled:opacity-50"
+        className="btn-primary focus-ring flex w-full items-center justify-center gap-2 py-4 font-semibold"
       >
         {busy ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            {isMpesa ? "Waiting for M-Pesa…" : `Opening ${paymentRailLabel(config.payment_provider)}…`}
+            {isMpesa ? tx("Waiting for M-Pesa…") : tx("Opening {{paymentRailLabel}}…", { paymentRailLabel: paymentRailLabel(config.payment_provider) })}
           </>
         ) : needsCountry ? (
-          "Pick your country first"
+          tx("Pick your country first")
         ) : (
           <>
             {label}

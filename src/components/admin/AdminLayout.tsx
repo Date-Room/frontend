@@ -3,8 +3,8 @@
  * Night is the default; Paper is a light theme. The choice is stored
  * on this browser. Nav is grouped (Overview / Operations) with live counts.
  */
-import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Suspense, useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard,
@@ -14,6 +14,8 @@ import {
   ScrollText,
   ShieldCheck,
   ArrowLeft,
+  Globe2,
+  Menu,
   Moon,
   Sun,
   Radio,
@@ -21,6 +23,7 @@ import {
   Sparkles,
   UsersRound,
   Wallet,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,6 +31,8 @@ import { BRAND_NAME } from "@/lib/constants";
 import { authClient } from "@/lib/authClient";
 import { getAdminStats, listCoachBetaApplicationsBy, listSquadBetaApplications, listStuckPayments } from "@/lib/admin";
 import { CommandSearch } from "@/components/admin/CommandSearch";
+import { AdminErrorBoundary } from "@/components/admin/AdminUI";
+import { AdminPageSkeleton } from "@/components/skeletons/AppSkeletons";
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; count?: number | string };
 
@@ -48,6 +53,16 @@ function useAdminTheme(): [AdminTheme, (next: AdminTheme) => void] {
 export function AdminLayout() {
   const user = authClient.getSession()?.user;
   const [theme, setTheme] = useAdminTheme();
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  // On small screens the sidebar is a drawer: choosing a page closes it.
+  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const stats = useQuery({ queryKey: ["admin-stats"], queryFn: getAdminStats, staleTime: 60_000 });
   const pending = useQuery({
     queryKey: ["admin-coach-beta-applications"],
@@ -71,6 +86,7 @@ export function AdminLayout() {
       label: "Overview",
       items: [
         { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
+        { to: "/admin/world", label: "World", icon: Globe2 },
         { to: "/admin/growth", label: "Growth", icon: TrendingUp },
         { to: "/admin/features", label: "Features", icon: Sparkles },
         { to: "/admin/users", label: "Users", icon: Users, count: stats.data?.total_users },
@@ -91,9 +107,19 @@ export function AdminLayout() {
   ];
 
   return (
-    <div data-admin-theme={theme} className="theme-admin flex min-h-screen bg-background text-foreground">
-      <aside className="admin-sidebar sticky top-0 flex h-svh max-h-svh w-[252px] shrink-0 flex-col">
-        <div className="shrink-0 px-3 pb-2 pt-4">
+    <div data-admin-theme={theme} lang="en" dir="ltr" className="theme-admin flex min-h-screen bg-background text-foreground">
+      {menuOpen && <div aria-hidden onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" />}
+      <aside
+        id="admin-menu"
+        className={cn(
+          "admin-sidebar fixed inset-y-0 left-0 top-0 h-svh max-h-svh w-[264px] shrink-0 flex-col lg:sticky lg:flex lg:w-[252px]",
+          menuOpen ? "flex" : "hidden",
+        )}
+      >
+        <div className="relative shrink-0 px-3 pb-2 pt-4">
+          <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="absolute right-5 top-7 z-10 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground lg:hidden">
+            <X className="h-4 w-4" />
+          </button>
           <Link
             to="/admin"
             className="admin-brand-card focus-ring flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors"
@@ -108,10 +134,10 @@ export function AdminLayout() {
               />
             </span>
             <span className="min-w-0">
-              <span className="block truncate font-serif text-[1.125rem] font-semibold italic leading-none tracking-tight text-foreground">
+              <span className="block truncate admin-title text-[1.1875rem] leading-none text-foreground">
                 {BRAND_NAME}
               </span>
-              <span className="mt-1.5 block text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">
+              <span className="mt-1.5 block text-[11px] font-medium tracking-[0.24em] text-muted-foreground">
                 Console
               </span>
             </span>
@@ -123,7 +149,7 @@ export function AdminLayout() {
         <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2 pb-2">
           {groups.map((g) => (
             <div key={g.label}>
-              <p className="px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{g.label}</p>
+              <p className="px-3 pb-1 pt-4 text-[11px] font-medium tracking-[0.14em] text-muted-foreground">{g.label}</p>
               {g.items.map((item) => (
                 <NavLink
                   key={item.to}
@@ -142,7 +168,7 @@ export function AdminLayout() {
                           className={cn(
                             "ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[11px] tabular-nums",
                             isActive
-                              ? "bg-primary/15 font-medium text-primary"
+                              ? "bg-primary/15 font-medium text-cream"
                               : "bg-secondary text-muted-foreground",
                           )}
                         >
@@ -191,9 +217,20 @@ export function AdminLayout() {
           </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 overflow-auto">
-        <div className="admin-main-inner w-full px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
-          <Outlet />
+      <main className="min-w-0 flex-1">
+        <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background px-3 py-2 lg:hidden">
+          <button type="button" aria-label="Open menu" aria-expanded={menuOpen} aria-controls="admin-menu" onClick={() => setMenuOpen(true)} className="flex h-10 w-10 items-center justify-center rounded-lg text-foreground hover:bg-secondary">
+            <Menu className="h-5 w-5" />
+          </button>
+          <span className="admin-title text-lg text-foreground">{BRAND_NAME}</span>
+          <span className="text-xs text-muted-foreground">Console</span>
+        </div>
+        <div className="admin-main-inner w-full px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
+          <AdminErrorBoundary key={pathname}>
+            <Suspense fallback={<AdminPageSkeleton stats={4} rows={4} />}>
+              <Outlet />
+            </Suspense>
+          </AdminErrorBoundary>
         </div>
       </main>
     </div>

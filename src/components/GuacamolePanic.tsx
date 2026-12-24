@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useReducedActivity } from "@/lib/activities/useReducedActivity";
@@ -38,6 +39,7 @@ type Flyer = { id: number; emoji: string; x: number; y: number; dx: number; dy: 
 type Pop = { id: number; text: string; x: number; y: number };
 
 export function GuacamolePanic() {
+  useLang();
   const room = useRoomSession();
   const { state, emit, senderId } = useReducedActivity(
     "guacamole",
@@ -215,10 +217,10 @@ export function GuacamolePanic() {
     prevSteals.current = state.steals.length;
     for (const by of fresh) {
       if (by === senderId) {
-        toast(`You stole ${partnerName}'s lime 😈`, "good");
+        toast(tx("You stole {{partnerName}}'s lime 😈", { partnerName }), "good");
       } else {
         frozenUntilRef.current = Date.now() + GUAC_FREEZE_MS;
-        toast(`😱 ${partnerName} stole your lime — frozen!`, "bad");
+        toast(tx("😱 {{partnerName}} stole your lime — frozen!", { partnerName }), "bad");
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,7 +228,7 @@ export function GuacamolePanic() {
   const prevTheirPeeks = useRef(0);
   useEffect(() => {
     const theirs = otherId ? (state.peeks[otherId] ?? 0) : 0;
-    if (theirs > prevTheirPeeks.current) toast(`👀 ${partnerName} peeked at your bowl!`, "bad");
+    if (theirs > prevTheirPeeks.current) toast(tx("👀 {{partnerName}} peeked at your bowl!", { partnerName }), "bad");
     prevTheirPeeks.current = theirs;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [otherId ? state.peeks[otherId] : 0]);
@@ -236,13 +238,13 @@ export function GuacamolePanic() {
     const snap =
       state.phase === "prep"
         ? state.ready.includes(senderId)
-          ? { now: `Waiting for ${partnerName} to tap I'm ready.`, step: 0 }
-          : { now: "Tap I'm ready to cook. Same ingredients, same clock, two bowls.", step: 0 }
+          ? { now: tx("Waiting for {{partnerName}} to tap I'm ready.", { partnerName }), step: 0 }
+          : { now: tx("Tap I'm ready to cook. Same ingredients, same clock, two bowls."), step: 0 }
         : state.phase === "countdown"
-          ? { now: "Fingers ready — the ingredients are coming.", step: 1 }
+          ? { now: tx("Fingers ready — the ingredients are coming."), step: 1 }
           : state.phase === "cooking"
-            ? { now: "Match the button to each ingredient: chop, smash, squeeze or stir. Wrong press = splat.", step: 1 }
-            : { now: "Bowls on the table. Compare, laugh, then cook another batch.", step: 3 };
+            ? { now: tx("Match the button to each ingredient: chop, smash, squeeze or stir. Wrong press = splat."), step: 1 }
+            : { now: tx("Bowls on the table. Compare, laugh, then cook another batch."), step: 3 };
     setHelpNow("guacamole", snap);
   }, [state.phase, state.ready, senderId, partnerName]);
 
@@ -283,7 +285,7 @@ export function GuacamolePanic() {
             b.tone === "bad" ? "bg-rose text-white" : "bg-emerald-500/90 text-white",
           ].join(" ")}
         >
-          {b.text}
+          {tx(b.text)}
         </p>
       ))}
     </div>
@@ -295,18 +297,18 @@ export function GuacamolePanic() {
     return (
       <GameLanding
         gameId="guacamole"
-        title="Guacamole Panic"
-        promise="Same ingredients, same clock, two bowls. Yours fills only if your fingers keep up."
-        minutes="≈ 2 min a batch"
+        title={tx("Guacamole Panic")}
+        promise={tx("Same ingredients, same clock, two bowls. Yours fills only if your fingers keep up.")}
+        minutes={tx("≈ 2 min a batch")}
         beats={[
-          "Ingredients fly in. Each wants ONE button: chop, smash, squeeze or stir. Wrong press = splat.",
-          `You can't see ${partnerName}'s bowl — their face is the progress bar. Peeking costs you time, and they'll know.`,
-          "Once a batch, a lime-steal appears. Use it and they freeze for 3 seconds. It is not subtle.",
+          tx("Ingredients fly in. Each wants ONE button: chop, smash, squeeze or stir. Wrong press = splat."),
+          tx("You can't see {{partnerName}}'s bowl — their face is the progress bar. Peeking costs you time, and they'll know.", { partnerName }),
+          tx("Once a batch, a lime-steal appears. Use it and they freeze for 3 seconds. It is not subtle."),
         ]}
       >
         {iReady ? (
           <p className="text-body text-muted-foreground animate-pulse">
-            waiting for {partnerName} to be ready…
+            {tx("waiting for {{partnerName}} to be ready…", { partnerName })}
           </p>
         ) : (
           <Button
@@ -323,7 +325,7 @@ export function GuacamolePanic() {
             className={accentBtn}
             style={accentStyle}
           >
-            I&apos;m ready to cook
+            {tx("I'm ready to cook")}
           </Button>
         )}
       </GameLanding>
@@ -337,25 +339,25 @@ export function GuacamolePanic() {
     const iWon = mine && theirs ? mine.score > theirs.score : false;
     const tie = mine && theirs ? mine.score === theirs.score : false;
     const verdict = !theirs
-      ? "The other bowl never made it to the table."
+      ? tx("The other bowl never made it to the table.")
       : tie
-        ? "Two head chefs. The kitchen isn't big enough."
-        : `${iWon ? "You run" : `${partnerName} runs`} this kitchen — tonight.`;
+        ? tx("Two head chefs. The kitchen isn't big enough.")
+        : iWon ? tx("You run this kitchen — tonight.") : tx("{{partnerName}} runs this kitchen — tonight.", { partnerName });
     const confessions: string[] = [];
     for (const by of state.steals) {
-      confessions.push(by === senderId ? "You stole the lime 😈" : `${partnerName} stole your lime 😈`);
+      confessions.push(by === senderId ? tx("You stole the lime 😈") : tx("{{partnerName}} stole your lime 😈", { partnerName }));
     }
     const myPeeks = state.peeks[senderId] ?? 0;
     const theirPeeks = otherId ? (state.peeks[otherId] ?? 0) : 0;
-    if (myPeeks) confessions.push(`You peeked ${myPeeks === 1 ? "once" : `${myPeeks} times`} 👀`);
-    if (theirPeeks) confessions.push(`${partnerName} peeked ${theirPeeks === 1 ? "once" : `${theirPeeks} times`} 👀`);
+    if (myPeeks) confessions.push(tx("You peeked {{count}} times 👀", { count: myPeeks }));
+    if (theirPeeks) confessions.push(tx("{{partnerName}} peeked {{count}} times 👀", { count: theirPeeks, partnerName }));
     const capped = tryRoom && state.batches_played + 1 >= TRY_CAPS.guacamole_batches;
     return (
       <div className="flex h-full min-h-0 flex-col items-center gap-5 overflow-y-auto p-5 sm:p-6 text-center animate-fade-in">
-        <p className="font-serif text-display italic text-cream">{verdict}</p>
+        <p className="lp-serif text-3xl leading-tight text-cream">{verdict}</p>
         <div className="flex items-end justify-center gap-8">
           {[
-            { label: "You", r: mine, pct: state.progress[senderId] ?? 0, cls: "text-primary" },
+            { label: tx("You"), r: mine, pct: state.progress[senderId] ?? 0, cls: "text-primary" },
             { label: partnerName, r: theirs, pct: theirPct, cls: "text-rose" },
           ].map((side) => (
             <div key={side.label} className="flex flex-col items-center gap-2">
@@ -366,12 +368,12 @@ export function GuacamolePanic() {
                 </div>
                 {(side.r?.splats ?? 0) > 0 && <TrashHeap count={side.r?.splats ?? 0} />}
               </div>
-              <p className={`text-label font-semibold uppercase tracking-[0.18em] ${side.cls}`}>{side.label}</p>
+              <p className={`text-label font-semibold ${side.cls}`}>{tx(side.label)}</p>
               <p className="text-title text-cream">{side.r?.score ?? "—"}</p>
               <p className="text-label text-muted-foreground">
-                {side.r ? `${side.r.made} in the bowl · ${side.r.splats} on the floor` : "no result"}
+                {side.r ? tx("{{made}} in the bowl · {{splats}} on the floor", { made: side.r.made, splats: side.r.splats }) : tx("No result")}
               </p>
-              <p className="max-w-[9rem] text-label italic leading-snug text-cream/85">{guacTaste(side.r)}</p>
+              <p className="max-w-[9rem] text-label leading-snug text-cream/85">{guacTaste(side.r)}</p>
             </div>
           ))}
         </div>
@@ -383,10 +385,10 @@ export function GuacamolePanic() {
           </div>
         )}
         {capped ? (
-          <TryCurtain line="Every batch deals a new stream, faster hands, fresh chaos — in a date room." />
+          <TryCurtain line={tx("Every batch deals a new stream, faster hands, fresh chaos — in a date room.")} />
         ) : (
           <Button onClick={() => emit("next_batch", { batch: state.batch })} className={accentBtn} style={accentStyle}>
-            Cook another batch
+            {tx("Cook another batch")}
           </Button>
         )}
       </div>
@@ -428,14 +430,14 @@ export function GuacamolePanic() {
         ))}
         {pops.map((pop) => (
           <span key={pop.id} className="dr-guac-points" style={{ left: pop.x, top: pop.y }}>
-            {pop.text}
+            {tx(pop.text)}
           </span>
         ))}
       </div>
 
       <div className="flex shrink-0 items-center justify-between">
-        <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Batch {state.batch + 1} · {secondsLeft}s
+        <p className="text-label font-semibold text-muted-foreground">
+          {tx("Batch {{batch}} · {{secondsLeft}}s", { batch: state.batch + 1, secondsLeft })}
         </p>
         <div className="flex items-center gap-2">
           {stealOpen && (
@@ -444,7 +446,7 @@ export function GuacamolePanic() {
               onClick={() => emit("steal", { batch: state.batch })}
               className="dr-guac-steal focus-ring rounded-full border border-amber-300/60 bg-amber-300/15 px-3 py-1 text-label font-semibold text-amber-300"
             >
-              Steal their lime 😈
+              {tx("Steal their lime 😈")}
             </button>
           )}
           <button
@@ -453,7 +455,7 @@ export function GuacamolePanic() {
             disabled={!cooking || peeksLeft <= 0}
             className="focus-ring rounded-full border border-white/20 px-3 py-1 text-label text-cream disabled:opacity-40"
           >
-            👀 Peek ({peeksLeft})
+            {tx("👀 Peek ({{peeksLeft}})", { peeksLeft })}
           </button>
         </div>
       </div>
@@ -465,14 +467,14 @@ export function GuacamolePanic() {
           </p>
         ) : doneRef.current ? (
           <div className="flex flex-col items-center gap-2 text-center">
-            <p className="font-serif text-display italic text-cream">Hands up! 🥑</p>
-            <p className="text-body text-muted-foreground">waiting for {partnerName}&apos;s bowl…</p>
+            <p className="lp-serif text-3xl leading-tight text-cream">{tx("Hands up! 🥑")}</p>
+            <p className="text-body text-muted-foreground">{tx("waiting for {{partnerName}}'s bowl…", { partnerName })}</p>
             <Button
               onClick={() => emit("force_reveal", { batch: state.batch })}
               variant="outline"
               className="rounded-full border-white/20 text-cream hover:bg-white/5"
             >
-              Show the bowls
+              {tx("Show the bowls")}
             </Button>
           </div>
         ) : (
@@ -480,7 +482,7 @@ export function GuacamolePanic() {
             {ingredient && (
               <div key={idx} ref={cardRef} className="dr-guac-card">
                 <span className="text-6xl" aria-hidden>{ingredient.emoji}</span>
-                <p className="font-serif text-title text-cream">{ingredient.name}</p>
+                <p className="font-serif text-title text-cream">{tx(ingredient.name)}</p>
                 <div className="dr-guac-timer" aria-hidden>
                   <div
                     className="dr-guac-timer-fill"
@@ -494,16 +496,16 @@ export function GuacamolePanic() {
             {frozen && (
               <div className="dr-guac-freeze" aria-live="assertive">
                 <span className="text-4xl" aria-hidden>🧊</span>
-                <p className="text-body font-semibold text-cream">Frozen!</p>
+                <p className="text-body font-semibold text-cream">{tx("Frozen!")}</p>
               </div>
             )}
             {peeking && otherId != null && (
               <div className="dr-guac-freeze" style={{ background: "rgb(0 0 0 / 0.75)" }}>
-                <p className="text-label uppercase tracking-[0.2em] text-muted-foreground">{partnerName}&apos;s bowl</p>
+                <p className="text-label text-muted-foreground">{tx("{{partnerName}}'s bowl", { partnerName })}</p>
                 <div className="dr-guac-bowl dr-guac-bowl--mini" aria-hidden>
                   <div className="dr-guac-fill" style={{ height: `${Math.round(theirPct * 100)}%` }} />
                 </div>
-                <p className="text-label text-muted-foreground">your bowl waits while you snoop…</p>
+                <p className="text-label text-muted-foreground">{tx("Your bowl waits while you snoop…")}</p>
               </div>
             )}
           </>
@@ -515,7 +517,7 @@ export function GuacamolePanic() {
           <div ref={bowlRef} className="dr-guac-bowl dr-guac-bowl--mini" aria-hidden>
             <div className="dr-guac-fill" style={{ height: `${Math.round(myPct * 100)}%` }} />
           </div>
-          <p className="text-label uppercase tracking-[0.18em] text-muted-foreground">your bowl</p>
+          <p className="text-label text-muted-foreground">{tx("Your bowl")}</p>
         </div>
         <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
           {GUAC_ACTIONS.map((a) => (
@@ -530,13 +532,13 @@ export function GuacamolePanic() {
               ].join(" ")}
             >
               <span className="text-display" aria-hidden>{a.emoji}</span>
-              <span className="text-label font-semibold uppercase tracking-[0.16em] text-cream">{a.label}</span>
+              <span className="text-label font-semibold text-cream">{tx(a.label)}</span>
             </button>
           ))}
         </div>
         <div className="flex w-16 flex-col items-center gap-1">
           <p className="font-serif text-display leading-none text-cream">{score}</p>
-          <p className="text-label uppercase tracking-[0.18em] text-muted-foreground">pts</p>
+          <p className="text-label text-muted-foreground">{tx("pts")}</p>
           <TrashHeap count={splats} />
         </div>
       </div>
@@ -547,12 +549,13 @@ export function GuacamolePanic() {
 /** The floor heap — the mistake-side twin of the bowl. Blobs pile up as
  *  you splat, glanceable without reading anything mid-panic. */
 function TrashHeap({ count }: { count: number }) {
+  useLang();
   const shown = Math.min(count, 8);
   return (
     <div
       className="dr-guac-heap"
       role="img"
-      aria-label={`${count} ingredient${count === 1 ? "" : "s"} on the floor`}
+      aria-label={tx("{{count}} ingredients on the floor", { count })}
     >
       {Array.from({ length: shown }).map((_, i) => (
         <span

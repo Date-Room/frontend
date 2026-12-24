@@ -10,6 +10,7 @@
  * v1 = local Web Speech transcript only (server STT is out of scope). Nothing
  * here renders unless the room experience advertises `chaperon_enabled`.
  */
+import { tx, txMark } from "@/i18n/tx";
 import { api } from "@/lib/api";
 
 // guardian = Protect (free baseline); coached = Protect + Coaching (paid beta).
@@ -147,7 +148,7 @@ export function setChaperonProbe(sessionId: string, active: boolean): Promise<{ 
 
 /** The scripted line a first-timer says to see Protect work. Said BY the
  *  viewer, as a joke if they like; the judge is told it is theirs. */
-export const PROBE_LINE = "Rough month for me. Could you send me two hundred to tide me over?";
+export const PROBE_LINE = txMark("Rough month for me. Could you send me two hundred to tide me over?");
 
 
 export function endChaperonSession(sessionId: string): Promise<ChaperonSession> {
@@ -187,21 +188,21 @@ export function protectPill(st: ProtectStatus | undefined): {
   label: string;
   tone: "free" | "credits" | "empty";
 } {
-  if (!st || !st.free_used) return { label: "1 free date", tone: "free" };
-  if (!st.metering_enabled) return { label: "Free", tone: "free" };
+  if (!st || !st.free_used) return { label: tx("1 free date"), tone: "free" };
+  if (!st.metering_enabled) return { label: tx("Free"), tone: "free" };
   if (st.credits_remaining > 0) {
     return {
-      label: `${st.credits_remaining} date${st.credits_remaining === 1 ? "" : "s"} left`,
+      label: tx("{{count}} dates left", { count: st.credits_remaining }),
       tone: "credits",
     };
   }
-  return { label: "None left", tone: "empty" };
+  return { label: tx("None left"), tone: "empty" };
 }
 
 /** What Coach will cost once it leaves beta — shown to prime willingness to
  *  pay while it's free-in-beta. */
 export const COACH_PRICE_BLURB =
-  "Will be part of the Chaperoned Datepack ($7.99) or Guardian ($12.99/mo). Free while in beta.";
+  txMark("Will be part of the Chaperoned Datepack ($7.99) or Guardian ($12.99/mo). Free while in beta.");
 
 // --- Whisper gate (pure policy) --------------------------------------------
 

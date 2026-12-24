@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { tx } from "@/i18n/tx";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Loader2, ChevronLeft, Mail, MailCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   authClient,
   authConfigured,
@@ -10,16 +11,13 @@ import {
 } from "@/lib/authClient";
 import { clearPendingReferral, getPendingReferral } from "@/lib/pendingReferral";
 import { captureSignupSource, clearSignupSource, getSignupSource } from "@/lib/signupSource";
-import { toast } from "sonner";
-import { PageShell } from "@/components/PageShell";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { throughTheDoor } from "@/lib/throughTheDoor";
+import { AtTheDoor } from "@/components/AtTheDoor";
+import { CodeSlots } from "@/components/CodeSlots";
 import { AppleIcon, GoogleIcon } from "@/components/icons/AuthProviderIcons";
-import { cn } from "@/lib/utils";
-
-const oauthBtnClass =
-  "focus-ring relative flex w-full items-center justify-center gap-3 rounded-xl border border-white/[0.16] bg-white/[0.10] py-3.5 text-sm font-medium text-ondark backdrop-blur-sm transition-all duration-200 hover:border-white/[0.28] hover:bg-white/[0.16] hover:-translate-y-px sm:rounded-[1.15rem]";
 
 const REDIRECT_KEY = "post_auth_redirect";
+const RESEND_SECONDS = 30;
 
 /** Where to land after auth completes. Validated to be a same-origin path.
  * Accepts both `?next=` (the canonical param used everywhere else) and
@@ -31,9 +29,9 @@ function intendedRedirect(params: URLSearchParams): string {
 
 /**
  * Two-stage sign-in: enter email → request OTP → enter 6-digit code from
- * the email → done. The same email also contains a same-device magic
- * link (handled by AuthCallback.tsx). Cross-device users (open the email
- * on a phone instead of this browser) fall back to the code path here.
+ * the email → the door opens. The same email also contains a same-device
+ * magic link (handled by AuthCallback.tsx). Cross-device users (open the
+ * email on a phone instead of this browser) fall back to the code path here.
  */
 export default function Auth() {
   const { t } = useTranslation();
@@ -43,7 +41,12 @@ export default function Auth() {
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
+  const [wait, setWait] = useState(0);
+  const [open, setOpen] = useState(false);
   const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
+  const codeRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     void fetchAuthConfig().then(setAuthConfig);
@@ -52,6 +55,14 @@ export default function Auth() {
   useEffect(() => {
     captureSignupSource(window.location.search);
   }, []);
+  useEffect(() => {
+    if (step === "code") codeRef.current?.focus();
+  }, [step]);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = window.setTimeout(() => setWait((s) => s - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [wait]);
 
   function stashRedirect() {
     try {
@@ -61,60 +72,58 @@ export default function Auth() {
     }
   }
 
-  function ensureServerAuth(): boolean {
-    if (!authConfigured()) {
-      toast.error(t("auth.notConfigured"));
-      return false;
-    }
-    if (authConfig && !authConfig.jwt_configured) {
-      toast.error(t("auth.serverNotConfigured"));
-      return false;
-    }
-    return true;
+  /** The reason sign-in can't work on this server, if there is one. */
+  function blocked(provider?: "google" | "apple"): string | null {
+    if (!authConfigured()) return t("auth.notConfigured");
+    if (authConfig && !authConfig.jwt_configured) return t("auth.serverNotConfigured");
+    if (provider === "google" && authConfig && !authConfig.google_enabled) return t("auth.googleNotConfigured");
+    if (provider === "apple" && authConfig && !authConfig.apple_enabled) return t("auth.appleNotConfigured");
+    return null;
   }
 
-  function handleGoogle() {
-    if (!ensureServerAuth()) return;
-    if (authConfig && !authConfig.google_enabled) {
-      toast.error(t("auth.googleNotConfigured"));
-      return;
-    }
+  function handleProvider(provider: "google" | "apple") {
+    const reason = blocked(provider);
+    setError(reason);
+    if (reason) return;
     stashRedirect();
-    authClient.signInWithGoogle();
+    if (provider === "google") authClient.signInWithGoogle();
+    else authClient.signInWithApple();
   }
 
-  function handleApple() {
-    if (!ensureServerAuth()) return;
-    if (authConfig && !authConfig.apple_enabled) {
-      toast.error(t("auth.appleNotConfigured"));
-      return;
-    }
-    stashRedirect();
-    authClient.signInWithApple();
-  }
-
-  async function handleRequestOtp(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email.trim()) return;
-    if (!ensureServerAuth()) return;
+  async function sendCode(again: boolean) {
+    const reason = blocked();
+    setError(reason);
+    setResent(false);
+    if (reason || !email.trim() || loading) return;
     setLoading(true);
     try {
       stashRedirect();
       await authClient.requestOtp(email.trim(), getPendingReferral());
+      setCode("");
       setStep("code");
+      setResent(again);
+      setWait(RESEND_SECONDS);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("auth.couldNotSendCode"));
+      setError(err instanceof Error ? tx(err.message) : t("auth.couldNotSendCode"));
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleVerifyCode(e: React.FormEvent) {
-    e.preventDefault();
-    if (code.length !== 6) return;
-    setLoading(true);
-    try {
-      await authClient.verifyOtp(email.trim(), code, getPendingReferral(), getSignupSource());
+  const verify = useCallback(
+    async (digits: string) => {
+      setLoading(true);
+      setError(null);
+      setResent(false);
+      try {
+        await authClient.verifyOtp(email.trim(), digits, getPendingReferral(), getSignupSource());
+      } catch (err) {
+        setError(err instanceof Error ? tx(err.message) : t("auth.invalidCode"));
+        setCode("");
+        setLoading(false);
+        codeRef.current?.focus();
+        return;
+      }
       // Attribution attempted — clear so a subsequent unrelated sign-in
       // on this browser isn't mis-credited.
       clearPendingReferral();
@@ -128,215 +137,145 @@ export default function Auth() {
       } catch {
         /* ignore */
       }
+      setOpen(true);
+      await throughTheDoor();
       navigate(dest, { replace: true });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("auth.invalidCode"));
-    } finally {
-      setLoading(false);
-    }
+    },
+    [email, navigate, t],
+  );
+
+  function onCode(value: string) {
+    const digits = value.replace(/\D/g, "").slice(0, 6);
+    setCode(digits);
+    if (digits) setError(null);
+    if (digits.length === 6 && !loading) void verify(digits);
   }
 
+  const problem = error && (
+    <p id="auth-error" role="alert" className="text-[15px] leading-relaxed text-[#f8d3ab]">
+      {error}
+    </p>
+  );
+
   return (
-    <PageShell tone="dark" className="flex items-center justify-center px-6 overflow-hidden">
-      <div className="absolute inset-0 z-0">
-        {/* No page-coloured wash over the photo — the cards are glass and sit
-            on it directly. What is here instead is a plain dark vignette: it
-            keeps the candlelit middle vivid while pulling the bright edges
-            down far enough for the fine print to survive on bare image. */}
-        <img src="/lobby-hero.png" alt="" className="h-full w-full scale-105 object-cover" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_25%,rgba(0,0,0,0.45)_100%)]" />
-      </div>
+    <AtTheDoor open={open}>
+      {step === "code" ? (
+        <>
+          <h1 className="lp-serif text-[1.95rem] font-medium leading-tight sm:text-[2.5rem]">{t("auth.checkEmail")}</h1>
+          <p className="mt-3 break-words leading-relaxed text-[#e4d8ca]">
+            {t("auth.codeSubtitle", { email: email.trim() })}
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (code.length === 6 && !loading) void verify(code);
+            }}
+            className="mt-7 space-y-5"
+          >
+            <CodeSlots
+              label={t("auth.codePlaceholder")}
+              length={6}
+              value={code}
+              onChange={onCode}
+              inputRef={codeRef}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              disabled={loading}
+              errorId={error ? "auth-error" : undefined}
+              align="start"
+            />
+            {problem}
+            <button type="submit" disabled={loading || code.length !== 6} className="lp-btn w-full">
+              {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {loading ? t("auth.verifying") : t("auth.signIn")}
+            </button>
+          </form>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-[15px]">
+            <button
+              type="button"
+              disabled={wait > 0 || loading}
+              onClick={() => void sendCode(true)}
+              className="lp-textlink tabular-nums disabled:no-underline disabled:opacity-75"
+            >
+              {wait > 0 ? t("auth.resendIn", { seconds: wait }) : t("auth.resend")}
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setStep("email");
+                setCode("");
+                setError(null);
+                setResent(false);
+              }}
+              className="lp-textlink"
+            >
+              {t("auth.useDifferentEmail")}
+            </button>
+          </div>
+          <p role="status" className="min-h-6 text-[15px] text-[#e4d8ca]">{resent ? t("auth.resent") : ""}</p>
+        </>
+      ) : (
+        <>
+          <h1 className="lp-serif text-[1.95rem] font-medium leading-tight sm:text-[2.5rem]">{t("auth.title")}</h1>
+          <p className="mt-3 leading-relaxed text-[#e4d8ca]">{t("auth.newHere")}</p>
 
-      <Link
-        to="/"
-        className="fixed z-30 top-[max(1rem,env(safe-area-inset-top))] left-[max(1rem,env(safe-area-inset-left))] sm:top-8 sm:left-8 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-4 py-2.5 text-sm font-medium text-ondark shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md transition-colors hover:border-white/35 hover:bg-black/60 hover:text-ondark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosegold/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background group"
-      >
-        <ChevronLeft
-          className="h-4 w-4 shrink-0 text-rosegold group-hover:-translate-x-0.5 transition-transform"
-          aria-hidden
-        />
-        <span className="tracking-wide">Back to site</span>
-      </Link>
-
-      <div className="relative z-10 w-full max-w-md animate-scale-in sm:max-w-lg lg:max-w-xl">
-        <div className="auth-card rounded-[1.75rem] px-6 py-7 sm:rounded-[2.25rem] sm:px-10 sm:py-9 lg:px-12 lg:py-10">
-          <div className="mb-4 flex justify-center sm:mb-5">
-            <div className="h-2 w-2 animate-pulse-glow rounded-full bg-rosegold" />
+          <div className="mt-7 flex flex-col gap-3">
+            <button type="button" onClick={() => handleProvider("google")} className="lp-btn-line w-full">
+              <GoogleIcon className="h-5 w-5 shrink-0" />
+              {t("auth.continueWithGoogle")}
+            </button>
+            <button type="button" onClick={() => handleProvider("apple")} className="lp-btn-line w-full">
+              <AppleIcon className="h-5 w-5 shrink-0" />
+              {t("auth.continueWithApple")}
+            </button>
           </div>
 
-          {step === "code" ? (
-            <div className="space-y-6 animate-float-up">
-              <div className="space-y-4 text-center">
-                <div
-                  className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 ring-1 ring-primary/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                  aria-hidden
-                >
-                  <MailCheck className="h-7 w-7 text-primary" />
-                </div>
-                <div className="space-y-2">
-                  <h1 className="font-serif text-3xl italic leading-tight tracking-tight text-cream sm:text-[2rem]">
-                    {t("auth.checkEmail")}
-                  </h1>
-                  <p className="mx-auto max-w-sm text-sm font-light leading-relaxed text-muted-foreground">
-                    {t("auth.codeHint")}
-                  </p>
-                </div>
-                <p
-                  className="mx-auto inline-block max-w-full truncate rounded-full border border-white/[0.12] bg-white/[0.06] px-4 py-1.5 text-sm font-medium text-cream shadow-inner shadow-black/20"
-                  title={email.trim()}
-                >
-                  {email.trim()}
-                </p>
-              </div>
+          <div className="my-4 flex items-center gap-3 text-sm text-[#e4d8ca]">
+            <span className="h-px flex-1 bg-[#edc594]/30" />
+            {t("auth.or")}
+            <span className="h-px flex-1 bg-[#edc594]/30" />
+          </div>
 
-              <form onSubmit={handleVerifyCode} className="space-y-4">
-                <div className="space-y-2">
-                  <label
-                    htmlFor="auth-code"
-                    className="block text-center text-[11px] font-medium uppercase tracking-[0.28em] text-muted-foreground"
-                  >
-                    {t("auth.codePlaceholder")}
-                  </label>
-                  <input
-                    id="auth-code"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="······"
-                    className="auth-input auth-code-input text-center"
-                    required
-                    autoFocus
-                    maxLength={6}
-                    aria-describedby="auth-code-hint"
-                  />
-                  <p id="auth-code-hint" className="text-center text-xs text-muted-foreground/80">
-                    {t("auth.codeTapLink")}
-                  </p>
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading || code.length !== 6}
-                  className="btn-primary mt-1 flex w-full items-center justify-center gap-3 rounded-xl py-4 font-semibold text-primary-foreground shadow-[0_12px_40px_rgba(232,166,83,0.22)] disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-[1.15rem]"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Verifying…
-                    </>
-                  ) : (
-                    <>
-                      {t("auth.signIn")}
-                      <ArrowRight className="h-4 w-4 opacity-90" aria-hidden />
-                    </>
-                  )}
-                </button>
-              </form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void sendCode(false);
+            }}
+            className="space-y-3"
+          >
+            <label htmlFor="auth-email" className="block text-[15px] text-[#e4d8ca]">{t("auth.email")}</label>
+            <input
+              id="auth-email"
+              type="email"
+              dir="ltr"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError(null);
+              }}
+              placeholder={t("auth.emailPlaceholder")}
+              className="at-door-field rtl:text-end"
+              required
+              autoComplete="email"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "auth-error" : undefined}
+            />
+            {problem}
+            <button type="submit" disabled={loading || !email.trim()} className="lp-btn w-full">
+              {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {loading ? t("auth.sending") : t("auth.sendCode")}
+            </button>
+          </form>
 
-              <div className="flex justify-center border-t border-white/[0.08] pt-5">
-                <button
-                  type="button"
-                  className="auth-mode-switch"
-                  onClick={() => {
-                    setStep("email");
-                    setCode("");
-                  }}
-                >
-                  {t("auth.useDifferentEmail")}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="mb-6 space-y-1.5 text-center sm:mb-7">
-                <h1 className="font-serif text-3xl italic leading-tight tracking-tight text-cream">
-                  {t("auth.signInTitle")}
-                </h1>
-                <p className="mx-auto max-w-md text-sm font-light leading-relaxed text-muted-foreground">
-                  {t("auth.signInSubtitle")}
-                </p>
-              </div>
-
-              <div className="space-y-3 mb-5">
-                <button
-                  type="button"
-                  onClick={handleGoogle}
-                  className={oauthBtnClass}
-                >
-                  <GoogleIcon className="h-5 w-5 shrink-0" />
-                  {t("auth.continueWithGoogle")}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleApple}
-                  className={oauthBtnClass}
-                >
-                  <AppleIcon className="h-5 w-5 shrink-0 text-ondark" />
-                  {t("auth.continueWithApple")}
-                </button>
-              </div>
-
-              <div className="my-5 flex items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-muted-foreground/60">
-                <span className="h-px flex-1 bg-white/10" /> or <span className="h-px flex-1 bg-white/10" />
-              </div>
-
-              <form onSubmit={handleRequestOtp} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="auth-email" className="block text-sm text-muted-foreground/90">
-                    {t("auth.email")}
-                  </label>
-                  <div className="relative">
-                    <Mail
-                      className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/50"
-                      aria-hidden
-                    />
-                    <input
-                      id="auth-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={t("auth.emailPlaceholder")}
-                      className={cn("auth-input", "pl-11")}
-                      required
-                      autoComplete="email"
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading || !email.trim()}
-                  className="btn-primary mt-1 flex w-full items-center justify-center gap-2.5 rounded-xl py-4 font-semibold text-primary-foreground shadow-[0_12px_40px_rgba(232,166,83,0.22)] disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-[1.15rem]"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Sending…
-                    </>
-                  ) : (
-                    <>
-                      {t("auth.sendCode")}
-                      <ArrowRight className="h-4 w-4 opacity-90" aria-hidden />
-                    </>
-                  )}
-                </button>
-              </form>
-            </>
-          )}
-        </div>
-
-        <p className="mt-5 text-center text-[10px] font-light leading-relaxed tracking-[0.25em] text-ondark/75 [text-shadow:0_1px_4px_rgba(0,0,0,0.85)]">
-          By continuing you confirm you are 18 or older.
-        </p>
-        <p className="mt-2 text-center text-[10px] tracking-[0.25em] uppercase text-ondark/80 [text-shadow:0_1px_4px_rgba(0,0,0,0.85)]">
-          <Link to="/privacy" className="transition-colors hover:text-ondark">{t("nav.privacy")}</Link>
-          <span className="mx-2 opacity-60" aria-hidden>·</span>
-          <Link to="/terms" className="transition-colors hover:text-ondark">{t("nav.terms")}</Link>
-        </p>
-        <div className="mt-6 flex justify-center">
-          <LanguageSwitcher variant="row" />
-        </div>
-      </div>
-    </PageShell>
+          <p className="mt-5 text-sm leading-relaxed text-[#e4d8ca]">
+            {t("auth.adult")}{" "}
+            <Link to="/privacy" className="underline underline-offset-4 hover:text-lpcream">{t("nav.privacy")}</Link>
+            {" · "}
+            <Link to="/terms" className="underline underline-offset-4 hover:text-lpcream">{t("nav.terms")}</Link>
+          </p>
+        </>
+      )}
+    </AtTheDoor>
   );
 }

@@ -1,3 +1,4 @@
+import { tx } from "@/i18n/tx";
 import { useToast } from "@/hooks/use-toast";
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
 
@@ -18,7 +19,7 @@ export function Toaster() {
           </Toast>
         );
       })}
-      <ToastViewport />
+      <ToastViewport label={tx("Notifications")} />
     </ToastProvider>
   );
 }

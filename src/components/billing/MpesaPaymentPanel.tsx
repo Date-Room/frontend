@@ -2,6 +2,7 @@
  * The one M-Pesa payment panel (see lib/mpesaFlow). Mounted once in App;
  * opens whenever any checkout sends an STK prompt.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CheckCircle2, Loader2, Smartphone, XCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -31,6 +32,7 @@ const primary = `${button} bg-fill text-primary-foreground hover:bg-primary/90`;
 const secondary = `${button} border border-white/[0.14] text-cream/90 hover:bg-white/[0.06]`;
 
 export function MpesaPaymentPanel() {
+  useLang();
   const flow = useSyncExternalStore(subscribe, getFlow, getFlow);
   const now = useNow(Boolean(flow?.open));
   if (!flow) return null;
@@ -39,26 +41,27 @@ export function MpesaPaymentPanel() {
   const resendOk = canResend(flow, now);
   const resendIn = Math.max(0, Math.ceil((flow.lastPushAt + 45_000 - now) / 1000));
 
+  const label = tx(flow.label);
   const copy = {
     waiting: {
       icon: <Smartphone className="h-7 w-7 text-primary" />,
-      title: "Check your phone",
-      body: `Approve the M-Pesa prompt for your ${flow.label} by entering your M-Pesa PIN.`,
+      title: tx("Check your phone"),
+      body: tx("Approve the M-Pesa prompt for your {{label}} by entering your M-Pesa PIN.", { label }),
     },
     slow: {
       icon: <Loader2 className="h-7 w-7 animate-spin text-primary" />,
-      title: "Still confirming",
-      body: `If you've approved it on your phone, your ${flow.label} will be added automatically, even if you close this. M-Pesa can take a few minutes.`,
+      title: tx("Still confirming"),
+      body: tx("If you've approved it on your phone, your {{label}} will be added automatically, even if you close this. M-Pesa can take a few minutes.", { label }),
     },
     failed: {
       icon: <XCircle className="h-7 w-7 text-rose-300" />,
-      title: "Payment didn't go through",
-      body: flow.failure ?? "M-Pesa didn't complete the payment. Nothing was charged.",
+      title: tx("Payment didn't go through"),
+      body: tx(flow.failure ?? "") || tx("M-Pesa didn't complete the payment. Nothing was charged."),
     },
     done: {
       icon: <CheckCircle2 className="h-7 w-7 text-emerald-300" />,
-      title: "Payment confirmed",
-      body: `Your ${flow.label} has been added.`,
+      title: tx("Payment confirmed"),
+      body: tx("Your {{label}} has been added.", { label }),
     },
   }[phase];
 
@@ -69,14 +72,14 @@ export function MpesaPaymentPanel() {
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/[0.06]">
             {copy.icon}
           </div>
-          <DialogTitle className="font-serif text-title italic text-cream">{copy.title}</DialogTitle>
+          <DialogTitle className="font-serif text-title text-cream">{tx(copy.title)}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
-            {copy.body}
+            {tx(copy.body)}
           </DialogDescription>
           {phase === "waiting" && (
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground/60" aria-label="Waiting for M-Pesa" />
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label={tx("Waiting for M-Pesa")} />
           )}
-          {flow.notice && <p className="text-xs text-muted-foreground/80">{flow.notice}</p>}
+          {flow.notice && <p className="text-xs text-muted-foreground">{tx(flow.notice)}</p>}
         </div>
 
         {phase !== "done" && (
@@ -84,12 +87,12 @@ export function MpesaPaymentPanel() {
             {phase === "slow" && (
               <button type="button" className={primary} disabled={flow.checking} onClick={() => void checkNow()}>
                 {flow.checking && <Loader2 className="h-4 w-4 animate-spin" />}
-                I've paid, check now
+                {tx("I've paid, check now")}
               </button>
             )}
             {phase === "waiting" && !resendOk ? (
-              <p className="text-center text-xs text-muted-foreground/70">
-                Didn't get the prompt? You can send it again in {resendIn}s.
+              <p className="text-center text-xs text-muted-foreground">
+                {tx("Didn't get the prompt? You can send it again in {{resendIn}}s.", { resendIn })}
               </p>
             ) : (
               <button
@@ -99,11 +102,11 @@ export function MpesaPaymentPanel() {
                 onClick={() => void resendPrompt()}
               >
                 {flow.resending && <Loader2 className="h-4 w-4 animate-spin" />}
-                {phase === "failed" ? "Try again" : "Send the prompt again"}
+                {phase === "failed" ? tx("Try again") : tx("Send the prompt again")}
               </button>
             )}
             <button type="button" className={`${button} text-muted-foreground hover:text-cream`} onClick={closePanel}>
-              Close
+              {tx("Close")}
             </button>
           </div>
         )}

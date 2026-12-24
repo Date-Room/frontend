@@ -58,7 +58,7 @@ export default function ChildSafety() {
             result in immediate removal and a permanent ban, in addition to any
             reporting required by law:
           </p>
-          <ul className="list-disc pl-5 space-y-2 marker:text-rosegold/60">
+          <ul className="list-disc pl-5 space-y-2 marker:text-primary/60">
             <li>
               Child sexual abuse material (CSAM) — any image, video, or other
               content that sexualises a minor.
@@ -87,7 +87,7 @@ export default function ChildSafety() {
             inside the app (Settings → Report a Safety Concern) or by emailing
             our safety team at{" "}
             <a
-              className="text-rosegold hover:underline"
+              className="text-primary hover:underline"
               href={`mailto:${SAFETY_EMAIL}?subject=Child%20safety%20report`}
             >
               {SAFETY_EMAIL}
@@ -95,7 +95,7 @@ export default function ChildSafety() {
             . Please include as much detail as you safely can — what you saw,
             where, and when.
           </p>
-          <p className="text-muted-foreground/80 text-[13px]">
+          <p className="text-muted-foreground text-[13px]">
             If a child is in immediate danger, contact your local emergency
             services first.
           </p>
@@ -106,7 +106,7 @@ export default function ChildSafety() {
       id: "response",
       title: "How we respond",
       body: (
-        <ul className="list-disc pl-5 space-y-2 marker:text-rosegold/60">
+        <ul className="list-disc pl-5 space-y-2 marker:text-primary/60">
           <li>
             We review reports of CSAE as a priority and act to remove offending
             content and accounts.
@@ -142,7 +142,7 @@ export default function ChildSafety() {
         <p>
           Our designated point of contact for child safety matters is{" "}
           <a
-            className="text-rosegold hover:underline"
+            className="text-primary hover:underline"
             href={`mailto:${SAFETY_EMAIL}?subject=Child%20safety%20standards`}
           >
             {SAFETY_EMAIL}
@@ -156,6 +156,7 @@ export default function ChildSafety() {
 
   return (
     <LegalShell
+      englishOnly
       eyebrow="Child safety"
       title="Child safety standards"
       intro={`How ${BRAND_NAME} prevents, detects, and responds to child sexual abuse and exploitation.`}

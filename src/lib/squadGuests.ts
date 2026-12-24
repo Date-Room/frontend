@@ -5,6 +5,7 @@
  * the call and tonight's games, nothing that holds the squad's history.
  * The server answers 404 on all of this while SQUAD_GUESTS is off.
  */
+import { tx } from "@/i18n/tx";
 import { ApiError, api } from "@/lib/api";
 
 export type GuestPays = "squad" | "self";
@@ -121,8 +122,8 @@ export const GUEST_HIDDEN_ACTIVITIES = new Set(["chat", "fridge", "vision_board"
  *  how anyone else pays. */
 export function guestSeatLine(p: Pick<GuestLinkPreview, "pays" | "host_name">): string {
   return p.pays === "squad"
-    ? `${p.host_name}'s squad has a seat for you tonight.`
-    : "You'll get your seat when you join.";
+    ? tx("{{host_name}}'s squad has a seat for you tonight.", { host_name: p.host_name })
+    : tx("You'll get your seat when you join.");
 }
 
 /** Pure: the friendly line for a guest link that can't be used. */
@@ -130,10 +131,10 @@ export function guestLinkProblem(e: unknown): string {
   const status = e instanceof ApiError ? e.status : 0;
   const code =
     e instanceof ApiError ? ((e.body as { detail?: { error?: string } } | undefined)?.detail?.error ?? null) : null;
-  if (status === 410 || code === "guest_link_expired") return "This guest link has expired. Ask for a new one.";
-  if (code === "guest_link_used") return "Someone else already used this link. Ask for one of your own.";
-  if (code === "squad_full") return "The squad is full right now. Try again in a bit.";
-  if (code === "removed") return "This squad removed you, so the link doesn't open it.";
-  if (status === 404) return "This guest link doesn't work. Ask for a new one.";
-  return "Couldn't open the link just now. Try again.";
+  if (status === 410 || code === "guest_link_expired") return tx("This guest link has expired. Ask for a new one.");
+  if (code === "guest_link_used") return tx("Someone else already used this link. Ask for one of your own.");
+  if (code === "squad_full") return tx("The squad is full right now. Try again in a bit.");
+  if (code === "removed") return tx("This squad removed you, so the link doesn't open it.");
+  if (status === 404) return tx("This guest link doesn't work. Ask for a new one.");
+  return tx("Couldn't open the link just now. Try again.");
 }

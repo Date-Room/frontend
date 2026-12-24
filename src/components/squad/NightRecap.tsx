@@ -15,6 +15,7 @@
  * squad earned, then the two or three things that were funny — not a table
  * of event counts.
  */
+import { tx, uiLocale, useLang } from "@/i18n/tx";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Quote, Trophy } from "lucide-react";
 import { PersonLabel } from "@/components/PersonLabel";
@@ -38,7 +39,7 @@ const PLACE = ["1st", "2nd", "3rd"];
 function nightDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(uiLocale(), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -48,20 +49,30 @@ function nightDate(iso: string): string {
 export function NightRecapBody({
   recap,
   selfName,
+  onPlan,
 }: {
   recap: SquadNightRecap;
   selfName?: string | null;
+  /** A quiet night's next step. Left out, the words stand alone. */
+  onPlan?: () => void;
 }) {
+  useLang();
   const scores = [...recap.scores].sort((a, b) => b.points - a.points);
   const played = Object.entries(recap.games).sort((a, b) => b[1] - a[1]);
   const nothingHappened = recap.rounds === 0 && scores.every((s) => s.points === 0);
 
   if (nothingHappened) {
     return (
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        You were all here, but nobody started a game. Nothing to retell —
-        which is its own kind of night.
-      </p>
+      <div className="space-y-5">
+        <p className="text-[15px] leading-relaxed text-muted-foreground">
+          {tx("You were here, but nobody started a game. Play one next time and this page keeps the scores and the best lines.")}
+        </p>
+        {onPlan && (
+          <button type="button" onClick={onPlan} className="lp-btn lp-btn-small focus-ring">
+            {tx("Plan the next night")}
+          </button>
+        )}
+      </div>
     );
   }
 
@@ -69,8 +80,8 @@ export function NightRecapBody({
     <div className="space-y-6">
       {scores.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-[11px] uppercase tracking-[0.28em] text-primary/85">
-            How it finished
+          <h3 className="text-[13px] text-primary/85">
+            {tx("How it finished")}
           </h3>
           <ol className="space-y-1.5">
             {scores.map((s, i) => (
@@ -81,8 +92,8 @@ export function NightRecapBody({
                   i === 0 ? "bg-primary/15" : "bg-white/[0.03]",
                 )}
               >
-                <span className="w-8 shrink-0 font-serif text-sm text-primary">
-                  {PLACE[i] ?? `${i + 1}th`}
+                <span className="w-8 shrink-0 font-serif font-medium text-sm text-primary">
+                  {tx(PLACE[i]) ?? `${i + 1}th`}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm text-cream">
                   <PersonLabel name={s.name} isMe={!!selfName && s.name === selfName} />
@@ -98,8 +109,8 @@ export function NightRecapBody({
 
       {recap.lore.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-[11px] uppercase tracking-[0.28em] text-primary/85">
-            Squad lore
+          <h3 className="text-[13px] text-primary/85">
+            {tx("Squad lore")}
           </h3>
           <ul className="grid gap-1.5 sm:grid-cols-2">
             {recap.lore.map((l) => (
@@ -111,7 +122,7 @@ export function NightRecapBody({
                 <span className="min-w-0 text-sm">
                   <span className="block truncate text-cream">{l.name}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {l.title}
+                    {tx(l.title)}
                     {l.count > 1 ? ` · ${l.count}×` : ""}
                   </span>
                 </span>
@@ -123,8 +134,8 @@ export function NightRecapBody({
 
       {recap.highlights.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-[11px] uppercase tracking-[0.28em] text-primary/85">
-            Moments
+          <h3 className="text-[13px] text-primary/85">
+            {tx("Moments")}
           </h3>
           <ul className="space-y-2">
             {recap.highlights.map((h, i) => (
@@ -136,8 +147,8 @@ export function NightRecapBody({
                     {h.quote}
                   </p>
                 )}
-                <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground/70">
-                  {GAME_NAMES[h.game] ?? h.game}
+                <p className="text-xs text-muted-foreground">
+                  {tx(GAME_NAMES[h.game]) ?? h.game}
                   {h.card ? ` · ${h.card}` : ""}
                 </p>
               </li>
@@ -148,8 +159,8 @@ export function NightRecapBody({
 
       {played.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {recap.rounds} {recap.rounds === 1 ? "round" : "rounds"} ·{" "}
-          {played.map(([g, c]) => `${GAME_NAMES[g] ?? g}${c > 1 ? ` ×${c}` : ""}`).join(" · ")}
+          {recap.rounds} {recap.rounds === 1 ? tx("round") : tx("rounds")} ·{" "}
+          {played.map(([g, c]) => `${tx(GAME_NAMES[g] ?? g)}${c > 1 ? ` ×${c}` : ""}`).join(" · ")}
         </p>
       )}
     </div>
@@ -162,12 +173,15 @@ export function NightRecapDialog({
   number,
   selfName,
   onClose,
+  onPlan,
 }: {
   roomId: string;
   number: number | null;
   selfName?: string | null;
   onClose: () => void;
+  onPlan?: () => void;
 }) {
+  useLang();
   const open = number != null;
   const recap = useQuery({
     queryKey: ["squad-night-recap", roomId, number],
@@ -179,24 +193,24 @@ export function NightRecapDialog({
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">
-            Night {number ?? ""}
+          <DialogTitle className="font-serif font-medium text-2xl">
+            {tx("Night {{number}}", { number: number ?? "" })}
           </DialogTitle>
           <DialogDescription>
-            {recap.data ? nightDate(recap.data.night.started_at) : "Loading the night…"}
+            {recap.data ? nightDate(recap.data.night.started_at) : tx("Loading the night…")}
           </DialogDescription>
         </DialogHeader>
         {recap.isPending && (
           <div className="flex justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label={tx("Loading")} />
           </div>
         )}
         {recap.isError && (
           <p className="py-6 text-sm text-muted-foreground">
-            This night's recap isn't available any more.
+            {tx("This night's recap isn't available any more.")}
           </p>
         )}
-        {recap.data && <NightRecapBody recap={recap.data} selfName={selfName} />}
+        {recap.data && <NightRecapBody recap={recap.data} selfName={selfName} onPlan={onPlan} />}
       </DialogContent>
     </Dialog>
   );

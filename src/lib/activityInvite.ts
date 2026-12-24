@@ -22,6 +22,8 @@
 /** Activities worth being invited into, with the verb the card uses. Walls
  *  (vision board, notes, shelf) and chat are passive and have their own
  *  signals, so they are deliberately not here. */
+import { txMark } from "@/i18n/tx";
+
 export const INVITABLE: Record<string, { verb: string }> = {
   questions: { verb: "started" },
   this_or_that: { verb: "started" },
@@ -31,7 +33,7 @@ export const INVITABLE: Record<string, { verb: string }> = {
   one_has_to_go: { verb: "started" },
   pick_a_door: { verb: "started" },
   rank_it: { verb: "started" },
-  guacamole: { verb: "fired up" },
+  guacamole: { verb: txMark("fired up") },
   // Squad games (squad rooms only).
   most_likely: { verb: "started" },
   who_said_it: { verb: "started" },
@@ -153,16 +155,16 @@ export function starterStatus(
  * than as a bug.
  */
 const NICE_NAMES: Record<string, string> = {
-  most_likely: "Most Likely To",
-  who_said_it: "Who Said It",
-  imposter: "Imposter",
-  spill_tea: "Spill the Tea",
-  heads_up: "Clue Me In",
-  squad_games: "the games",
-  vision_board: "the Vision Board",
-  fridge_notes: "the Fridge",
-  bookshelf: "the Bookshelf",
-  dj: "Music",
+  most_likely: txMark("Most Likely To"),
+  who_said_it: txMark("Who Said It"),
+  imposter: txMark("Imposter"),
+  spill_tea: txMark("Spill the Tea"),
+  heads_up: txMark("Clue Me In"),
+  squad_games: txMark("the games"),
+  vision_board: txMark("the Vision Board"),
+  fridge_notes: txMark("the Fridge"),
+  bookshelf: txMark("the Bookshelf"),
+  dj: txMark("Music"),
 };
 
 export function niceActivityName(id: string): string {

@@ -3,6 +3,7 @@
  * Durable state lives in activity rows: vision_board, fridge, pinned_note.
  */
 
+
 export type VisionMediaType = "image" | "pdf" | "none";
 
 /**

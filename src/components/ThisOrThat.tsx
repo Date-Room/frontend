@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useReducedActivity } from "@/lib/activities/useReducedActivity";
@@ -36,6 +37,7 @@ const REVEAL_STEPS: CinematicStep[] = [
 ];
 
 export function ThisOrThat() {
+  useLang();
   const { state, emit, senderId } = useReducedActivity(
     "this_or_that",
     initialTotState,
@@ -68,14 +70,14 @@ export function ThisOrThat() {
   // "Right now" help snapshot (see lib/activityHelpNow).
   useEffect(() => {
     const snap = board
-      ? { now: "See how you lined up, then tap Run a new set.", step: 3 }
+      ? { now: tx("See how you lined up, then tap Run a new set."), step: 3 }
       : revealing
-        ? { now: "Watch which side lights up, then tap Next pair.", step: 2 }
+        ? { now: tx("Watch which side lights up, then tap Next pair."), step: 2 }
         : myPick == null
-          ? { now: "Tap the side YOU want — the 7 seconds are ticking.", step: 0 }
+          ? { now: tx("Tap the side YOU want — the 7 seconds are ticking."), step: 0 }
           : myPrediction == null
-            ? { now: `Your pick is locked. Now tap the side you think ${partnerName} chose.`, step: 1 }
-            : { now: `Locked. Waiting for ${partnerName}…`, step: 1 };
+            ? { now: tx("Your pick is locked. Now tap the side you think {{partnerName}} chose.", { partnerName }), step: 1 }
+            : { now: tx("Locked. Waiting for {{partnerName}}…", { partnerName }), step: 1 };
     setHelpNow("this_or_that", snap);
   }, [board, revealing, myPick, myPrediction, partnerName]);
 
@@ -101,9 +103,9 @@ export function ThisOrThat() {
 
   const scoreboard = (
     <Scoreboard
-      label="Reads"
+      label={tx("Reads")}
       entries={[
-        { name: "You", value: myReads, accent: true },
+        { name: tx("You"), value: myReads, accent: true },
         { name: partnerName, value: theirReads },
       ]}
     />
@@ -125,13 +127,13 @@ export function ThisOrThat() {
     return (
       <div className="flex h-full min-h-0 flex-col gap-5 overflow-y-auto p-5 sm:p-6 animate-fade-in">
         <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="font-serif text-display italic text-cream">How you two line up</p>
+          <p className="font-serif text-display text-cream">{tx("How you two line up")}</p>
           <p className="max-w-sm text-label text-muted-foreground">
             {state.same_count >= 4
-              ? "You want almost the same life. Check the one you didn't."
+              ? tx("You want almost the same life. Check the one you didn't.")
               : state.same_count <= 1
-                ? "You disagree on nearly everything and you're still here."
-                : `Same side ${state.same_count} of ${TOT_ROUNDS_PER_RUN}. The splits are the interesting part.`}
+                ? tx("You disagree on nearly everything and you're still here.")
+                : tx("Same side {{same_count}} of {{TOT_ROUNDS_PER_RUN}}. The splits are the interesting part.", { same_count: state.same_count, TOT_ROUNDS_PER_RUN })}
           </p>
         </div>
         {scoreboard}
@@ -152,16 +154,16 @@ export function ThisOrThat() {
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="flex-1 text-body text-cream/90">
-                    {p.a.label} <span className="text-label uppercase tracking-[0.2em] text-muted-foreground">or</span> {p.b.label}
+                    {tx(p.a.label)} <span className="text-label text-muted-foreground">{tx("or")}</span> {tx(p.b.label)}
                   </span>
-                  <span className="rounded-full border border-primary/50 px-2 py-0.5 text-label uppercase tracking-[0.16em] text-primary">
-                    you · {sideLabel(mine)?.emoji}
+                  <span className="rounded-full border border-primary/50 px-2 py-0.5 text-label text-primary">
+                    {tx("You · {{emoji}}", { emoji: sideLabel(mine)?.emoji })}
                   </span>
-                  <span className="rounded-full border border-rose/50 px-2 py-0.5 text-label uppercase tracking-[0.16em] text-rose">
+                  <span className="rounded-full border border-rose/50 px-2 py-0.5 text-label text-rose">
                     {partnerName} · {sideLabel(theirs)?.emoji}
                   </span>
                 </div>
-                {!same && <p className="mt-1.5 text-label text-muted-foreground">{p.split}</p>}
+                {!same && <p className="mt-1.5 text-label text-muted-foreground">{tx(p.split)}</p>}
               </div>
             );
           })}
@@ -169,21 +171,21 @@ export function ThisOrThat() {
         <div className="flex flex-col items-center gap-1 text-center text-label text-muted-foreground">
           {mySlow.ms > 800 && (
             <p>
-              You hesitated longest on {set[mySlow.i].a.label} or {set[mySlow.i].b.label} · {(mySlow.ms / 1000).toFixed(1)}s. The pause said something.
+              {tx("You hesitated longest on {{label}} or {{label2}} · {{toFixed}}s. The pause said something.", { label: tx(set[mySlow.i].a.label), label2: tx(set[mySlow.i].b.label), toFixed: (mySlow.ms / 1000).toFixed(1) })}
             </p>
           )}
           {theirSlow && theirSlow.ms > 800 && (
             <p>
-              {partnerName} paused longest on {set[theirSlow.i].a.label} or {set[theirSlow.i].b.label} · {(theirSlow.ms / 1000).toFixed(1)}s.
+              {tx("{{partnerName}} paused longest on {{label}} or {{label2}} · {{toFixed}}s.", { partnerName, label: tx(set[theirSlow.i].a.label), label2: tx(set[theirSlow.i].b.label), toFixed: (theirSlow.ms / 1000).toFixed(1) })}
             </p>
           )}
         </div>
         <div className="flex justify-center">
           {tryRoom ? (
-            <TryCurtain line="A date room deals a fresh set of five, and the sets keep coming." />
+            <TryCurtain line={tx("A date room deals a fresh set of five, and the sets keep coming.")} />
           ) : (
             <Button onClick={() => emit("new_run")} className={accentBtn} style={accentStyle}>
-              Run a new set
+              {tx("Run a new set")}
             </Button>
           )}
         </div>
@@ -193,27 +195,27 @@ export function ThisOrThat() {
 
   const title = revealing
     ? settled
-      ? sameSide ? "Same side" : "Split"
+      ? sameSide ? tx("Same side") : "Split"
       : theirsLit
-        ? `${partnerName}'s side`
-        : "Both locked"
+        ? tx("{{partnerName}}'s side", { partnerName })
+        : tx("Both locked")
     : myPick == null
-      ? "Pick fast"
+      ? tx("Pick fast")
       : myPrediction == null
-        ? `Now call ${partnerName}'s`
-        : "Locked in";
+        ? tx("Now call {{partnerName}}'s", { partnerName })
+        : tx("Locked in");
 
   const status = revealing
     ? settled
-      ? `${sameSide ? pair.together : pair.split}${iReadThem ? " And you read them right." : ` You had ${partnerName} on the other side.`}`
+      ? `${sameSide ? pair.together : pair.split}${iReadThem ? tx(" And you read them right.") : tx(" You had {{partnerName}} on the other side.", { partnerName })}`
       : theirsLit
-        ? "Watch which one lights."
-        : "Neither of you can change it now."
+        ? tx("Watch which one lights.")
+        : tx("Neither of you can change it now.")
     : myPick == null
-      ? "Don't think it through. The clock is the point."
+      ? tx("Don't think it through. The clock is the point.")
       : myPrediction == null
-        ? `Before you see it — which side did ${partnerName} take?`
-        : `waiting for ${partnerName}…`;
+        ? tx("Before you see it — which side did {{partnerName}} take?", { partnerName })
+        : tx("waiting for {{partnerName}}…", { partnerName });
 
   const tap = (side: TotSide) => {
     if (revealing) return;
@@ -248,14 +250,15 @@ export function ThisOrThat() {
 
     const badges: ChoiceBadge[] = [];
     if (isMine) badges.push({ text: "you", tone: "you" });
-    if (isMyCall && !revealing) badges.push({ text: "your call", tone: "call" });
+    if (isMyCall && !revealing) badges.push({ text: tx("your call"), tone: "call" });
     if (isTheirs) badges.push({ text: partnerName, tone: "partner" });
 
     return (
       <GameChoiceCard
         key={`${state.run}-${state.round}-${side}`}
-        label={opt.label}
+        label={tx(opt.label)}
         emoji={opt.emoji}
+        tone={state.round * 2 + (side === "a" ? 0 : 1)}
         disabled={!clickable}
         onClick={() => tap(side)}
         state={cardState}
@@ -267,7 +270,7 @@ export function ThisOrThat() {
   return (
     <GameStage gameId="this_or_that" dimmed={revealing && witnessed && !settled}>
       <GameStageHeader
-        kicker={`Round ${Math.min(roundsDone + (revealing ? 0 : 1), TOT_ROUNDS_PER_RUN)} of ${TOT_ROUNDS_PER_RUN} · ${pair.tier}`}
+        kicker={tx("Round {{min}} of {{TOT_ROUNDS_PER_RUN}} · {{tier}}", { min: Math.min(roundsDone + (revealing ? 0 : 1), TOT_ROUNDS_PER_RUN), TOT_ROUNDS_PER_RUN, tier: tx(pair.tier) })}
         title={title}
         status={status}
         titleKey={`${state.run}-${state.round}-${title}`}
@@ -277,17 +280,17 @@ export function ThisOrThat() {
       {!revealing && myPick != null && myPrediction == null && (
         <StagePrompt
           id={`tot-call-${state.run}-${state.round}`}
-          lead="✓ Your pick is locked"
-          text={`Now tap the side you think ${partnerName} took.`}
+          lead={tx("✓ Your pick is locked")}
+          text={tx("Now tap the side you think {{partnerName}} took.", { partnerName })}
         />
       )}
 
       <div
         key={`${state.run}-${state.round}-pair`}
-        className="dr-tot-pair relative flex flex-1 flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center animate-fade-in"
+        className="dr-tot-pair relative flex flex-1 items-center justify-center gap-2 animate-fade-in"
       >
         {half("a")}
-        <span className="dr-versus-or">or</span>
+        <span className="dr-versus-or">{tx("or")}</span>
         {half("b")}
       </div>
 
@@ -303,7 +306,7 @@ export function ThisOrThat() {
         {settled && (
           <div className="flex flex-col items-center gap-2 animate-fade-in">
             <p className={["text-label", theyReadMe ? "text-rose" : "text-muted-foreground"].join(" ")}>
-              {theyReadMe ? `👀 ${partnerName} read you too.` : `${partnerName} thought you'd go the other way.`}
+              {theyReadMe ? tx("👀 {{partnerName}} read you too.", { partnerName }) : tx("{{partnerName}} thought you'd go the other way.", { partnerName })}
             </p>
             {scoreboard}
             <Button
@@ -322,7 +325,7 @@ export function ThisOrThat() {
               className={accentBtn}
               style={accentStyle}
             >
-              {state.round + 1 >= TOT_ROUNDS_PER_RUN ? "See how you line up" : "Next pair"}
+              {state.round + 1 >= TOT_ROUNDS_PER_RUN ? tx("See how you line up") : tx("Next pair")}
             </Button>
           </div>
         )}

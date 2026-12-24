@@ -1,3 +1,4 @@
+import { tx } from "@/i18n/tx";
 import { Component, type ReactNode } from "react";
 
 /**
@@ -32,10 +33,9 @@ export class ActivityBoundary extends Component<
     if (this.state.error) {
       return (
         <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-          <p className="text-title italic text-cream">Something hiccuped</p>
+          <p className="text-title italic text-cream">{tx("Something hiccuped")}</p>
           <p className="max-w-xs text-body text-muted-foreground">
-            {this.props.label ? `${this.props.label} ran into a problem.` : "This activity ran into a problem."}{" "}
-            The call is still connected.
+            {this.props.label ? tx("{{label}} ran into a problem. The call is still connected.", { label: this.props.label }) : tx("This activity ran into a problem. The call is still connected.")}
           </p>
           <button
             type="button"
@@ -43,7 +43,7 @@ export class ActivityBoundary extends Component<
             className="mt-1 rounded-full px-4 py-2 text-body font-semibold text-primary-foreground transition hover:opacity-90"
             style={{ backgroundColor: "var(--room-accent)" }}
           >
-            Try again
+            {tx("Try again")}
           </button>
         </div>
       );
@@ -70,7 +70,7 @@ export class RoomErrorBoundary extends Component<{ children: ReactNode }, { erro
     if (this.state.error) {
       return (
         <div className="fixed inset-0 z-[999] overflow-auto bg-background p-6 text-cream">
-          <p className="text-title text-rose">Room crashed</p>
+          <p className="text-title text-rose">{tx("Room crashed")}</p>
           <p className="mt-2 text-body font-semibold">{this.state.error.message}</p>
           <pre className="mt-4 max-w-full whitespace-pre-wrap break-words text-label leading-relaxed text-muted-foreground">
             {this.state.error.stack}

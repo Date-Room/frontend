@@ -30,14 +30,15 @@ export function AmbientSceneStack({
   kenBurns = true,
   loading = "eager",
 }: AmbientSceneStackProps) {
-  // Plain mood: no photography — a quiet, neutral gradient so the room reads
-  // clean/default rather than themed.
+  // Plain mood: no photography, only the evening's own wine-dark with a low
+  // candle glow. It was a neutral near-black, which left warm cards floating
+  // on a cold void.
   if (ambiance === PLAIN_MOOD) {
     return (
       <div className={cn("pointer-events-none overflow-hidden", positionClassName)} aria-hidden>
-        <div className="absolute inset-0 bg-[#0a080c]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_70%_at_50%_0%,rgba(255,255,255,0.05)_0%,transparent_55%)]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] via-transparent to-black/45" />
+        <div className="absolute inset-0 bg-[#170a0a]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_70%_at_50%_0%,rgba(122,36,40,0.42)_0%,transparent_62%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_108%,rgba(224,150,82,0.3)_0%,transparent_70%)]" />
       </div>
     );
   }

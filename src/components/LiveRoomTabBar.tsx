@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function LiveRoomTabBar({ tabs, activeId, onChange, dividerBeforeId }: Props) {
+  useLang();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -56,7 +58,7 @@ export function LiveRoomTabBar({ tabs, activeId, onChange, dividerBeforeId }: Pr
       {canScrollLeft && (
         <button
           type="button"
-          aria-label="Scroll tabs left"
+          aria-label={tx("Scroll tabs left")}
           onClick={() => scrollBy(-160)}
           className="live-room-tab-chevron live-room-tab-chevron-left"
         >
@@ -82,12 +84,12 @@ export function LiveRoomTabBar({ tabs, activeId, onChange, dividerBeforeId }: Pr
                 data-active={activeId === t.id}
                 onClick={() => onChange(t.id)}
                 className="live-room-tab"
-                title={t.label}
+                title={tx(t.label)}
               >
                 <span className="live-room-tab-icon" aria-hidden>
                   {t.icon}
                 </span>
-                <span className="live-room-tab-label">{t.label}</span>
+                <span className="live-room-tab-label">{tx(t.label)}</span>
               </button>
             </span>
           ))}
@@ -102,7 +104,7 @@ export function LiveRoomTabBar({ tabs, activeId, onChange, dividerBeforeId }: Pr
       {canScrollRight && (
         <button
           type="button"
-          aria-label="Scroll tabs right"
+          aria-label={tx("Scroll tabs right")}
           onClick={() => scrollBy(160)}
           className="live-room-tab-chevron live-room-tab-chevron-right"
         >
@@ -112,7 +114,7 @@ export function LiveRoomTabBar({ tabs, activeId, onChange, dividerBeforeId }: Pr
 
       {canScrollRight && (
         <span className="live-room-tab-more-hint" aria-hidden>
-          More
+          {tx("More")}
         </span>
       )}
     </div>

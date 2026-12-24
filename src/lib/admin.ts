@@ -834,6 +834,29 @@ export async function postAdminAnalyticsBackfill(apply: boolean) {
   return api.post<AnalyticsBackfillResult>(`/v1/admin/analytics/backfill?apply=${apply}`, {});
 }
 
+/* ── World map (/v1/admin/world) ────────────────────────────────────────── */
+
+export type AdminWorldCounts = {
+  people: number;
+  /** Any signed-in visit since midnight UTC. */
+  active_today: number;
+  on_call_now: number;
+  had_a_date: number;
+  paid: number;
+};
+
+export type AdminWorld = {
+  generated_at: string;
+  countries: ({ country: string } & AdminWorldCounts)[];
+  unknown: AdminWorldCounts;
+  guests_on_call_now: number;
+};
+
+/** People per country. Missing (404) on servers older than the world map. */
+export async function getAdminWorld(includeTeam = false) {
+  return api.get<AdminWorld>(`/v1/admin/world?include_team=${includeTeam}`);
+}
+
 /* ── Feature usage (/v1/admin/features) ─────────────────────────────────── */
 
 export type FeatureRow = {

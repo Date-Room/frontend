@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useCallback, useMemo, useState } from "react";
 import { BookOpen, ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ type Props = {
  * on the room view (vision board + activities).
  */
 export function WelcomeBackGate({ enabled }: Props) {
+  useLang();
   const room = useRoomSession();
   const { session: noteSession, state: noteRaw, ready: noteReady } =
     useActivitySession("pinned_note");
@@ -116,19 +118,19 @@ export function WelcomeBackGate({ enabled }: Props) {
         {hasNote && greetingNote && (
           <>
             <p className="italic text-cream/90 text-title">
-              {greetingNote.emergency ? "A note was waiting for you" : "Something was left for you"}
+              {greetingNote.emergency ? tx("A note was waiting for you") : tx("Something was left for you")}
             </p>
             <div className="relative mx-auto max-w-sm">
               <span
-                className="absolute -top-2 left-1/2 -translate-x-1/2 h-2.5 w-2.5 rounded-full bg-rosegold shadow-[0_0_12px_rgba(232,166,83,0.6)]"
+                className="absolute -top-2 left-1/2 -translate-x-1/2 h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_12px_rgba(237,197,148,0.6)]"
                 aria-hidden
               />
-              <div className="rounded-2xl bg-[#F5E6D3] px-6 py-8 text-left shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+              <div className="rounded-2xl bg-[#F5E6D3] px-6 py-8 text-start shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
                 <p className="text-[#2A2018] text-title leading-relaxed whitespace-pre-wrap">
                   {greetingNote.text}
                 </p>
-                <p className="mt-4 text-label uppercase tracking-[0.18em] text-[#2A2018]/45">
-                  from {greetingNote.pinned_by_name}
+                <p className="mt-4 text-label text-[#2A2018]/45">
+                  {tx("From {{pinned_by_name}}", { pinned_by_name: greetingNote.pinned_by_name })}
                 </p>
               </div>
             </div>
@@ -147,7 +149,7 @@ export function WelcomeBackGate({ enabled }: Props) {
             {boardCount > 0 && (
               <UpdateChip
                 icon={<ImageIcon className="h-4 w-4 shrink-0" />}
-                text={`${boardCount} picture${boardCount === 1 ? "" : "s"} on the wall`}
+                text={tx("{{count}} pictures on the wall", { count: boardCount })}
               />
             )}
           </div>
@@ -159,7 +161,7 @@ export function WelcomeBackGate({ enabled }: Props) {
           className="rounded-full px-8 text-primary-foreground hover:opacity-90"
           style={{ backgroundColor: "var(--room-accent, hsl(var(--primary)))" }}
         >
-          Take it in
+          {tx("Take it in")}
         </Button>
       </div>
     </div>
@@ -183,11 +185,11 @@ function fridgeLabel(items: FridgeItem[]): string {
   if (books.length) {
     parts.push(
       books.length === 1
-        ? `"${books[0].title}" landed on the shelf`
-        : `${books.length} new books on the shelf`,
+        ? tx("\"{{title}}\" landed on the shelf", { title: books[0].title })
+        : tx("{{count}} new books on the shelf", { count: books.length }),
     );
   }
-  if (links.length) parts.push(`${links.length} new link${links.length > 1 ? "s" : ""}`);
-  if (watches.length) parts.push(`${watches.length} new watch item${watches.length > 1 ? "s" : ""}`);
-  return parts.join(" · ") || `${items.length} new item${items.length > 1 ? "s" : ""} on the shelf`;
+  if (links.length) parts.push(tx("{{count}} new links", { count: links.length }));
+  if (watches.length) parts.push(tx("{{count}} new watch items", { count: watches.length }));
+  return parts.join(" · ") || tx("{{count}} new items on the shelf", { count: items.length });
 }

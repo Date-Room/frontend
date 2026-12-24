@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { cn } from "@/lib/utils";
 import type { LobbyMood } from "@/lib/ambiance";
 import { PLAIN_MOOD, resolveAmbiancePreset, ambianceMeta } from "@/lib/ambiance";
@@ -35,6 +36,7 @@ export function LobbyGreetingPreview({
   ambiance: ambianceProp,
   className,
 }: LobbyGreetingPreviewProps) {
+  useLang();
   const h = headline.trim();
   const s = subtext.trim();
   const hasHeadline = h.length > 0;
@@ -83,7 +85,7 @@ export function LobbyGreetingPreview({
                     : undefined
                 }
               >
-                {hasHeadline ? h : "Your headline lands here"}
+                {hasHeadline ? h : tx("Your headline lands here")}
               </h2>
             </div>
 
@@ -98,15 +100,15 @@ export function LobbyGreetingPreview({
                 {hasSubtext
                   ? s
                   : hasHeadline
-                    ? "Optional detail line — warmth, ritual, or what to pour."
-                    : `Add warmth underneath — ${guestLabel} reads this while they wait.`}
+                    ? tx("Optional detail line — warmth, ritual, or what to pour.")
+                    : tx("Add warmth underneath — {{guestLabel}} reads this while they wait.", { guestLabel })}
               </p>
             </div>
           </div>
 
           <div className="border-t border-[hsl(35_28%_58%/0.22)] pt-5">
             <p className="mb-3 flex flex-wrap items-center justify-center gap-x-2 italic text-label leading-snug text-[#ecd9bc]/[0.92]">
-              <span>Room opens in</span>
+              <span>{tx("Room opens in")}</span>
               <span
                 className="font-sans text-label font-normal not-italic tracking-[0.42em] text-[hsl(28_48%_58%/0.68)]"
                 aria-hidden
@@ -121,32 +123,32 @@ export function LobbyGreetingPreview({
             >
               {DEMO_COUNTDOWN}
             </p>
-            <p className="mt-3 font-sans text-label uppercase tracking-[0.22em] text-[#b9a794]/[0.48]">
-              Illustrative timer
+            <p className="mt-3 font-sans text-label text-[#b9a794]/[0.48]">
+              {tx("Illustrative timer")}
             </p>
             {scheduledPreview ? (
               <p className="mt-2 text-label italic leading-snug text-[#dccfb8]/[0.72]">
-                the date starts {scheduledPreview}
+                {tx("the date starts {{scheduledPreview}}", { scheduledPreview })}
               </p>
             ) : startsNow ? (
               <p className="mt-2 text-label italic leading-snug text-[#dccfb8]/[0.72]">
-                Their countdown appears here as soon as they open this lobby.
+                {tx("Their countdown appears here as soon as they open this lobby.")}
               </p>
             ) : (
               <p className="mt-2 text-label italic leading-snug text-[#a89482]/[0.62]">
-                Schedule a start time on the previous step to preview the date line here.
+                {tx("Schedule a start time on the previous step to preview the date line here.")}
               </p>
             )}
           </div>
 
           <p className="mx-auto mt-6 max-w-[15.5rem] text-label italic leading-relaxed text-[#a89482]/[0.72] sm:mt-7">
-            The room unlocks early if your host arrives ahead of time. You&apos;ll be let in automatically.
+            {tx("The room unlocks early if your host arrives ahead of time. You'll be let in automatically.")}
           </p>
         </div>
       </div>
 
-      <p className="border-t border-[hsl(35_22%_32%/0.28)] bg-[#0a0305]/[0.92] px-4 py-3.5 text-center text-label uppercase tracking-[0.26em] text-[#9e8e82]/95">
-        Live preview · {guestLabel}&apos;s lobby · {moodLabel}
+      <p className="border-t border-[hsl(35_22%_32%/0.28)] bg-[#0a0305]/[0.92] px-4 py-3.5 text-center text-label text-[#9e8e82]/95">
+        {tx("Live preview · {{guestLabel}}'s lobby · {{moodLabel}}", { guestLabel, moodLabel })}
       </p>
     </div>
   );

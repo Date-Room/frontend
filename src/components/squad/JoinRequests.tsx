@@ -8,6 +8,7 @@
  * - <JoinRequestsAlert>: during a call, a toast when someone asks, with
  *   "Let in" right there.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, UserPlus } from "lucide-react";
@@ -41,6 +42,7 @@ function useJoinRequests(roomId: string) {
 }
 
 export function JoinRequestsCard({ roomId }: { roomId: string }) {
+  useLang();
   const qc = useQueryClient();
   const { channel } = useRoomSession();
   const { manager, asks } = useJoinRequests(roomId);
@@ -62,15 +64,15 @@ export function JoinRequestsCard({ roomId }: { roomId: string }) {
       const n = r.requests.length;
       toast.success(
         v.id === null
-          ? `Let ${n} ${n === 1 ? "person" : "people"} in.`
+          ? tx("Let {{count}} people in.", { count: n })
           : v.approve
-            ? `${(r.requests[0]?.display_name || "They").split(" ")[0]} can come in now.`
-            : "Not this time.",
+            ? tx("{{split}} can come in now.", { split: (r.requests[0]?.display_name || "They").split(" ")[0] })
+            : tx("Not this time."),
       );
       refresh();
     },
     onError: (e) => {
-      toast.error(squadErrorText(e, "That didn't go through. Try again."));
+      toast.error(squadErrorText(e, tx("That didn't go through. Try again.")));
       refresh();
     },
   });
@@ -108,16 +110,16 @@ export function JoinRequestsCard({ roomId }: { roomId: string }) {
                 onClick={() => decide.mutate({ id: r.id, approve: false })}
                 className="focus-ring rounded-full px-3 py-1.5 text-xs text-muted-foreground hover:text-cream disabled:opacity-40"
               >
-                Not now
+                {tx("Not now")}
               </button>
               <button
                 type="button"
                 disabled={decide.isPending}
                 onClick={() => decide.mutate({ id: r.id, approve: true })}
-                aria-label={`Let ${first} in`}
-                className="btn-primary focus-ring rounded-full px-3.5 py-1.5 text-xs font-semibold disabled:opacity-40"
+                aria-label={tx("Let {{first}} in", { first })}
+                className="btn-primary focus-ring rounded-full px-3.5 py-1.5 text-xs font-semibold"
               >
-                Let in
+                {tx("Let in")}
               </button>
             </li>
           );
@@ -130,11 +132,11 @@ export function JoinRequestsCard({ roomId }: { roomId: string }) {
           onClick={() => decide.mutate({ id: null, approve: true })}
           className="focus-ring w-full rounded-full border border-white/[0.16] py-2.5 text-sm text-cream hover:bg-white/[0.05] disabled:opacity-40"
         >
-          Let everyone in
+          {tx("Let everyone in")}
         </button>
       )}
       <p className="text-xs text-muted-foreground">
-        Once they're in, they're in for good. Until then they only see the squad's name and who's in it.
+        {tx("Once they're in, they're in for good. Until then they only see the squad's name and who's in it.")}
       </p>
     </section>
   );
@@ -142,6 +144,7 @@ export function JoinRequestsCard({ roomId }: { roomId: string }) {
 
 /** During a call: a toast the moment someone asks, with "Let in". */
 export function JoinRequestsAlert({ roomId }: { roomId: string }) {
+  useLang();
   const qc = useQueryClient();
   const { channel } = useRoomSession();
   const { manager } = useJoinRequests(roomId);
@@ -156,14 +159,14 @@ export function JoinRequestsAlert({ roomId }: { roomId: string }) {
       toast.message(joinAskLine([{ display_name: name }]), {
         duration: 15_000,
         action: {
-          label: "Let in",
+          label: tx("Let in"),
           onClick: () =>
             void approveJoin(roomId, id)
               .then(() => {
-                toast.success(`${name.split(" ")[0]} can come in now.`);
+                toast.success(tx("{{split}} can come in now.", { split: name.split(" ")[0] }));
                 void qc.invalidateQueries({ queryKey: ["join-requests", roomId] });
               })
-              .catch((err) => toast.error(squadErrorText(err, "That didn't go through."))),
+              .catch((err) => toast.error(squadErrorText(err, tx("That didn't go through.")))),
         },
       });
     });

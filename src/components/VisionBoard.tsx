@@ -1,3 +1,4 @@
+import { tx, txMark, useLang } from "@/i18n/tx";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -48,10 +49,10 @@ const SHAPE_PRESETS: Record<ShapePreset, { width: number; height: number; shape:
 };
 
 const DREAM_STARTERS: { caption: string; shape: ShapePreset }[] = [
-  { caption: "Kyoto in the spring", shape: "circle" },
-  { caption: "A porch like this one", shape: "tall" },
-  { caption: "Our someday kitchen", shape: "wide" },
-  { caption: "The trip we're saving for", shape: "rect" },
+  { caption: txMark("Kyoto in the spring"), shape: "circle" },
+  { caption: txMark("A porch like this one"), shape: "tall" },
+  { caption: txMark("Our someday kitchen"), shape: "wide" },
+  { caption: txMark("The trip we're saving for"), shape: "rect" },
 ];
 
 function presetFromItem(item: VisionBoardItem): ShapePreset {
@@ -110,6 +111,7 @@ function VisionGridCard({
   onRemove: () => void;
   onTogglePin: () => void;
 }) {
+  useLang();
   const [imgFailed, setImgFailed] = useState(false);
   const gradient = item.gradient ?? pickVisionGradient(item.caption || item.id);
   const media = visionMediaType(item);
@@ -127,7 +129,7 @@ function VisionGridCard({
         type="button"
         onClick={onView}
         className="absolute inset-0 h-full w-full"
-        aria-label={`View ${label}`}
+        aria-label={tx("View {{label}}", { label })}
       >
         {showImage ? (
           <img
@@ -142,7 +144,7 @@ function VisionGridCard({
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-amber-950/90 via-[#2a1810] to-indigo-950/80 px-3">
             <FileText className="h-8 w-8 text-amber/80" strokeWidth={1.25} />
             <p className="max-w-full truncate text-center text-label text-cream/70">
-              {item.filename || "PDF document"}
+              {item.filename || tx("PDF document")}
             </p>
           </div>
         ) : (
@@ -156,7 +158,7 @@ function VisionGridCard({
           {label}
         </p>
         {item.added_by_name ? (
-          <p className="truncate text-label uppercase tracking-[0.16em] text-cream/55">
+          <p className="truncate text-label text-cream/75">
             {item.added_by_name}
           </p>
         ) : null}
@@ -167,7 +169,7 @@ function VisionGridCard({
       {canEdit && (
         <div
           className={cn(
-            "absolute right-2 top-2 flex items-center gap-1 transition",
+            "absolute end-2 top-2 flex items-center gap-1 transition",
             item.pinned ? "opacity-100" : "opacity-0 group-hover:opacity-100",
           )}
         >
@@ -176,7 +178,7 @@ function VisionGridCard({
             onClick={onTogglePin}
             disabled={pinDisabled}
             aria-pressed={item.pinned}
-            title={item.pinned ? "Unpin from room" : pinDisabled ? "Two dreams already pinned" : "Pin to room"}
+            title={item.pinned ? tx("Unpin from room") : pinDisabled ? tx("Two dreams already pinned") : tx("Pin to room")}
             className={cn(
               "flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition disabled:opacity-35",
               item.pinned ? "bg-fill text-fill-foreground" : "bg-black/50 text-ondark hover:bg-black/70",
@@ -187,7 +189,7 @@ function VisionGridCard({
           <button
             type="button"
             onClick={onEdit}
-            aria-label="Edit"
+            aria-label={tx("Edit")}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-ondark backdrop-blur-md transition hover:bg-black/70"
           >
             <Pencil className="h-4 w-4" />
@@ -195,7 +197,7 @@ function VisionGridCard({
           <button
             type="button"
             onClick={onRemove}
-            aria-label="Remove"
+            aria-label={tx("Remove")}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-ondark backdrop-blur-md transition hover:bg-red-500/70"
           >
             <Trash2 className="h-4 w-4" />
@@ -223,6 +225,7 @@ function VisionCard({
   onEdit: (e: React.MouseEvent) => void;
   onRemove: (e: React.MouseEvent) => void;
 }) {
+  useLang();
   const [imgFailed, setImgFailed] = useState(false);
   const h = itemHeight(item);
   const gradient = item.gradient ?? pickVisionGradient(item.caption || item.id);
@@ -250,8 +253,8 @@ function VisionCard({
           aria-hidden
         />
         {media === "pdf" && (
-          <span className="absolute right-1 top-1 z-20 rounded-full bg-black/55 px-1.5 py-0.5 text-label font-semibold uppercase tracking-wider text-amber">
-            PDF
+          <span className="absolute end-1 top-1 z-20 rounded-full bg-black/55 px-1.5 py-0.5 text-label font-semibold text-amber">
+            {tx("PDF")}
           </span>
         )}
         <div
@@ -265,7 +268,7 @@ function VisionCard({
           {showImage ? (
             <img
               src={item.image_url}
-              alt={item.caption || "Shared dream"}
+              alt={item.caption || tx("Shared dream")}
               className="h-full w-full object-cover pointer-events-none"
               loading="lazy"
               draggable={false}
@@ -275,7 +278,7 @@ function VisionCard({
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-amber-950/90 via-[#2a1810] to-indigo-950/80 px-2">
               <FileText className="h-8 w-8 text-amber/80" strokeWidth={1.25} />
               <p className="max-w-full truncate text-center text-label font-medium text-cream/80">
-                {item.filename || "PDF document"}
+                {item.filename || tx("PDF document")}
               </p>
             </div>
           ) : (
@@ -302,8 +305,8 @@ function VisionCard({
                   onView();
                 }}
                 className="rounded-full bg-black/60 p-1.5 text-ondark hover:bg-black/80"
-                title="View"
-                aria-label="View"
+                title={tx("View")}
+                aria-label={tx("View")}
               >
                 <Eye className="h-3.5 w-3.5" />
               </button>
@@ -311,8 +314,8 @@ function VisionCard({
                 type="button"
                 onClick={onEdit}
                 className="rounded-full bg-black/60 p-1.5 text-ondark hover:bg-black/80"
-                title="Edit"
-                aria-label="Edit"
+                title={tx("Edit")}
+                aria-label={tx("Edit")}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -320,8 +323,8 @@ function VisionCard({
                 type="button"
                 onClick={onRemove}
                 className="rounded-full bg-black/60 p-1.5 text-ondark hover:bg-red-500/80"
-                title="Remove"
-                aria-label="Remove"
+                title={tx("Remove")}
+                aria-label={tx("Remove")}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -369,13 +372,14 @@ function DreamForm({
   onFilePick,
   fileRef,
 }: DreamFormProps) {
+  useLang();
   const hasPhoto = Boolean(uploadDataUrl);
   return (
     <form onSubmit={(e) => void onSubmit(e)} className="space-y-3">
       <Input
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
-        placeholder="Name this dream…"
+        placeholder={tx("Name this dream…")}
         className="bg-secondary/50 border-white/10 text-body"
       />
 
@@ -393,7 +397,7 @@ function DreamForm({
           className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-4 py-3 text-body text-muted-foreground transition hover:border-primary/40 hover:text-cream"
         >
           <ImagePlus className="h-4 w-4" />
-          {hasPhoto ? (uploadMediaType === "pdf" ? "PDF added — replace" : "Photo added — replace") : "Add a photo or PDF"}
+          {hasPhoto ? (uploadMediaType === "pdf" ? tx("PDF added — replace") : tx("Photo added — replace")) : tx("Add a photo or PDF")}
         </button>
         {hasPhoto &&
           (uploadMediaType === "pdf" ? (
@@ -422,6 +426,7 @@ function DreamForm({
 
 /** Shared couples vision board — pin dreams, photos, and captions together. */
 export function VisionBoard() {
+  useLang();
   const room = useRoomSession();
   const { session, state: durable, ready } = useActivitySession("vision_board");
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -498,11 +503,11 @@ export function VisionBoard() {
   const persist = useCallback(
     async (next: VisionBoardState, optimistic = true) => {
       if (!session) {
-        toast.error("Still connecting — try again in a moment.");
+        toast.error(tx("Still connecting — try again in a moment."));
         return false;
       }
       if (!room.canPersist) {
-        toast.error("Sign in to pin to your shared board.");
+        toast.error(tx("Sign in to pin to your shared board."));
         return false;
       }
       if (optimistic) setLocalItems(next.items);
@@ -516,7 +521,7 @@ export function VisionBoard() {
         return true;
       } catch (e) {
         setLocalItems(null);
-        toast.error(e instanceof ApiError ? e.message : "Could not save to the board.");
+        toast.error(e instanceof ApiError ? tx(e.message) : tx("Could not save to the board."));
         return false;
       } finally {
         setSaving(false);
@@ -530,7 +535,7 @@ export function VisionBoard() {
     const cap = (starter?.caption ?? caption).trim();
     const url = uploadDataUrl || imageUrl.trim();
     if (!cap && !url) {
-      toast.message("Add a few words, a photo, or a PDF — that's your dream.");
+      toast.message(tx("Add a few words, a photo, or a PDF — that's your dream."));
       return;
     }
     const preset = SHAPE_PRESETS[starter?.shape ?? shapePreset];
@@ -559,7 +564,7 @@ export function VisionBoard() {
       void session?.sendEvent("added", { caption: cap });
       resetForm();
       setMode("board");
-      toast.success("Added to your board");
+      toast.success(tx("Added to your board"));
     }
   }
 
@@ -569,7 +574,7 @@ export function VisionBoard() {
     const cap = caption.trim();
     const url = uploadDataUrl || imageUrl.trim();
     if (!cap && !url) {
-      toast.message("Keep a caption, photo, or PDF on the card.");
+      toast.message(tx("Keep a caption, photo, or PDF on the card."));
       return;
     }
     const preset = SHAPE_PRESETS[shapePreset];
@@ -592,7 +597,7 @@ export function VisionBoard() {
     const ok = await persist({ items: nextItems });
     if (ok) {
       backToBoard();
-      toast.success("Dream updated");
+      toast.success(tx("Dream updated"));
     }
   }
 
@@ -604,20 +609,20 @@ export function VisionBoard() {
     if (ok) {
       setViewingId(null);
       backToBoard();
-      toast.success("Removed from the board");
+      toast.success(tx("Removed from the board"));
     }
   }
 
   async function togglePin(item: VisionBoardItem) {
     const willPin = !item.pinned;
     if (willPin && pinnedCount >= MAX_STAGE_PINS) {
-      toast.message(`Only ${MAX_STAGE_PINS} dreams can sit on the stage — unpin one first.`);
+      toast.message(tx("Only {{MAX_STAGE_PINS}} dreams can sit on the stage — unpin one first.", { MAX_STAGE_PINS }));
       return;
     }
     const ok = await persist({
       items: items.map((i) => (i.id === item.id ? { ...i, pinned: willPin } : i)),
     });
-    if (ok) toast.success(willPin ? "Pinned to the room" : "Unpinned");
+    if (ok) toast.success(willPin ? tx("Pinned to the room") : tx("Unpinned"));
   }
 
   function startDrag(item: VisionBoardItem, e: React.PointerEvent) {
@@ -680,7 +685,7 @@ export function VisionBoard() {
     const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
     const isImage = file.type.startsWith("image/");
     if (!isImage && !isPdf) {
-      toast.error("Pick a photo (JPEG, PNG, WebP) or PDF.");
+      toast.error(tx("Pick a photo (JPEG, PNG, WebP) or PDF."));
       return;
     }
     if (isImage) {
@@ -693,12 +698,12 @@ export function VisionBoard() {
           setPhotoMode("upload");
         })
         .catch((err: unknown) => {
-          toast.error(err instanceof Error ? err.message : "Couldn't use that photo.");
+          toast.error(err instanceof Error ? tx(err.message) : tx("Couldn't use that photo."));
         });
       return;
     }
     if (file.size > MAX_PDF_BYTES) {
-      toast.error("PDF is too large — try one under 2.5 MB.");
+      toast.error(tx("PDF is too large — try one under 2.5 MB."));
       return;
     }
     const reader = new FileReader();
@@ -715,12 +720,12 @@ export function VisionBoard() {
 
   function exportPdf() {
     if (!boardRef.current || items.length === 0) {
-      toast.message("Pin something first, then export.");
+      toast.message(tx("Pin something first, then export."));
       return;
     }
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      toast.error("Allow pop-ups to export the board.");
+      toast.error(tx("Allow pop-ups to export the board."));
       return;
     }
     printWindow.document.write(`
@@ -756,10 +761,16 @@ export function VisionBoard() {
       <div className="wall-surface">
         <EmptyState
           variant="vision"
-          title={room.roomPackage === "squad" ? "Trip board" : "Vision Board"}
+          title={room.roomPackage === "squad" ? tx("Trip board") : tx("Vision Board")}
           onAdd={room.canPersist ? openAdd : undefined}
-          addLabel={room.roomPackage === "squad" ? "Add a place or plan" : "Add a vision"}
-          subtitle={room.canPersist ? undefined : "Sign in to add to your shared board."}
+          addLabel={room.roomPackage === "squad" ? tx("Add a place or plan") : tx("Add a vision")}
+          subtitle={
+            !room.canPersist
+              ? tx("Sign in to add to your shared board.")
+              : room.roomPackage === "squad"
+                ? tx("Places to go and plans to make, in one place for everyone.")
+                : tx("Places, plans and little dreams you want to do together.")
+          }
         />
       </div>
     );
@@ -771,15 +782,14 @@ export function VisionBoard() {
       <div className="border-b border-white/[0.06] px-4 py-3 shrink-0">
         {mode === "board" ? (
           <div className="flex items-center justify-between gap-2">
-            <p className="text-label uppercase tracking-[0.2em] text-muted-foreground/70">
-              {items.length} dream{items.length === 1 ? "" : "s"}
-              {pinnedCount > 0 ? ` · ${pinnedCount}/${MAX_STAGE_PINS} pinned` : " · tap to view"}
+            <p className="text-label text-muted-foreground">
+              {tx("{{count}} dreams{{extra}}", { count: items.length, extra: pinnedCount > 0 ? tx(" · {{pinnedCount}}/{{MAX_STAGE_PINS}} pinned", { pinnedCount, MAX_STAGE_PINS }) : tx(" · tap to view") })}
             </p>
             {room.canPersist && (
               <button
                 type="button"
                 onClick={openAdd}
-                aria-label="Add a vision"
+                aria-label={tx("Add a vision")}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-foreground transition hover:opacity-90"
                 style={{ backgroundColor: "var(--room-accent)" }}
               >
@@ -792,13 +802,13 @@ export function VisionBoard() {
             <button
               type="button"
               onClick={backToBoard}
-              className="absolute left-0 inline-flex items-center gap-1.5 text-body text-primary transition hover:opacity-80"
+              className="absolute start-0 inline-flex items-center gap-1.5 text-body text-primary transition hover:opacity-80"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back
+              {tx("Back")}
             </button>
             <p className="text-body font-semibold text-cream">
-              {mode === "add" ? "Add Vision" : "Edit Vision"}
+              {mode === "add" ? tx("Add Vision") : tx("Edit Vision")}
             </p>
           </div>
         )}
@@ -816,7 +826,7 @@ export function VisionBoard() {
             uploadMediaType={uploadMediaType}
             canPin={!!canPin}
             saving={saving}
-            submitLabel="Add to board"
+            submitLabel={tx("Add to board")}
             onSubmit={addItem}
             onFilePick={onFilePick}
             fileRef={fileRef}
@@ -835,7 +845,7 @@ export function VisionBoard() {
             uploadMediaType={uploadMediaType}
             canPin={!!canPin}
             saving={saving}
-            submitLabel="Save changes"
+            submitLabel={tx("Save changes")}
             onSubmit={saveEdit}
             onFilePick={onFilePick}
             fileRef={fileRef}
@@ -846,7 +856,7 @@ export function VisionBoard() {
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-red-400/30 py-2 text-body text-red-300/90 hover:bg-red-500/10"
           >
             <Trash2 className="h-4 w-4" />
-            Remove from board
+            {tx("Remove from board")}
           </button>
         </div>
       )}

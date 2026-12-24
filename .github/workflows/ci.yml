@@ -34,6 +34,11 @@ jobs:
         continue-on-error: true
         run: npx eslint .
 
+      - name: Languages
+        # Every text exists in French, Arabic and Darija, and no translated
+        # text reaches data two people share.
+        run: npm run check:languages
+
       - name: Unit tests
         run: npx vitest run
 

@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useMemo, useState } from "react";
 import { GripVertical, ListMusic, Play, Plus, Search, Trash2, X } from "lucide-react";
 
@@ -50,8 +51,8 @@ export function PlaylistPanel({
   onAdd,
   onClose,
   addLabel = "Add",
-  searchHint = "Search the list",
-  emptyLine = "Nothing in the list yet.",
+  searchHint = tx("Search the list"),
+  emptyLine = tx("Nothing in the list yet."),
   confirmNoun = "watching",
 }: {
   title: string;
@@ -67,8 +68,9 @@ export function PlaylistPanel({
   addLabel?: string;
   searchHint?: string;
   emptyLine?: string;
-  confirmNoun?: string;
+  confirmNoun?: "watching" | "playing";
 }) {
+  useLang();
   const [query, setQuery] = useState("");
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [overIdx, setOverIdx] = useState<number | null>(null);
@@ -117,8 +119,8 @@ export function PlaylistPanel({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close the list"
-            className="focus-ring -mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-white/5 hover:text-cream"
+            aria-label={tx("Close the list")}
+            className="focus-ring -me-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-white/5 hover:text-cream"
           >
             <X className="h-4 w-4" />
           </button>
@@ -127,7 +129,7 @@ export function PlaylistPanel({
 
       <label className="relative mx-4 mb-3 flex items-center">
         <Search
-          className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-muted-foreground"
+          className="pointer-events-none absolute start-3 h-3.5 w-3.5 text-muted-foreground"
           aria-hidden
         />
         <input
@@ -136,14 +138,14 @@ export function PlaylistPanel({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={searchHint}
           aria-label={searchHint}
-          className="focus-ring h-9 w-full rounded-full border border-primary/[0.12] bg-primary/[0.04] pl-8 pr-3 text-label text-cream placeholder:text-muted-foreground"
+          className="focus-ring h-9 w-full rounded-full border border-primary/[0.12] bg-primary/[0.04] ps-8 pe-3 text-label text-cream placeholder:text-muted-foreground"
         />
       </label>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2">
         {shown.length === 0 ? (
           <p className="px-4 py-8 text-center text-body text-muted-foreground">
-            {searching ? "Nothing matches that." : emptyLine}
+            {searching ? tx("Nothing matches that.") : emptyLine}
           </p>
         ) : (
           <ul className="flex flex-col">
@@ -179,7 +181,7 @@ export function PlaylistPanel({
                   <button
                     type="button"
                     onClick={() => click(entry)}
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-start"
                   >
                     <span className="relative flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black">
                       {entry.thumbnailUrl ? (
@@ -223,7 +225,7 @@ export function PlaylistPanel({
                   <button
                     type="button"
                     onClick={() => onRemove(entry)}
-                    aria-label={`Remove ${entry.title}`}
+                    aria-label={tx("Remove {{title}}", { title: entry.title })}
                     className="focus-ring flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 transition hover:text-cream group-hover:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -260,11 +262,10 @@ export function PlaylistPanel({
             aria-labelledby="playlist-confirm"
           >
             <p id="playlist-confirm" className="font-serif text-title text-cream">
-              Play now?
+              {tx("Play now?")}
             </p>
             <p className="mt-1.5 text-body text-muted-foreground">
-              This stops what the room is {confirmNoun} and starts “{asking.title}” for
-              everyone.
+              {confirmNoun === "watching" ? tx("This stops what the room is watching and starts “{{title}}” for everyone.", { title: asking.title }) : tx("This stops what the room is playing and starts “{{title}}” for everyone.", { title: asking.title })}
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <button
@@ -276,14 +277,14 @@ export function PlaylistPanel({
                 className="focus-ring w-full rounded-full py-2.5 text-body font-semibold text-primary-foreground transition hover:opacity-90"
                 style={{ backgroundColor: "var(--room-accent)" }}
               >
-                Play now
+                {tx("Play now")}
               </button>
               <button
                 type="button"
                 onClick={() => setAsking(null)}
                 className="focus-ring w-full rounded-full border border-white/20 py-2 text-body text-muted-foreground transition hover:bg-white/5 hover:text-cream"
               >
-                Keep {confirmNoun}
+                {confirmNoun === "watching" ? tx("Keep watching") : tx("Keep playing")}
               </button>
             </div>
           </div>

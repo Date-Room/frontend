@@ -1,3 +1,4 @@
+import { tx, uiLocale, useLang } from "@/i18n/tx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -68,13 +69,13 @@ function rotationDeg(id: string): number {
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diff / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
+  if (m < 1) return tx("just now");
+  if (m < 60) return tx("{{mValue}}m ago", { mValue: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return tx("{{hValue}}h ago", { hValue: h });
   const d = Math.floor(h / 24);
-  if (d < 7) return `${d}d ago`;
-  return new Date(iso).toLocaleDateString();
+  if (d < 7) return tx("{{dValue}}d ago", { dValue: d });
+  return new Date(iso).toLocaleDateString(uiLocale());
 }
 
 /** "Gone after Friday" — null when the note has no end date. */
@@ -185,6 +186,7 @@ function StickyNote({
   pinned?: boolean;
   onSelect: () => void;
 }) {
+  useLang();
   const rot = rotationDeg(note.id);
   return (
     <button
@@ -207,15 +209,15 @@ function StickyNote({
         <span className="fridge-sticky-tape" aria-hidden />
         <span className="fridge-sticky-fold" aria-hidden />
         <span className="fridge-sticky-lines" aria-hidden />
-        {unread && !mine && <span className="fridge-sticky-new" aria-label="Unread" />}
+        {unread && !mine && <span className="fridge-sticky-new" aria-label={tx("Unread")} />}
         {pinned && (
-          <span className="fridge-sticky-room-pin" aria-label="Pinned to room">
+          <span className="fridge-sticky-room-pin" aria-label={tx("Pinned to room")}>
             <Pin className="h-2.5 w-2.5 fill-current" aria-hidden />
           </span>
         )}
         <p className="fridge-sticky-text">{note.text}</p>
         <div className="fridge-sticky-meta">
-          <span>{mine ? "You" : note.pinned_by_name || "Them"}</span>
+          <span>{mine ? tx("You") : note.pinned_by_name || tx("Them")}</span>
           <span>{timeAgo(note.pinned_at)}</span>
         </div>
       </div>
@@ -247,6 +249,7 @@ function StickyNoteCard({
   onRemove: () => void;
   onTogglePin: () => void;
 }) {
+  useLang();
   return (
     <div className="group relative pb-3 pt-1">
       <StickyNote
@@ -267,9 +270,9 @@ function StickyNoteCard({
             }}
             disabled={pinDisabled}
             aria-pressed={note.stage_pinned}
-            title={note.stage_pinned ? "Unpin from room" : pinDisabled ? "Two notes already pinned" : "Pin to room"}
+            title={note.stage_pinned ? tx("Unpin from room") : pinDisabled ? tx("Two notes already pinned") : tx("Pin to room")}
             className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-full border bg-[#141019]/90 shadow-md backdrop-blur-sm transition disabled:opacity-35",
+              "flex h-7 w-7 items-center justify-center rounded-full border bg-card/90 shadow-md backdrop-blur-sm transition disabled:opacity-35",
               note.stage_pinned
                 ? "border-primary/50 text-primary"
                 : "border-white/15 text-cream/80 hover:text-cream",
@@ -283,8 +286,8 @@ function StickyNoteCard({
               e.stopPropagation();
               onEdit();
             }}
-            aria-label="Edit"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#141019]/90 text-ondark/80 shadow-md backdrop-blur-sm transition hover:text-ondark"
+            aria-label={tx("Edit")}
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-card/90 text-ondark/80 shadow-md backdrop-blur-sm transition hover:text-ondark"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -294,8 +297,8 @@ function StickyNoteCard({
               e.stopPropagation();
               onRemove();
             }}
-            aria-label="Remove"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#141019]/90 text-ondark/80 shadow-md backdrop-blur-sm transition hover:border-red-400/40 hover:text-red-300"
+            aria-label={tx("Remove")}
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-card/90 text-ondark/80 shadow-md backdrop-blur-sm transition hover:border-red-400/40 hover:text-red-300"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -312,6 +315,7 @@ function FridgeAppliance({
   children: React.ReactNode;
   empty?: boolean;
 }) {
+  useLang();
   return (
     <div className="fridge-appliance">
       <div className="fridge-body">
@@ -325,8 +329,8 @@ function FridgeAppliance({
         <div className="fridge-seam" aria-hidden />
         <div className="fridge-door">
           <div className="fridge-door-top">
-            <span className="fridge-brand">Our fridge</span>
-            <span className="fridge-door-hint">tap a note to read</span>
+            <span className="fridge-brand">{tx("Our fridge")}</span>
+            {!empty && <span className="fridge-door-hint">{tx("Tap a note to read it")}</span>}
           </div>
           <div className="fridge-door-panel">
             <div className="fridge-handle" aria-hidden />
@@ -356,6 +360,7 @@ function NoteDetail({
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  useLang();
   const expiryLabel = useExpiryLabel()(note.expires_at);
   return (
     <div className="fridge-note-detail animate-fade-in">
@@ -369,10 +374,10 @@ function NoteDetail({
         <span className="fridge-sticky-lines" aria-hidden />
         <p className="fridge-detail-text">{note.text}</p>
         <p className="fridge-detail-meta">
-          {mine ? "From you" : `From ${note.pinned_by_name}`}
+          {mine ? tx("From you") : tx("From {{pinned_by_name}}", { pinned_by_name: note.pinned_by_name })}
           {" · "}
           {timeAgo(note.pinned_at)}
-          {note.emergency ? " · greets on entry" : ""}
+          {note.emergency ? tx(" · greets on entry") : ""}
         </p>
         {expiryLabel && <p className="fridge-detail-meta">{expiryLabel}</p>}
       </div>
@@ -382,7 +387,7 @@ function NoteDetail({
           onClick={onClose}
           className="rounded-full px-4 py-2 text-body text-muted-foreground hover:text-cream"
         >
-          Close
+          {tx("Close")}
         </button>
         {canEdit && (
           <>
@@ -392,7 +397,7 @@ function NoteDetail({
               className="inline-flex items-center gap-1.5 rounded-full border border-amber/35 bg-amber/10 px-4 py-2 text-body text-amber hover:bg-amber/20"
             >
               <Pencil className="h-3.5 w-3.5" />
-              Edit
+              {tx("Edit")}
             </button>
             <button
               type="button"
@@ -400,7 +405,7 @@ function NoteDetail({
               className="inline-flex items-center gap-1.5 rounded-full border border-red-400/30 px-4 py-2 text-body text-red-300 hover:bg-red-500/10"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Remove
+              {tx("Remove")}
             </button>
           </>
         )}
@@ -416,6 +421,7 @@ type Props = {
 
 /** Fridge notes — sticky notes that greet your partner and stay on the fridge. */
 export function FridgeNotes({ active = true }: Props) {
+  useLang();
   const room = useRoomSession();
   const { session, state: durable, ready } = useActivitySession("pinned_note");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -460,11 +466,11 @@ export function FridgeNotes({ active = true }: Props) {
   const persist = useCallback(
     async (next: FridgeNotesState) => {
       if (!session) {
-        toast.error("Still connecting — try again in a moment.");
+        toast.error(tx("Still connecting — try again in a moment."));
         return false;
       }
       if (!room.canPersist) {
-        toast.error("Sign in to leave notes on the fridge.");
+        toast.error(tx("Sign in to leave notes on the fridge."));
         return false;
       }
       // Optimistic — hold the change locally so rapid successive edits build on
@@ -481,7 +487,7 @@ export function FridgeNotes({ active = true }: Props) {
         return true;
       } catch (e) {
         setLocalNotes(null);
-        toast.error(e instanceof ApiError ? e.message : "Could not save to the fridge.");
+        toast.error(e instanceof ApiError ? tx(e.message) : tx("Could not save to the fridge."));
         return false;
       } finally {
         setSaving(false);
@@ -522,7 +528,7 @@ export function FridgeNotes({ active = true }: Props) {
       if (ok) {
         setText("");
         setEditingId(null);
-        toast.success("Note updated");
+        toast.success(tx("Note updated"));
       }
       return;
     }
@@ -546,7 +552,7 @@ export function FridgeNotes({ active = true }: Props) {
       setEmergency(true);
       setExpiryDate("");
       setAdding(false);
-      toast.success("Stuck on the fridge");
+      toast.success(tx("Stuck on the fridge"));
     }
   }
 
@@ -556,20 +562,20 @@ export function FridgeNotes({ active = true }: Props) {
       setSelectedId(null);
       setEditingId(null);
       setText("");
-      toast.success("Note removed");
+      toast.success(tx("Note removed"));
     }
   }
 
   async function togglePin(note: FridgeNote) {
     const willPin = !note.stage_pinned;
     if (willPin && pinnedCount >= MAX_STAGE_PINS) {
-      toast.message(`Only ${MAX_STAGE_PINS} notes can sit on the stage — unpin one first.`);
+      toast.message(tx("Only {{MAX_STAGE_PINS}} notes can sit on the stage — unpin one first.", { MAX_STAGE_PINS }));
       return;
     }
     const ok = await persist({
       notes: notes.map((n) => (n.id === note.id ? { ...n, stage_pinned: willPin } : n)),
     });
-    if (ok) toast.success(willPin ? "Pinned to the room" : "Unpinned");
+    if (ok) toast.success(willPin ? tx("Pinned to the room") : tx("Unpinned"));
   }
 
   function startEdit(note: FridgeNote) {
@@ -609,7 +615,7 @@ export function FridgeNotes({ active = true }: Props) {
   if (!room.canPersist) {
     return (
       <div className="wall-surface">
-        <EmptyState variant="notes" title="Sticky Notes" subtitle="Sign in to leave notes for each other." />
+        <EmptyState variant="notes" title={tx("Sticky Notes")} subtitle={tx("Sign in to leave notes for each other.")} />
       </div>
     );
   }
@@ -624,30 +630,30 @@ export function FridgeNotes({ active = true }: Props) {
   return (
     <div className="wall-surface relative">
       {/* Header — list shows a count + add; the form gets Back + a centred title. */}
-      <div className="shrink-0 border-b border-white/[0.06] px-5 py-3">
+      <div className={cn("shrink-0 border-b border-white/[0.06] px-5 py-3", empty && !showForm && "hidden")}>
         {showForm ? (
           <div className="relative flex items-center justify-center">
             <button
               type="button"
               onClick={cancelEdit}
-              className="absolute left-0 inline-flex items-center gap-1.5 text-body text-primary transition hover:opacity-80"
+              className="absolute start-0 inline-flex items-center gap-1.5 text-body text-primary transition hover:opacity-80"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back
+              {tx("Back")}
             </button>
-            <p className="text-body font-semibold text-cream">{editingNote ? "Edit Note" : "Add Note"}</p>
+            <p className="text-body font-semibold text-cream">{editingNote ? tx("Edit Note") : tx("Add Note")}</p>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2">
-            <p className="text-label uppercase tracking-[0.2em] text-muted-foreground/70">
-              {visibleNotes.length} note{visibleNotes.length === 1 ? "" : "s"}
-              {pinnedCount > 0 ? ` · ${pinnedCount}/${MAX_STAGE_PINS} pinned` : ""}
+            <p className="text-label text-muted-foreground">
+              {tx("{{count}} notes{{extra}}", { count: visibleNotes.length, extra: pinnedCount > 0 ? tx(" · {{pinnedCount}}/{{MAX_STAGE_PINS}} pinned", { pinnedCount, MAX_STAGE_PINS }) : "" })}
             </p>
-            {room.canPersist && (
+            {/* An empty door has its own, labelled, button. */}
+            {room.canPersist && !empty && (
               <button
                 type="button"
                 onClick={focusAdd}
-                aria-label="Add a note"
+                aria-label={tx("Add a note")}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-foreground transition hover:opacity-90"
                 style={{ backgroundColor: "var(--room-accent)" }}
               >
@@ -665,7 +671,7 @@ export function FridgeNotes({ active = true }: Props) {
               ref={textareaRef}
               value={text}
               onChange={(e) => setText(e.target.value.slice(0, NOTE_MAX))}
-              placeholder={room.roomPackage === "squad" ? "Something for the squad…" : "Thinking about you today…"}
+              placeholder={room.roomPackage === "squad" ? tx("Something for the squad…") : tx("Thinking about you today…")}
               rows={4}
               className="resize-none border-white/10 bg-secondary/60 text-body leading-relaxed"
             />
@@ -676,7 +682,7 @@ export function FridgeNotes({ active = true }: Props) {
                 onChange={(e) => setEmergency(e.target.checked)}
                 className="rounded border-border"
               />
-              Greet them with this on entry
+              {tx("Greet them with this on entry")}
             </label>
             <FridgeExpiryChip value={expiryDate} onChange={setExpiryDate} />
             <button
@@ -686,7 +692,7 @@ export function FridgeNotes({ active = true }: Props) {
               style={{ backgroundColor: "var(--room-accent)" }}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {editingNote ? "Save" : "Add note"}
+              {editingNote ? tx("Save") : tx("Add note")}
             </button>
           </form>
         </div>
@@ -695,7 +701,18 @@ export function FridgeNotes({ active = true }: Props) {
           {empty ? (
             <FridgeAppliance empty>
               <div className="fridge-empty-embedded">
-                <EmptyState variant="notes" title="Sticky Notes" onAdd={focusAdd} addLabel="Add a note" />
+                <EmptyState
+                  variant="notes"
+                  title={tx("Sticky Notes")}
+                  subtitle={
+                    room.roomPackage === "squad"
+                      ? tx("Leave something for the squad to find.")
+                      : tx("Leave something small for them to find.")
+                  }
+                  onAdd={focusAdd}
+                  addLabel={tx("Add a note")}
+                  onPaper
+                />
               </div>
             </FridgeAppliance>
           ) : (
@@ -754,12 +771,13 @@ function FridgeEmpty({
   onFocusAdd?: () => void;
   embedded?: boolean;
 }) {
+  useLang();
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center text-muted-foreground">
       <span className="text-display" aria-hidden>🧲</span>
-      <p className="text-body">No notes yet.</p>
+      <p className="text-body">{tx("No notes yet.")}</p>
       {readonly ? (
-        <p className="text-body">Sign in to leave notes on your shared fridge.</p>
+        <p className="text-body">{tx("Sign in to leave notes on your shared fridge.")}</p>
       ) : (
         onFocusAdd && (
           <button
@@ -768,7 +786,7 @@ function FridgeEmpty({
             className="rounded-full px-5 py-2 text-body font-semibold text-primary-foreground transition hover:opacity-90"
             style={{ backgroundColor: "var(--room-accent)" }}
           >
-            {noteCount ? "Write a note" : "Leave the first note"}
+            {noteCount ? tx("Write a note") : tx("Leave the first note")}
           </button>
         )
       )}

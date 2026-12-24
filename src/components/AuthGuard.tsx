@@ -18,10 +18,14 @@ export const AuthGuard = ({
    * used by /room/:id so anonymous guests with a participant_id from
    * /join can render the room. */
   guestParam,
+  /** The page signs people in itself and leaves when it is ready (the door
+   * on /auth opens first), so a new session must not whisk it away. */
+  leavesItself = false,
 }: {
   children: React.ReactNode;
   requireAuth?: boolean;
   guestParam?: string;
+  leavesItself?: boolean;
 }) => {
   const navigate = useNavigate();
   const [, setSession] = useState<Session | null>(authClient.getSession());
@@ -75,7 +79,7 @@ export const AuthGuard = ({
 
     const unsubscribe = authClient.onAuthStateChange((next) => {
       setSession(next);
-      redirectForSession(next);
+      if (!leavesItself) redirectForSession(next);
     });
 
     void (async () => {
@@ -95,7 +99,7 @@ export const AuthGuard = ({
       cancelled = true;
       unsubscribe();
     };
-  }, [navigate, requireAuth, guestParam]);
+  }, [navigate, requireAuth, guestParam, leavesItself]);
 
   return <>{children}</>;
 };

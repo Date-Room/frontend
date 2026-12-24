@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useReducedActivity } from "@/lib/activities/useReducedActivity";
@@ -34,6 +35,7 @@ import { TryCurtain } from "@/components/TryCurtain";
 const PERFORM_SECONDS = 40;
 
 export function TruthOrDare() {
+  useLang();
   const { state, emit, senderId } = useReducedActivity(
     "truth_or_dare",
     initialTodState,
@@ -55,23 +57,23 @@ export function TruthOrDare() {
     const snap =
       state.phase === "done"
         ? state.vault.length > 0
-          ? { now: "The vault opens — talk through what got burned or dodged.", step: 4 }
-          : { now: "That's the night. Shuffle a new one when you like.", step: 4 }
+          ? { now: tx("The vault opens — talk through what got burned or dodged."), step: 4 }
+          : { now: tx("That's the night. Shuffle a new one when you like."), step: 4 }
         : state.phase === "deck"
-          ? { now: "Tap the deck to start the turn.", step: 0 }
+          ? { now: tx("Tap the deck to start the turn."), step: 0 }
           : state.phase === "decide"
             ? iPerform
-              ? { now: `${partnerName} is choosing truth or dare FOR you. Wait for the coin.`, step: 0 }
-              : { now: `Choose for ${partnerName}: truth or dare.`, step: 0 }
+              ? { now: tx("{{partnerName}} is choosing truth or dare FOR you. Wait for the coin.", { partnerName }), step: 0 }
+              : { now: tx("Choose for {{partnerName}}: truth or dare.", { partnerName }), step: 0 }
             : state.phase === "stakes"
               ? iPerform
-                ? { now: "Your card. Take it (1 token), Double it (2), or Burn it away.", step: 1 }
-                : { now: `${partnerName} decides: take, double, or burn.`, step: 1 }
+                ? { now: tx("Your card. Take it (1 token), Double it (2), or Burn it away."), step: 1 }
+                : { now: tx("{{partnerName}} decides: take, double, or burn.", { partnerName }), step: 1 }
               : state.phase === "perform"
                 ? iPerform
-                  ? { now: "Do it or answer it — out loud, on camera.", step: 2 }
-                  : { now: `Watch closely. You rule this next: delivered or dodged.`, step: 3 }
-                : { now: "The ruling is in. Next turn.", step: 3 };
+                  ? { now: tx("Do it or answer it — out loud, on camera."), step: 2 }
+                  : { now: tx("Watch closely. You rule this next: delivered or dodged."), step: 3 }
+                : { now: tx("The ruling is in. Next turn."), step: 3 };
     setHelpNow("truth_or_dare", snap);
   }, [state.phase, state.vault.length, iPerform, partnerName]);
 
@@ -82,15 +84,15 @@ export function TruthOrDare() {
   const tokensBar = (
     <div className="flex flex-col items-center gap-1.5">
       <Scoreboard
-        label="Tokens"
+        label={tx("Tokens")}
         entries={[
-          { name: "You", value: myTokens, accent: true },
+          { name: tx("You"), value: myTokens, accent: true },
           { name: partnerName, value: theirTokens },
         ]}
       />
       {state.vault.length > 0 && (
-        <span className="text-label uppercase tracking-[0.22em] text-muted-foreground">
-          Vault · {state.vault.length}
+        <span className="text-label text-muted-foreground">
+          {tx("Vault · {{vault}}", { vault: state.vault.length })}
         </span>
       )}
     </div>
@@ -122,7 +124,7 @@ export function TruthOrDare() {
   }, [state.phase, state.turn]);
 
   const cardVisible = (state.phase === "stakes" || state.phase === "perform" || state.phase === "judged") && card != null && coinSettled;
-  const typed = useTypewriter(card?.text ?? "", cardVisible);
+  const typed = useTypewriter(tx(card?.text) ?? "", cardVisible);
   const dimmed = state.phase !== "deck" && state.phase !== "done";
 
   const chooseKind = (kind: TodKind) => {
@@ -153,73 +155,73 @@ export function TruthOrDare() {
 
   const title =
     state.phase === "deck"
-      ? "Truth or Dare"
+      ? tx("Truth or Dare")
       : state.phase === "decide"
         ? iPerform
-          ? `${partnerName} is deciding`
-          : "You deal this one"
+          ? tx("{{partnerName}} is deciding", { partnerName })
+          : tx("You deal this one")
         : state.phase === "stakes"
           ? !coinSettled
             ? state.kind === "truth" ? "Truth" : "Dare"
             : iPerform
-              ? state.kind === "truth" ? "Your truth" : "Your dare"
+              ? state.kind === "truth" ? tx("Your truth") : tx("Your dare")
               : `${partnerName}'s ${state.kind}`
           : state.phase === "perform"
-            ? "The room is listening"
+            ? tx("The room is listening")
             : state.phase === "judged"
               ? state.delivered
                 ? "Delivered"
-                : "Into the vault"
-              : "How the night went";
+                : tx("Into the vault")
+              : tx("How the night went");
 
   const status =
     state.phase === "deck"
-      ? "They deal, they decide, they rule. You just face the card."
+      ? tx("They deal, they decide, they rule. You just face the card.")
       : state.phase === "decide"
         ? iPerform
-          ? "You don't choose your own. They do."
-          : `Truth or dare for ${partnerName}? ${TOD_HEATS[heat].note}`
+          ? tx("You don't choose your own. They do.")
+          : tx("Truth or dare for {{partnerName}}? {{note}}", { partnerName, note: tx(TOD_HEATS[heat].note) })
         : state.phase === "stakes"
           ? !coinSettled
-            ? state.kind === "truth" ? `${partnerName} wants the answer.` : `${partnerName} wants to watch.`
+            ? state.kind === "truth" ? tx("{{partnerName}} wants the answer.", { partnerName }) : tx("{{partnerName}} wants to watch.", { partnerName })
             : iPerform
-              ? "Take it as it stands, double it, or burn it."
-              : `Waiting for ${partnerName} to set the stakes…`
+              ? tx("Take it as it stands, double it, or burn it.")
+              : tx("Waiting for {{partnerName}} to set the stakes…", { partnerName })
           : state.phase === "perform"
             ? iPerform
               ? left > 0
-                ? state.doubled ? "Double stakes. Say it out loud." : "Say it out loud."
-                : `Time's up · ${partnerName}'s call.`
-              : `Your call: did ${partnerName} deliver?`
+                ? state.doubled ? tx("Double stakes. Say it out loud.") : tx("Say it out loud.")
+                : tx("Time's up · {{partnerName}}'s call.", { partnerName })
+              : tx("Your call: did {{partnerName}} deliver?", { partnerName })
             : state.phase === "judged"
               ? state.delivered
-                ? state.doubled ? "Ruled good. Two tokens." : "Ruled good. One token."
-                : "It comes back at the end of the night."
+                ? state.doubled ? tx("Ruled good. Two tokens.") : tx("Ruled good. One token.")
+                : tx("It comes back at the end of the night.")
               : "";
 
   if (state.phase === "done") {
     const verdict =
       myTokens === theirTokens
-        ? "Even night. Nobody blinked more."
+        ? tx("Even night. Nobody blinked more.")
         : myTokens > theirTokens
-          ? `You out-delivered ${partnerName} tonight.`
-          : `${partnerName} out-delivered you tonight.`;
+          ? tx("You out-delivered {{partnerName}} tonight.", { partnerName })
+          : tx("{{partnerName}} out-delivered you tonight.", { partnerName });
     return (
       <div className="flex h-full min-h-0 flex-col gap-5 overflow-y-auto p-5 sm:p-6 animate-fade-in">
         <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">Truth or Dare</p>
-          <p className="font-serif text-display italic text-cream">How the night went</p>
+          <p className="text-label font-semibold text-muted-foreground">{tx("Truth or Dare")}</p>
+          <p className="lp-serif text-3xl leading-tight text-cream">{tx("How the night went")}</p>
         </div>
         <div className="flex flex-col items-center gap-3">
-          <p className="max-w-sm text-center font-serif text-body italic leading-relaxed text-cream/90">{verdict}</p>
+          <p className="max-w-sm text-center font-serif text-body leading-relaxed text-cream/90">{verdict}</p>
           {tokensBar}
         </div>
         <div className="flex flex-1 flex-col gap-2">
-          <p className="text-label font-semibold uppercase tracking-[0.28em]" style={{ color: "var(--room-accent)" }}>
-            The vault · {state.vault.length === 0 ? "empty" : "pick one and answer it now"}
+          <p className="text-label font-semibold" style={{ color: "var(--room-accent)" }}>
+            {state.vault.length === 0 ? tx("The vault · empty") : tx("The vault · pick one and answer it now")}
           </p>
           {state.vault.length === 0 ? (
-            <p className="text-body text-muted-foreground">Nothing got away from either of you.</p>
+            <p className="text-body text-muted-foreground">{tx("Nothing got away from either of you.")}</p>
           ) : (
             state.vault.map((id) => {
               const c = lookupTodCard(id);
@@ -229,9 +231,9 @@ export function TruthOrDare() {
                   <span className="w-5 text-center text-title" style={{ color: "var(--room-accent)" }}>
                     {c.kind === "truth" ? "T" : "D"}
                   </span>
-                  <span className="flex-1 text-body text-cream/90">{c.text}</span>
-                  <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-label uppercase tracking-[0.18em] text-muted-foreground">
-                    {TOD_HEATS[heatOfCard(id)].name}
+                  <span className="flex-1 text-body text-cream/90">{tx(c.text)}</span>
+                  <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-label text-muted-foreground">
+                    {tx(TOD_HEATS[heatOfCard(id)].name)}
                   </span>
                 </div>
               );
@@ -240,7 +242,7 @@ export function TruthOrDare() {
         </div>
         <div className="flex justify-center">
           <Button onClick={() => emit("restart")} className={accentBtn} style={accentStyle}>
-            Shuffle a new night
+            {tx("Shuffle a new night")}
           </Button>
         </div>
       </div>
@@ -250,29 +252,29 @@ export function TruthOrDare() {
   return (
     <GameStage gameId="truth_or_dare" dimmed={dimmed}>
       <div className="relative flex shrink-0 flex-col items-center gap-1 text-center">
-        <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Card {Math.min(state.turn + 1, TOD_NIGHT_TURNS)} of {TOD_NIGHT_TURNS} · {TOD_HEATS[heat].name}
+        <p className="text-label font-semibold text-muted-foreground">
+          {tx("Card {{min}} of {{TOD_NIGHT_TURNS}} · {{name}}", { min: Math.min(state.turn + 1, TOD_NIGHT_TURNS), TOD_NIGHT_TURNS, name: tx(TOD_HEATS[heat].name) })}
         </p>
-        <p key={title} className="text-title italic text-cream animate-fade-in">{title}</p>
+        <p key={title} className="lp-serif text-2xl leading-tight text-cream animate-fade-in">{title}</p>
         <p key={status} aria-live="polite" className="min-h-[1rem] text-label text-muted-foreground animate-fade-in">{status}</p>
       </div>
 
       {/* Heat dial */}
-      <div className="relative flex justify-center gap-2" aria-label="Heat">
+      <div className="relative flex justify-center gap-2" aria-label={tx("Heat")}>
         {([1, 2, 3] as const).map((h) => (
           <span
             key={h}
             className={[
-              "rounded-full border px-3 py-1 text-label uppercase tracking-[0.22em]",
+              "rounded-full border px-3 py-1 text-label",
               h === heat
                 ? "border-transparent text-primary-foreground"
                 : h < heat
-                  ? "border-white/10 text-muted-foreground/50"
+                  ? "border-white/10 text-muted-foreground"
                   : "border-white/15 text-muted-foreground",
             ].join(" ")}
             style={h === heat ? { backgroundColor: "var(--room-accent)" } : undefined}
           >
-            {TOD_HEATS[h].name}
+            {tx(TOD_HEATS[h].name)}
           </span>
         ))}
       </div>
@@ -286,7 +288,7 @@ export function TruthOrDare() {
               <span className="dr-tod-back dr-tod-back--1" />
             </div>
             <Button onClick={() => emit("start_night")} className={accentBtn} style={accentStyle}>
-              I&apos;ll face the first card
+              {tx("I'll face the first card")}
             </Button>
             {tokensBar}
           </>
@@ -295,31 +297,31 @@ export function TruthOrDare() {
         {state.phase === "decide" && iPerform && (
           <>
             <div className="dr-coin dr-coin--spin" aria-hidden>
-              <span className="dr-coin-face">Truth</span>
-              <span className="dr-coin-face dr-coin-face--dare">Dare</span>
+              <span className="dr-coin-face">{tx("Truth")}</span>
+              <span className="dr-coin-face dr-coin-face--dare">{tx("Dare")}</span>
             </div>
-            <p className="text-body text-muted-foreground animate-pulse">the coin is in {partnerName}&apos;s hand…</p>
+            <p className="text-body text-muted-foreground animate-pulse">{tx("the coin is in {{partnerName}}'s hand…", { partnerName })}</p>
           </>
         )}
 
         {state.phase === "decide" && !iPerform && (
           <div className="flex flex-col items-center gap-3">
             <div className="flex gap-3">
-              <Button onClick={() => chooseKind("truth")} variant="outline" className={quietBtn + " px-8 py-6 text-title italic"}>
-                Truth
+              <Button onClick={() => chooseKind("truth")} variant="outline" className={quietBtn + " px-8 py-6 text-title"}>
+                {tx("Truth")}
               </Button>
-              <Button onClick={() => chooseKind("dare")} className={accentBtn + " px-8 py-6 text-title italic"} style={accentStyle}>
-                Dare
+              <Button onClick={() => chooseKind("dare")} className={accentBtn + " px-8 py-6 text-title"} style={accentStyle}>
+                {tx("Dare")}
               </Button>
             </div>
-            <p className="text-label text-muted-foreground">{partnerName} doesn&apos;t get a vote.</p>
+            <p className="text-label text-muted-foreground">{tx("{{partnerName}} doesn't get a vote.", { partnerName })}</p>
           </div>
         )}
 
         {state.phase === "stakes" && !coinSettled && (
           <div className={["dr-coin", state.kind === "dare" ? "dr-coin--dare" : "dr-coin--truth"].join(" ")} aria-hidden>
-            <span className="dr-coin-face">Truth</span>
-            <span className="dr-coin-face dr-coin-face--dare">Dare</span>
+            <span className="dr-coin-face">{tx("Truth")}</span>
+            <span className="dr-coin-face dr-coin-face--dare">{tx("Dare")}</span>
           </div>
         )}
 
@@ -328,19 +330,19 @@ export function TruthOrDare() {
             <div className="dr-beam" aria-hidden />
             <blockquote
               className={[
-                "dr-plaque w-full max-w-md text-left",
+                "dr-plaque w-full max-w-md text-start",
                 state.phase === "judged" && state.delivered === false ? "opacity-70 grayscale-[0.4]" : "",
                 typed.complete ? "dr-plaque--settled" : "",
               ].join(" ")}
             >
               <span className="dr-plaque-glyph" aria-hidden>{card.kind === "truth" ? "T" : "D"}</span>
-              <p className="flex items-center gap-2 text-label font-semibold uppercase tracking-[0.28em]" style={{ color: "var(--room-accent)" }}>
-                {card.kind} · {TOD_HEATS[heatOfCard(card.id)].name}
+              <p className="flex items-center gap-2 text-label font-semibold" style={{ color: "var(--room-accent)" }}>
+                {card.kind === "truth" ? tx("Truth") : tx("Dare")} · {tx(TOD_HEATS[heatOfCard(card.id)].name)}
                 {state.doubled && (
-                  <span className="rounded-full border px-2 py-0.5" style={{ borderColor: "var(--room-accent)" }}>double</span>
+                  <span className="rounded-full border px-2 py-0.5" style={{ borderColor: "var(--room-accent)" }}>{tx("double")}</span>
                 )}
               </p>
-              <p className="mt-2 text-title italic leading-snug text-cream">
+              <p className="mt-2 lp-serif text-2xl leading-snug text-cream">
                 {typed.shown}
                 {!typed.complete && <span className="dr-caret" aria-hidden />}
               </p>
@@ -349,16 +351,16 @@ export function TruthOrDare() {
             {state.phase === "stakes" && typed.complete && iPerform && (
               <div className="flex flex-wrap items-center justify-center gap-2 animate-fade-in">
                 <Button onClick={() => emit("take", { doubled: false })} className={accentBtn} style={accentStyle}>
-                  I&apos;ll take it
+                  {tx("I'll take it")}
                 </Button>
                 <Button onClick={() => emit("take", { doubled: true })} variant="outline" className={quietBtn} style={{ borderColor: "var(--room-accent)", color: "var(--room-accent)" }}>
-                  Double it
+                  {tx("Double it")}
                 </Button>
                 <Button onClick={burn} disabled={myBurnsLeft <= 0} variant="outline" className={quietBtn}>
-                  Burn it ({myBurnsLeft})
+                  {tx("Burn it ({{myBurnsLeft}})", { myBurnsLeft })}
                 </Button>
                 <p className="w-full text-center text-label text-muted-foreground">
-                  Doubling pays two tokens. Burning locks it in the vault for the end of the night.
+                  {tx("Doubling pays two tokens. Burning locks it in the vault for the end of the night.")}
                 </p>
               </div>
             )}
@@ -371,10 +373,10 @@ export function TruthOrDare() {
                 {!iPerform && (
                   <div className="flex gap-2">
                     <Button onClick={() => rule(true)} className={accentBtn} style={accentStyle}>
-                      Delivered
+                      {tx("Delivered")}
                     </Button>
                     <Button onClick={() => rule(false)} variant="outline" className={quietBtn}>
-                      Dodged
+                      {tx("Dodged")}
                     </Button>
                   </div>
                 )}
@@ -386,15 +388,15 @@ export function TruthOrDare() {
                 {tokensBar}
                 <div className="flex gap-2">
                   {tryRoom && state.turn + 1 >= TRY_CAPS.truth_or_dare_turns ? (
-                    <TryCurtain line="One card each was the taste. Six a night, Warm to Bare, in a date room." />
+                    <TryCurtain line={tx("One card each was the taste. Six a night, Warm to Bare, in a date room.")} />
                   ) : (
                   <Button onClick={() => emit("next_turn")} className={accentBtn} style={accentStyle}>
-                    {state.turn + 1 >= TOD_NIGHT_TURNS ? "See the night" : "Next card"}
+                    {state.turn + 1 >= TOD_NIGHT_TURNS ? tx("See the night") : tx("Next card")}
                   </Button>
                   )}
                   {state.turn + 1 < TOD_NIGHT_TURNS && (
                     <Button onClick={() => emit("end_night")} variant="outline" className={quietBtn}>
-                      End the night
+                      {tx("End the night")}
                     </Button>
                   )}
                 </div>

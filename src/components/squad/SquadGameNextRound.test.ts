@@ -54,6 +54,6 @@ describe("the next round", () => {
     // The refusal that matters is the server's, since it counts its own
     // members. A silent wait was the bug.
     expect(dealer).toContain('code === "not_enough_players"');
-    expect(dealer).toContain("needs ${info.min} players");
+    expect(dealer).toContain("needs {{min}} players");
   });
 });

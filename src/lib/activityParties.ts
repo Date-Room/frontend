@@ -10,6 +10,7 @@
  * gets the whole picture from the presence snapshot, which no stream of
  * "X opened Y" events could ever give them.
  */
+import { tx } from "@/i18n/tx";
 import type { PresenceState } from "@/lib/realtime/roomChannel";
 import { SOMEONE, peopleAre } from "@/lib/people";
 
@@ -148,5 +149,5 @@ export function amIn(
  */
 export function partyLine(party: ActivityParty): string {
   const { subject, verb } = peopleAre(party.people.map((p) => p.displayName));
-  return `${subject} ${verb} in here`;
+  return verb === "is" ? tx("{{subject}} is in here", { subject }) : tx("{{subject}} are in here", { subject });
 }

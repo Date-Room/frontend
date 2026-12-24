@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, Globe } from "lucide-react";
@@ -24,6 +25,7 @@ export function LandingLanguageMenu({
   panelSide = "right",
   iconOnly = false,
 }: Props) {
+  useLang();
   const { i18n } = useTranslation();
   const current = i18n.language as AppLocale;
   const active = APP_LOCALES.find((loc) => loc.code === current) ?? APP_LOCALES[0];
@@ -52,7 +54,7 @@ export function LandingLanguageMenu({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={iconOnly ? `Language: ${active.nativeLabel}` : undefined}
+        aria-label={iconOnly ? tx("Language: {{nativeLabel}}", { nativeLabel: active.nativeLabel }) : undefined}
         className={cn(
           "flex items-center rounded-full border border-lpborder/60 text-lpmuted transition hover:border-lpborder hover:text-lpcream",
           iconOnly ? "gap-0 p-2" : "gap-1.5 px-3 py-1.5 text-body",
@@ -73,7 +75,7 @@ export function LandingLanguageMenu({
           role="listbox"
           className={cn(
             "absolute z-50 min-w-[10rem] overflow-hidden rounded-xl border border-lpborder/60 bg-lpcard shadow-xl",
-            panelSide === "left" ? "left-0" : "right-0",
+            panelSide === "left" ? "start-0" : "end-0",
             align === "up" ? "bottom-full mb-2" : "top-full mt-2",
           )}
         >
@@ -85,7 +87,7 @@ export function LandingLanguageMenu({
                 aria-selected={current === loc.code}
                 onClick={() => pick(loc.code)}
                 className={cn(
-                  "flex w-full items-center gap-3 px-4 py-2.5 text-left text-body text-lpcream/85 transition hover:bg-lpcream/[0.06] hover:text-lpcream",
+                  "flex w-full items-center gap-3 px-4 py-2.5 text-start text-body text-lpcream/85 transition hover:bg-lpcream/[0.06] hover:text-lpcream",
                   i > 0 && "border-t border-lpborder/40",
                 )}
               >

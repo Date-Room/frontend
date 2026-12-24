@@ -1,6 +1,7 @@
 /**
  * In-session time extensions — add minutes to the live room timer.
  */
+import { tx, txMark, uiLocale } from "@/i18n/tx";
 import { runMpesaPayment } from "@/lib/mpesaFlow";
 import { api } from "@/lib/api";
 import {
@@ -70,13 +71,15 @@ export function upgradePackRows(config: TimeExtensionConfig): (UpgradePack & {
   const packs = [...(config.upgrade_packs ?? [])].sort((a, b) => (b.save_percent ?? 0) - (a.save_percent ?? 0));
   return packs.map((p, i) => {
     const hours = p.minutes / 60;
-    const words: Record<number, string> = { 1: "one", 2: "two", 3: "three" };
-    const length = `${words[hours] ?? hours}-hour`;
     return {
       ...p,
-      title: p.id === "long_pack" ? "Long Pack" : "Date Pack",
-      sub: `${p.sessions} ${length} dates · this one starts now`,
-      badge: p.save_percent ? `Save ${p.save_percent}%` : null,
+      title: p.id === "long_pack" ? tx("Long Pack") : tx("Date Pack"),
+      sub: hours === 1
+        ? tx("{{count}} one-hour dates · this one starts now", { count: p.sessions })
+        : hours === 2
+          ? tx("{{count}} two-hour dates · this one starts now", { count: p.sessions })
+          : tx("{{count}} dates of {{hours}} hours · this one starts now", { count: p.sessions, hours }),
+      badge: p.save_percent ? tx("Save {{save_percent}}%", { save_percent: p.save_percent }) : null,
       bestValue: i === 0 && packs.length > 1,
     };
   });
@@ -85,7 +88,7 @@ export function upgradePackRows(config: TimeExtensionConfig): (UpgradePack & {
 /** Pure: "KES 600" / "$4.99". */
 export function formatPackPrice(pack: Pick<UpgradePack, "amount" | "currency">): string {
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(uiLocale(), {
       style: "currency",
       currency: pack.currency,
       minimumFractionDigits: pack.currency === "USD" ? 2 : 0,
@@ -108,7 +111,7 @@ export function upgradeRoomWithOwnedPack(
 export async function buyPackForRoom(roomId: string, pack: UpgradePackId, phone: string): Promise<void> {
   const number = phone.trim();
   await runMpesaPayment({
-    label: pack === "long_pack" ? "Long Pack" : "Date Pack",
+    label: pack === "long_pack" ? tx("Long Pack") : tx("Date Pack"),
     start: () =>
       api.post<{ transaction_id: string }>("/v1/billing/mpesa/stk-push", {
         phone: number,
@@ -128,7 +131,7 @@ export function announceRoomPlanChanged(): void {
 export const TIME_EXTENSION_CATALOG: TimeExtensionProduct[] = [
   {
     id: "time_15",
-    label: "15 minutes",
+    label: txMark("15 minutes"),
     minutes: 15,
     amount: 0.99,
     currency: "USD",
@@ -136,7 +139,7 @@ export const TIME_EXTENSION_CATALOG: TimeExtensionProduct[] = [
   },
   {
     id: "time_30",
-    label: "30 minutes",
+    label: txMark("30 minutes"),
     minutes: 30,
     amount: 1.99,
     currency: "USD",
@@ -144,7 +147,7 @@ export const TIME_EXTENSION_CATALOG: TimeExtensionProduct[] = [
   },
   {
     id: "time_60",
-    label: "1 hour",
+    label: txMark("1 hour"),
     minutes: 60,
     amount: 2.99,
     currency: "USD",
@@ -225,7 +228,7 @@ export function devPurchaseTimeExtension(
 
 export function formatTimeExtensionPrice(product: TimeExtensionProduct): string {
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(uiLocale(), {
       style: "currency",
       currency: product.currency,
       minimumFractionDigits: product.currency === "USD" ? 2 : 0,
@@ -253,10 +256,10 @@ export function timeCheckoutBlockedMessage(
 ): string | null {
   if (isTimeStoreCheckout(config)) return STORE_ONLY_MESSAGE;
   if (config.payment_provider === "mpesa" && !config.country_code) {
-    return "Set your country in Manage profile before paying with M-Pesa.";
+    return tx("Set your country in Manage profile before paying with M-Pesa.");
   }
   if (!isTimeCheckoutReady(config)) {
-    return `Checkout is not available yet — ${paymentRailLabel(config.payment_provider)} is not configured on the server.`;
+    return tx("Checkout is not available yet — {{paymentRailLabel}} is not configured on the server.", { paymentRailLabel: paymentRailLabel(config.payment_provider) });
   }
   return null;
 }
@@ -285,7 +288,7 @@ export async function purchaseTimeExtension(
     }
     const countryCode = config.country_code;
     await runMpesaPayment({
-      label: "extra time",
+      label: tx("extra time"),
       start: () =>
         initiateTimeExtensionMpesa(roomId, { product, phone: phone.trim(), country_code: countryCode }),
     });

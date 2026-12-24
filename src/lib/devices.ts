@@ -6,6 +6,7 @@
  * preference resolves to `undefined` = browser/system default.
  */
 
+import { tx } from "@/i18n/tx";
 import { mobilePlatform, type MobilePlatform } from "@/lib/appStores";
 
 export type DeviceKind = "audioinput" | "videoinput" | "audiooutput";
@@ -99,7 +100,7 @@ export function deviceLabel(
 
 /** Human noun for a kind, for toasts/section headers. */
 export function deviceKindNoun(kind: DeviceKind): string {
-  return kind === "videoinput" ? "Camera" : kind === "audiooutput" ? "Speaker" : "Microphone";
+  return kind === "videoinput" ? tx("Camera") : kind === "audiooutput" ? tx("Speaker") : tx("Microphone");
 }
 
 /** Speaker (audiooutput) routing works only where the browser supports
@@ -158,13 +159,13 @@ export function stopReplacedStream(prev: MediaStream | null, next: MediaStream |
 export function cameraErrorMessage(err: unknown): string | null {
   const name = err && typeof err === "object" && "name" in err ? String((err as { name: unknown }).name) : "";
   if (name === "NotAllowedError" || name === "SecurityError") {
-    return "Camera is blocked. Allow it in your browser's site settings to be seen.";
+    return tx("Camera is blocked. Allow it in your browser's site settings to be seen.");
   }
   if (name === "NotReadableError" || name === "AbortError") {
-    return "Your camera is busy in another app. Close it there and turn the camera back on.";
+    return tx("Your camera is busy in another app. Close it there and turn the camera back on.");
   }
   if (name === "NotFoundError" || name === "OverconstrainedError") {
-    return "No camera found on this device.";
+    return tx("No camera found on this device.");
   }
   return null;
 }

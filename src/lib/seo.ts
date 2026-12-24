@@ -1,12 +1,14 @@
 /** Canonical SEO copy for the marketing landing page. */
+import { txMark } from "@/i18n/tx";
+
 export const SITE_URL = "https://dateroom.io";
 
 export const LANDING_SEO = {
-  title: "DateRoom | The Room Before the Phone Number",
+  title: txMark("DateRoom | The Room Before the Phone Number"),
   description:
-    "Every room is a date. Private rooms for a first date, a date night or a night in with friends, with things to do together. No phone numbers, nothing to install.",
+    txMark("Every room is a date. Private rooms for a first date, a date night or a night in with friends, with things to do together. No phone numbers, nothing to install."),
   ogImage: `${SITE_URL}/assets/dateroom-preview.jpg`,
-  ogImageAlt: "DateRoom, a private room you share with a code.",
+  ogImageAlt: txMark("DateRoom, a private room you share with a code."),
   canonical: SITE_URL,
   themeColor: "#111111",
 } as const;

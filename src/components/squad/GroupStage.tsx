@@ -20,6 +20,7 @@
  *   call hands them up through the stage context), so they never move.
  *   Only the full-screen film strip keeps its own.
  */
+import { tx, txMark, useLang } from "@/i18n/tx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVideoFit } from "@/hooks/useVideoFit";
 import { useGridColumns } from "@/hooks/useGridColumns";
@@ -104,6 +105,7 @@ function useMinute(): Date {
 }
 
 export function GroupStage({ roomId, layout, bare }: Props) {
+  useLang();
   const focus = layout === "focus";
   const stage = useSquadStage();
   const wide = useWideViewport();
@@ -252,11 +254,11 @@ export function GroupStage({ roomId, layout, bare }: Props) {
             .then((r) =>
               toast.message(
                 r.muted.length
-                  ? `${what.camera ? "Turned off" : "Muted"} ${name.split(" ")[0]}'s ${what.camera ? "camera" : "microphone"}`
-                  : `${name.split(" ")[0]}'s ${what.camera ? "camera" : "microphone"} is already off`,
+                  ? what.camera ? tx("Turned off {{split}}'s camera", { split: name.split(" ")[0] }) : tx("Muted {{split}}'s microphone", { split: name.split(" ")[0] })
+                  : what.camera ? tx("{{split}}'s camera is already off", { split: name.split(" ")[0] }) : tx("{{split}}'s microphone is already off", { split: name.split(" ")[0] }),
               ),
             )
-            .catch(() => toast.error("Couldn't reach the call. Try again."));
+            .catch(() => toast.error(tx("Couldn't reach the call. Try again.")));
         }
       : undefined;
     return (
@@ -283,7 +285,7 @@ export function GroupStage({ roomId, layout, bare }: Props) {
     <div className="flex flex-col items-center gap-1.5">
       <button
         type="button"
-        aria-label={isMicrophoneEnabled ? "Mute" : "Unmute"}
+        aria-label={isMicrophoneEnabled ? tx("Mute") : tx("Unmute")}
         onClick={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}
         className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-ondark hover:bg-black/70"
       >
@@ -291,7 +293,7 @@ export function GroupStage({ roomId, layout, bare }: Props) {
       </button>
       <button
         type="button"
-        aria-label={isCameraEnabled ? "Camera off" : "Camera on"}
+        aria-label={isCameraEnabled ? tx("Camera off") : tx("Camera on")}
         onClick={() => void localParticipant.setCameraEnabled(!isCameraEnabled)}
         className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-ondark hover:bg-black/70"
       >
@@ -303,7 +305,7 @@ export function GroupStage({ roomId, layout, bare }: Props) {
   const clockChip = !bare && clock && (
     <div
       className={cn(
-        "pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
+        "pointer-events-none absolute start-3 top-3 z-10 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
         ending ? "bg-fill text-primary-foreground" : "bg-black/60 text-ondark",
       )}
     >
@@ -355,7 +357,7 @@ export function GroupStage({ roomId, layout, bare }: Props) {
             style={style}
             className="flex shrink-0 items-center justify-center rounded-2xl border-2 border-dashed border-primary/60 text-sm font-semibold text-primary"
           >
-            {id === self ? "You" : (m?.display_name ?? "Friend")} · in the middle
+            {tx("{{value}} · in the middle", { value: id === self ? tx("You") : (m?.display_name ?? tx("Friend")) })}
           </div>
         );
       }
@@ -364,7 +366,7 @@ export function GroupStage({ roomId, layout, bare }: Props) {
           key={id}
           style={style}
           draggable
-          title="Drag onto another seat to swap"
+          title={tx("Drag onto another seat to swap")}
           onDragStart={(e) => {
             e.dataTransfer.setData("text/plain", id);
             e.dataTransfer.effectAllowed = "move";
@@ -412,9 +414,9 @@ export function GroupStage({ roomId, layout, bare }: Props) {
                 {mode === "spotlight" && cue?.caption && (
                   <p
                     key={cue.caption}
-                    className="pointer-events-none absolute inset-x-0 top-0 animate-in rounded-t-2xl bg-gradient-to-b from-black/75 via-black/45 to-transparent px-3 pb-8 pt-3 text-center font-serif text-2xl font-semibold text-primary drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] fade-in zoom-in-95 duration-500 sm:text-3xl"
+                    className="pointer-events-none absolute inset-x-0 top-0 animate-in rounded-t-2xl bg-gradient-to-b from-black/75 via-black/45 to-transparent px-3 pb-8 pt-3 text-center font-serif font-medium text-2xl text-primary drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] fade-in zoom-in-95 duration-500 sm:text-3xl"
                   >
-                    {cue.caption}
+                    {tx(cue.caption)}
                   </p>
                 )}
               </div>
@@ -466,9 +468,9 @@ export function GroupStage({ roomId, layout, bare }: Props) {
             {mode === "spotlight" && cue?.caption && (
               <p
                 key={cue.caption}
-                className="pointer-events-none absolute inset-x-0 top-0 animate-in rounded-t-2xl bg-gradient-to-b from-black/75 via-black/45 to-transparent px-3 pb-8 pt-3 text-center font-serif text-2xl font-semibold text-primary drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] fade-in zoom-in-95 duration-500 sm:text-3xl"
+                className="pointer-events-none absolute inset-x-0 top-0 animate-in rounded-t-2xl bg-gradient-to-b from-black/75 via-black/45 to-transparent px-3 pb-8 pt-3 text-center font-serif font-medium text-2xl text-primary drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] fade-in zoom-in-95 duration-500 sm:text-3xl"
               >
-                {cue.caption}
+                {tx(cue.caption)}
               </p>
             )}
           </div>
@@ -488,7 +490,7 @@ export function GroupStage({ roomId, layout, bare }: Props) {
       <div className="flex h-full w-full flex-col gap-2 bg-black/40 p-2">
         <div className="flex shrink-0 items-center gap-3">
           {clockPill}
-          <p className="min-w-0 flex-1 text-sm leading-snug text-cream/85">{cue?.hint}</p>
+          <p className="min-w-0 flex-1 text-sm leading-snug text-cream/85">{tx(cue?.hint)}</p>
           {byId.has(self) && <div className="h-[76px] w-[58px] shrink-0">{gface(self, "self")}</div>}
         </div>
         <div
@@ -580,9 +582,9 @@ export function GroupStage({ roomId, layout, bare }: Props) {
 type FaceSize = "big" | "spot" | "tile" | "self" | "bubble" | "mini";
 
 const BADGE_TEXT: Record<NonNullable<FaceCue["badge"]>, string> = {
-  in: "✓ in",
+  in: txMark("✓ in"),
   thinking: "•••",
-  reading: "📖 reading",
+  reading: txMark("📖 reading"),
 };
 
 function Face({
@@ -612,6 +614,7 @@ function Face({
   /** Someone else's face: mute their mic or turn off their camera. */
   onMute?: (what: MuteWhat) => void;
 }) {
+  useLang();
   // What a seat does with a feed that is not its shape.
   //
   // This used to ask only whether the phone was held upright, and only
@@ -673,11 +676,11 @@ function Face({
   const badge = cue?.badge ? (
     <span
       className={cn(
-        "absolute right-1.5 top-1.5 z-10 rounded-full px-2 py-0.5 text-[11px] font-bold",
+        "absolute end-1.5 top-1.5 z-10 rounded-full px-2 py-0.5 text-[11px] font-bold",
         cue.badge === "in" ? "bg-emerald-400 text-emerald-950" : "bg-black/65 text-ondark",
       )}
     >
-      {BADGE_TEXT[cue.badge]}
+      {tx(BADGE_TEXT[cue.badge])}
     </span>
   ) : null;
   const wrap = (el: React.ReactElement, cls: string) =>
@@ -685,9 +688,9 @@ function Face({
       <button
         type="button"
         onClick={onTap}
-        aria-label={`Pick ${name}`}
+        aria-label={tx("Pick {{name}}", { name })}
         aria-pressed={Boolean(cue?.picked)}
-        className={cn("focus-ring text-left transition", cls)}
+        className={cn("focus-ring text-start transition", cls)}
       >
         {el}
       </button>
@@ -717,12 +720,12 @@ function Face({
             className={cn("rounded-full object-cover", spot ? "h-28 w-28" : "h-9 w-9")}
           />
         ) : (
-          <span className={cn("font-serif font-semibold text-cream", spot ? "text-6xl" : "text-lg")}><FaceMark name={name} /></span>
+          <span className={cn("font-serif font-medium text-cream", spot ? "text-6xl" : "text-lg")}><FaceMark name={name} /></span>
         )}
         <span
           className={cn(
             "absolute inset-x-1 bottom-1 truncate rounded bg-black/60 px-1 text-center font-semibold text-ondark",
-            spot ? "text-sm" : "text-[10px]",
+            spot ? "text-sm" : "text-xs",
           )}
         >
           <PersonLabel name={name} isMe={isMe} />
@@ -759,8 +762,8 @@ function Face({
           <span className="truncate font-semibold text-cream">
             <PersonLabel name={name} isMe={isMe} />
           </span>
-          {place && <span className="ml-auto shrink-0 truncate text-cream/70">{place}</span>}
-          {onMute && <FaceMenu name={name} hasVideo={hasVideo} onMute={onMute} className={place ? "" : "ml-auto"} small />}
+          {place && <span className="ms-auto shrink-0 truncate text-cream/70">{place}</span>}
+          {onMute && <FaceMenu name={name} hasVideo={hasVideo} onMute={onMute} className={place ? "" : "ms-auto"} small />}
         </div>
       </div>
     );
@@ -791,8 +794,8 @@ function Face({
         </div>
         <span className="max-w-full truncate text-[11px] text-cream/85">{name}</span>
         {cue?.badge && (
-          <span className={cn("text-[10px] font-bold", cue.badge === "in" ? "text-emerald-300" : "text-cream/60")}>
-            {BADGE_TEXT[cue.badge]}
+          <span className={cn("text-xs font-bold", cue.badge === "in" ? "text-emerald-300" : "text-cream/60")}>
+            {tx(BADGE_TEXT[cue.badge])}
           </span>
         )}
       </>,
@@ -820,21 +823,21 @@ function Face({
           className="aspect-square h-[62%] max-h-28 w-auto rounded-full object-cover"
         />
       ) : (
-        <span className="flex aspect-square h-[62%] max-h-28 items-center justify-center rounded-full bg-primary/25 font-serif text-3xl font-semibold text-cream sm:text-4xl">
+        <span className="flex aspect-square h-[62%] max-h-28 items-center justify-center rounded-full bg-primary/25 font-serif font-medium text-3xl text-cream sm:text-4xl">
           <FaceMark name={name} />
         </span>
       )}
       {talking && (
         // Top right: the clock sits top left on the first tile.
-        <span className="absolute right-3 top-3 rounded-full bg-fill px-2 py-0.5 text-[11px] font-bold text-fill-foreground">
-          Talking
+        <span className="absolute end-3 top-3 rounded-full bg-fill px-2 py-0.5 text-[11px] font-bold text-fill-foreground">
+          {tx("Talking")}
         </span>
       )}
       <div className="absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-xl bg-black/65 px-3 py-1.5">
         {/* The name always shows in full; the city and clock give way first. */}
         <span className="max-w-[70%] shrink-0 truncate text-sm font-semibold text-cream">{name}</span>
-        {place && <span className="ml-auto min-w-0 truncate text-xs text-cream/75">{place}</span>}
-        {onMute && <FaceMenu name={name} hasVideo={hasVideo} onMute={onMute} className={place ? "" : "ml-auto"} />}
+        {place && <span className="ms-auto min-w-0 truncate text-xs text-cream/75">{place}</span>}
+        {onMute && <FaceMenu name={name} hasVideo={hasVideo} onMute={onMute} className={place ? "" : "ms-auto"} />}
       </div>
     </div>,
     // Always fill the space given: a seat, a grid cell. Left to its content,
@@ -846,13 +849,14 @@ function Face({
 
 /** The sixth space at a full table: the squad's league, top three. */
 function ScoresSeat({ roomId, self, style }: { roomId: string; self: string; style: React.CSSProperties }) {
+  useLang();
   const league = useQuery({ queryKey: ["squad-league", roomId], queryFn: () => getSquadLeague(roomId) });
   const rows = (league.data ?? []).slice(0, 3);
   return (
     <div style={style} className="flex shrink-0 flex-col justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4">
-      <p className="dr-eyebrow text-primary/85">Squad league</p>
+      <p className="dr-eyebrow text-primary/85">{tx("Squad league")}</p>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Points land here after the first reveal.</p>
+        <p className="text-sm text-muted-foreground">{tx("Points land here after the first reveal.")}</p>
       ) : (
         rows.map((r, i) => (
           <div key={r.user_id} className="flex items-center gap-2 text-sm">
@@ -888,14 +892,15 @@ function FaceMenu({
   className?: string;
   small?: boolean;
 }) {
+  useLang();
   const [open, setOpen] = useState(false);
   const first = name.split(" ")[0];
-  const item = "block w-full whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm text-cream hover:bg-white/[0.08]";
+  const item = "block w-full whitespace-nowrap rounded-lg px-3 py-2 text-start text-sm text-cream hover:bg-white/[0.08]";
   return (
     <div className={cn("relative shrink-0", className)} onPointerDown={(e) => e.stopPropagation()}>
       <button
         type="button"
-        aria-label={`Options for ${first}`}
+        aria-label={tx("Options for {{first}}", { first })}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
@@ -907,17 +912,17 @@ function FaceMenu({
       </button>
       {open && (
         <>
-          <button type="button" aria-label="Close" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
-          <div className="absolute bottom-full right-0 z-40 mb-2 min-w-[11rem] rounded-xl border border-white/10 bg-card/95 p-1 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+          <button type="button" aria-label={tx("Close")} className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
+          <div className="absolute bottom-full end-0 z-40 mb-2 min-w-[11rem] rounded-xl border border-white/10 bg-card/95 p-1 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
             <button type="button" className={item} onClick={() => { setOpen(false); onMute({ microphone: true }); }}>
-              Mute {first}
+              {tx("Mute {{first}}", { first })}
             </button>
             {hasVideo && (
               <button type="button" className={item} onClick={() => { setOpen(false); onMute({ camera: true }); }}>
-                Turn off {first}'s camera
+                {tx("Turn off {{first}}'s camera", { first })}
               </button>
             )}
-            <p className="px-3 pb-1.5 pt-1 text-[11px] text-muted-foreground">They can turn it back on.</p>
+            <p className="px-3 pb-1.5 pt-1 text-[11px] text-muted-foreground">{tx("They can turn it back on.")}</p>
           </div>
         </>
       )}

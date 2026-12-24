@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { isMpesaStillConfirming } from "@/lib/mpesaFlow";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -42,6 +43,7 @@ export function AddMoreTimeCheckout({
   onTimeAdded,
   mode = "time",
 }: AddMoreTimeCheckoutProps) {
+  useLang();
   const [phone, setPhone] = useState("");
   const [busyProduct, setBusyProduct] = useState<TimeExtensionProductId | UpgradePackId | null>(
     null,
@@ -89,17 +91,17 @@ export function AddMoreTimeCheckout({
         if (!phone.trim()) throw new Error("Enter your M-Pesa number first.");
         await buyPackForRoom(roomId, pack.id, phone);
       }
-      const length = pack.minutes === 60 ? "full hour" : `${pack.minutes / 60} hours`;
-      await finishUpgrade(`${pack.title}: every game is open and you have a ${length} from now.`);
+      const length = pack.minutes === 60 ? tx("full hour") : tx("full {{count}} hours", { count: pack.minutes / 60 });
+      await finishUpgrade(tx("{{title}}: every game is open and you have a {{length}} from now.", { title: tx(pack.title), length }));
     } catch (e) {
-      if (isMpesaStillConfirming(e)) toast.message(e.message);
-      else toast.error(e instanceof Error ? e.message : "Couldn't upgrade the date.");
+      if (isMpesaStillConfirming(e)) toast.message(tx(e.message));
+      else toast.error(e instanceof Error ? tx(e.message) : tx("Couldn't upgrade the date."));
     } finally {
       setBusyProduct(null);
     }
   }
   const loadError =
-    isError && error instanceof Error ? error.message : isError ? "Could not load checkout." : null;
+    isError && error instanceof Error ? error.message : isError ? tx("Could not load checkout.") : null;
 
   async function handleBuy(product: TimeExtensionProduct) {
     if (!config || blocked || !canPay) return;
@@ -114,8 +116,8 @@ export function AddMoreTimeCheckout({
       if (outcome.result === "completed") {
         toast.success(
           config.is_try
-            ? `${product.label} added, and the full room is unlocked: every game is open.`
-            : `${product.label} added — enjoy your extra time.`,
+            ? tx("{{label}} added, and the full room is unlocked: every game is open.", { label: tx(product.label) })
+            : tx("{{label}} added — enjoy your extra time.", { label: tx(product.label) }),
         );
         announceRoomPlanChanged();
         const nextExpiry =
@@ -126,8 +128,8 @@ export function AddMoreTimeCheckout({
         }
       }
     } catch (e) {
-      if (isMpesaStillConfirming(e)) toast.message(e.message);
-      else toast.error(e instanceof Error ? e.message : "Payment could not start.");
+      if (isMpesaStillConfirming(e)) toast.message(tx(e.message));
+      else toast.error(e instanceof Error ? tx(e.message) : tx("Payment could not start."));
     } finally {
       setBusyProduct(null);
     }
@@ -135,7 +137,7 @@ export function AddMoreTimeCheckout({
 
   const timeHeading =
     packs.length > 0 ? (
-      <p className="pt-1 text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">Just this date</p>
+      <p className="pt-1 text-label font-semibold text-muted-foreground">{tx("Just this date")}</p>
     ) : null;
 
   const timeList = (
@@ -152,12 +154,12 @@ export function AddMoreTimeCheckout({
                     <Clock className="h-4 w-4" aria-hidden />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-cream">{product.label}</p>
+                    <p className="font-medium text-cream">{tx(product.label)}</p>
                     <p className="text-label text-muted-foreground">{price}</p>
                   </div>
                   {isStore ? (
-                    <span className="shrink-0 rounded-full border border-white/10 px-3 py-2 text-label font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                      In app
+                    <span className="shrink-0 rounded-full border border-white/10 px-3 py-2 text-label font-semibold text-muted-foreground">
+                      {tx("In app")}
                     </span>
                   ) : (
                     <button
@@ -171,13 +173,13 @@ export function AddMoreTimeCheckout({
                       }
                       onClick={() => void handleBuy(product)}
                       className={cn(
-                        "shrink-0 rounded-full border border-primary/35 bg-primary/15 px-3 py-2 text-label font-bold uppercase tracking-[0.12em] text-primary transition hover:bg-primary/25 disabled:opacity-50",
+                        "shrink-0 rounded-full border border-primary/35 bg-primary/15 px-3 py-2 text-label text-primary transition hover:bg-primary/25 disabled:opacity-50",
                       )}
                     >
                       {busy ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                       ) : (
-                        <>Add · {price}</>
+                        <>{tx("Add · {{price}}", { price })}</>
                       )}
                     </button>
                   )}
@@ -208,35 +210,35 @@ export function AddMoreTimeCheckout({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium text-cream">{pack.title}</p>
+                    <p className="font-medium text-cream">{tx(pack.title)}</p>
                     {pack.badge && (
                       <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-label font-semibold text-emerald-300">
-                        {pack.badge}
+                        {tx(pack.badge)}
                       </span>
                     )}
                     {pack.bestValue && (
                       <span className="rounded-full border border-primary/40 px-2 py-0.5 text-label font-semibold text-primary">
-                        Best value
+                        {tx("Best value")}
                       </span>
                     )}
                   </div>
                   <p className="mt-0.5 text-label text-muted-foreground">
-                    {pack.sub}
-                    {pack.owned > 0 && ` · you have ${pack.owned} left`}
+                    {tx(pack.sub)}
+                    {pack.owned > 0 && tx(" · you have {{owned}} left", { owned: pack.owned })}
                   </p>
                 </div>
                 <button
                   type="button"
                   disabled={isPlaceholderData || !usable || busy || busyProduct !== null || (pack.owned === 0 && isMpesa && !phone.trim())}
                   onClick={() => void handlePack(pack)}
-                  className="shrink-0 rounded-full border border-primary/35 bg-primary/15 px-3 py-2 text-label font-bold uppercase tracking-[0.12em] text-primary transition hover:bg-primary/25 disabled:opacity-50"
+                  className="shrink-0 rounded-full border border-primary/35 bg-primary/15 px-3 py-2 text-label text-primary transition hover:bg-primary/25 disabled:opacity-50"
                 >
                   {busy ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                   ) : pack.owned > 0 ? (
-                    "Use one"
+                    tx("Use one")
                   ) : (
-                    <>Buy · {price}</>
+                    <>{tx("Buy · {{price}}", { price })}</>
                   )}
                 </button>
               </div>
@@ -249,7 +251,7 @@ export function AddMoreTimeCheckout({
   if (!canPay) {
     return (
       <p className="rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-body text-muted-foreground">
-        Sign in to add more time to this session.
+        {tx("Sign in to add more time to this session.")}
       </p>
     );
   }
@@ -264,14 +266,14 @@ export function AddMoreTimeCheckout({
             onClick={() => void refetch()}
             className="mt-2 font-semibold text-amber underline-offset-2 hover:underline"
           >
-            Try again
+            {tx("Try again")}
           </button>
         </div>
       )}
 
       {config.dev_checkout_enabled && (
         <p className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-2.5 text-label leading-relaxed text-emerald-100/90">
-          Dev checkout — purchases apply instantly without Stripe or M-Pesa.
+          {tx("Dev checkout — purchases apply instantly without Stripe or M-Pesa.")}
         </p>
       )}
 
@@ -290,26 +292,26 @@ export function AddMoreTimeCheckout({
       ) : (
         <>
           {timeList}
-          {packs.length > 0 && <p className="pt-1 text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">Or make it a full date</p>}
+          {packs.length > 0 && <p className="pt-1 text-label font-semibold text-muted-foreground">{tx("Or make it a full date")}</p>}
           {packSection}
         </>
       )}
 
       {isStore && (
-        <StoreDownloadCta note="Add more time in the DateRoom app." />
+        <StoreDownloadCta note={tx("Add more time in the DateRoom app.")} />
       )}
 
       {!isStore && isMpesa && !blocked && (
         <div className="space-y-2">
           <label
             htmlFor="time-mpesa-phone"
-            className="block text-label uppercase tracking-[0.22em] text-muted-foreground"
+            className="block text-label text-muted-foreground"
           >
-            M-Pesa number
+            {tx("M-Pesa number")}
           </label>
           <div className="relative">
             <Smartphone
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <input
@@ -319,27 +321,25 @@ export function AddMoreTimeCheckout({
               autoComplete="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="07XX XXX XXX"
-              className="w-full rounded-xl border border-white/[0.08] bg-black/25 py-3.5 pl-10 pr-4 text-body text-ondark placeholder:text-muted-foreground/45 focus:border-primary/25 focus:outline-none focus:ring-2 focus:ring-primary/35"
+              placeholder={tx("07XX XXX XXX")}
+              className="w-full rounded-xl border border-white/[0.08] bg-black/25 py-3.5 ps-10 pe-4 text-body text-ondark placeholder:text-muted-foreground/45 focus:border-primary/25 focus:outline-none focus:ring-2 focus:ring-primary/35"
             />
           </div>
           <p className="text-label leading-relaxed text-muted-foreground">
-            {packs.length > 0 ? "Tap Buy or Add" : "Tap Add on a duration"}: you&apos;ll get an{" "}
-            {paymentRailLabel(config.payment_provider)} prompt on this phone.
+            {packs.length > 0 ? tx("Tap Buy or Add: you'll get an {{paymentRailLabel}} prompt on this phone.", { paymentRailLabel: paymentRailLabel(config.payment_provider) }) : tx("Tap Add on a duration: you'll get an {{paymentRailLabel}} prompt on this phone.", { paymentRailLabel: paymentRailLabel(config.payment_provider) })}
           </p>
         </div>
       )}
 
       {!isStore && !isMpesa && !blocked && (
         <p className="text-label leading-relaxed text-muted-foreground">
-          Tap Add — you&apos;ll complete payment with{" "}
-          {paymentRailLabel(config.payment_provider)} and return here with extra time.
+          {tx("Tap Add — you'll complete payment with {{paymentRailLabel}} and return here with extra time.", { paymentRailLabel: paymentRailLabel(config.payment_provider) })}
         </p>
       )}
 
       {isFetching && !loadError && (
-        <p className="text-center text-label text-muted-foreground/70">
-          Updating checkout…
+        <p className="text-center text-label text-muted-foreground">
+          {tx("Updating checkout…")}
         </p>
       )}
     </div>

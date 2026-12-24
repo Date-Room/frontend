@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useReducedActivity } from "@/lib/activities/useReducedActivity";
@@ -35,6 +36,7 @@ const REVEAL_STEPS: CinematicStep[] = [
 const ANSWER_SECONDS = 45;
 
 export function PickADoor() {
+  useLang();
   const { state, emit, senderId } = useReducedActivity(
     "pick_a_door",
     initialPickADoorState,
@@ -72,30 +74,30 @@ export function PickADoor() {
     const owner = pickADoorStageOwner(state);
     const mine = owner === senderId;
     const snap = finished
-      ? { now: "That's all the rounds. Tap Play again for another run.", step: 3 }
+      ? { now: tx("That's all the rounds. Tap Play again for another run."), step: 3 }
       : state.phase === "picking"
         ? iPickedNow
-          ? { now: `Locked. Waiting for ${partnerName} to pick.`, step: 0 }
-          : { now: "Tap one of the three doors. No clues.", step: 0 }
+          ? { now: tx("Locked. Waiting for {{partnerName}} to pick.", { partnerName }), step: 0 }
+          : { now: tx("Tap one of the three doors. No clues."), step: 0 }
         : same
           ? state.stage === 0
-            ? { now: "Same door! Tap We're ready, then answer it together.", step: 1 }
-            : { now: "Answer together, out loud. Then either of you taps Next round.", step: 1 }
+            ? { now: tx("Same door! Tap We're ready, then answer it together."), step: 1 }
+            : { now: tx("Answer together, out loud. Then either of you taps Next round."), step: 1 }
           : state.stage === 0
             ? mine
-              ? { now: "Your door is open. Read it, then tap I'm ready to answer.", step: 1 }
-              : { now: `${partnerName} reads their door first.`, step: 1 }
+              ? { now: tx("Your door is open. Read it, then tap I'm ready to answer."), step: 1 }
+              : { now: tx("{{partnerName}} reads their door first.", { partnerName }), step: 1 }
             : state.stage === 1
               ? mine
-                ? { now: "Answer out loud. Done? Tap Pass it over.", step: 1 }
-                : { now: `Listen — ${partnerName} is answering.`, step: 1 }
+                ? { now: tx("Answer out loud. Done? Tap Pass it over."), step: 1 }
+                : { now: tx("Listen — {{partnerName}} is answering.", { partnerName }), step: 1 }
               : state.stage === 2
                 ? mine
-                  ? { now: "Your door now. Read it, then tap I'm ready to answer.", step: 2 }
-                  : { now: `${partnerName}'s second door. Listen.`, step: 2 }
+                  ? { now: tx("Your door now. Read it, then tap I'm ready to answer."), step: 2 }
+                  : { now: tx("{{partnerName}}'s second door. Listen.", { partnerName }), step: 2 }
                 : mine
-                  ? { now: "Answer out loud. Then either of you taps Next round.", step: 2 }
-                  : { now: `Listen — then either of you taps Next round.`, step: 2 };
+                  ? { now: tx("Answer out loud. Then either of you taps Next round."), step: 2 }
+                  : { now: tx("Listen — then either of you taps Next round."), step: 2 };
     setHelpNow("pick_a_door", snap);
   }, [state, senderId, partnerName]);
 
@@ -130,17 +132,17 @@ export function PickADoor() {
   const stageDoor = stageDoorIdx != null ? round?.doors[stageDoorIdx] ?? null : null;
   const onPlaque = revealing && (witnessed ? cin === "question" : true);
   const secondIntro = onPlaque && state.stage >= 2 && !secondOpened;
-  const typed = useTypewriter(stageDoor?.question ?? "", onPlaque && !secondIntro);
+  const typed = useTypewriter(tx(stageDoor?.question) ?? "", onPlaque && !secondIntro);
 
   if (pickADoorIsFinished(state)) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-5 p-6 text-center animate-fade-in">
-        <p className="font-serif text-display italic text-cream">All {DOOR_ROUNDS.length} rounds, done</p>
+        <p className="lp-serif text-3xl leading-tight text-cream">{tx("All {{DOOR_ROUNDS}} rounds, done", { DOOR_ROUNDS: DOOR_ROUNDS.length })}</p>
         <p className="max-w-xs text-body leading-relaxed text-muted-foreground">
-          A lot of doors opened between you. The ones still closed keep their secrets for next time.
+          {tx("A lot of doors opened between you. The ones still closed keep their secrets for next time.")}
         </p>
         <Button onClick={() => emit("restart")} className={accentBtn} style={accentStyle}>
-          Play again
+          {tx("Play again")}
         </Button>
       </div>
     );
@@ -156,47 +158,47 @@ export function PickADoor() {
   const showDoors = !revealing || (witnessed && (cin === "dimming" || cin === "opening"));
 
   const lastStage = sameDoor ? 1 : 3;
-  const finishLabel = state.round + 1 >= DOOR_ROUNDS.length ? "Finish" : "Next round";
+  const finishLabel = state.round + 1 >= DOOR_ROUNDS.length ? "Finish" : tx("Next round");
 
-  const ownerWord = sameDoor ? "Together" : iOwnStage ? "Your door" : `${partnerName}'s door`;
+  const ownerWord = sameDoor ? tx("Together") : iOwnStage ? tx("Your door") : tx("{{partnerName}}'s door", { partnerName });
 
   const status = !revealing
     ? iPicked
-      ? "Locked in · waiting for them…"
-      : "You don't know what's behind them. Choose anyway."
+      ? tx("Locked in · waiting for them…")
+      : tx("You don't know what's behind them. Choose anyway.")
     : !onPlaque
       ? witnessed && cin === "opening"
-        ? "The doors are opening…"
-        : "Both doors are locked."
+        ? tx("The doors are opening…")
+        : tx("Both doors are locked.")
       : sameDoor
         ? state.stage === 0
-          ? "You landed on the same door. Answer it together."
-          : "Both of you. Out loud."
+          ? tx("You landed on the same door. Answer it together.")
+          : tx("Both of you. Out loud.")
         : state.stage === 0 || state.stage === 2
           ? iOwnStage
-            ? "Behind your door. Take a breath."
-            : `${partnerName} reads their question first.`
+            ? tx("Behind your door. Take a breath.")
+            : tx("{{partnerName}} reads their question first.", { partnerName })
           : iOwnStage
-            ? "Say it out loud. No typing, no take-backs."
-            : `Listen. ${partnerName} is answering.`;
+            ? tx("Say it out loud. No typing, no take-backs.")
+            : tx("Listen. {{partnerName}} is answering.", { partnerName });
 
   const title = !revealing || !onPlaque
     ? revealing
-      ? "The doors open"
-      : "Pick a door"
+      ? tx("The doors open")
+      : tx("Pick a door")
     : sameDoor
-      ? "One door, two answers"
+      ? tx("One door, two answers")
       : state.stage <= 1
-        ? "The first door"
-        : "The second door";
+        ? tx("The first door")
+        : tx("The second door");
 
   return (
     <GameStage gameId="pick_a_door" dimmed={dimmed}>
       <div className="relative flex shrink-0 flex-col items-center gap-1 text-center">
-        <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Round {state.round + 1} of {DOOR_ROUNDS.length} · {round.title}
+        <p className="text-label font-semibold text-muted-foreground">
+          {tx("Round {{round}} of {{DOOR_ROUNDS}} · {{title}}", { round: state.round + 1, DOOR_ROUNDS: DOOR_ROUNDS.length, title: tx(round.title) })}
         </p>
-        <p key={title} className="text-title italic text-cream animate-fade-in">{title}</p>
+        <p key={title} className="lp-serif text-2xl leading-tight text-cream animate-fade-in">{title}</p>
         <p key={status} aria-live="polite" className="min-h-[1rem] text-label text-muted-foreground animate-fade-in">{status}</p>
       </div>
 
@@ -223,7 +225,7 @@ export function PickADoor() {
                 }}
                 disabled={!clickable}
                 className={[
-                  "dr-door focus-ring rounded-2xl border p-4 text-left",
+                  "dr-door focus-ring rounded-2xl border p-4 text-start",
                   chosen ? "dr-door--lit border-primary bg-primary/10" : "border-white/[0.08] bg-white/[0.02]",
                   shut ? "dr-door--shut" : "",
                   clickable ? "hover:-translate-y-0.5 hover:border-primary/50 hover:bg-white/[0.05]" : "",
@@ -236,14 +238,14 @@ export function PickADoor() {
                     <span className="dr-door-spill" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-body font-medium uppercase tracking-[0.18em] text-cream flex items-center gap-2 flex-wrap">
-                      {door.name}
+                    <p className="text-body font-medium text-cream flex items-center gap-2 flex-wrap">
+                      {tx(door.name)}
                       {isMine && !revealing && (
-                        <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/40 text-label tracking-[0.2em]">your door</span>
+                        <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/40 text-label tracking-[0.2em]">{tx("your door")}</span>
                       )}
                     </p>
                     <p className="mt-0.5 text-label text-muted-foreground">
-                      {shut ? "Still closed. Its secret keeps." : "Something's behind it."}
+                      {shut ? tx("Still closed. Its secret keeps.") : tx("Something's behind it.")}
                     </p>
                   </div>
                 </div>
@@ -264,15 +266,15 @@ export function PickADoor() {
           <div className="dr-beam" aria-hidden />
 
           {secondIntro ? (
-            <BigDoor label={ownerWord} name={stageDoor.name} />
+            <BigDoor label={ownerWord} name={tx(stageDoor.name)} />
           ) : (
             <>
-              <p className="text-label font-semibold uppercase tracking-[0.3em]" style={{ color: "var(--room-accent)" }}>
-                {ownerWord} · {stageDoor.name}
+              <p className="text-label font-semibold" style={{ color: "var(--room-accent)" }}>
+                {ownerWord} · {tx(stageDoor.name)}
               </p>
-              <blockquote key={`${state.round}-${state.stage <= 1 ? "a" : "b"}`} className={["dr-plaque w-full max-w-md text-left", typed.complete ? "dr-plaque--settled" : ""].join(" ")}>
+              <blockquote key={`${state.round}-${state.stage <= 1 ? "a" : "b"}`} className={["dr-plaque w-full max-w-md text-start", typed.complete ? "dr-plaque--settled" : ""].join(" ")}>
                 <span className="dr-plaque-glyph" aria-hidden>{stageDoor.emoji}</span>
-                <p className="font-serif italic text-title leading-snug text-cream">
+                <p className="font-serif text-title leading-snug text-cream">
                   {typed.shown}
                   {!typed.complete && <span className="dr-caret" aria-hidden />}
                 </p>
@@ -285,11 +287,11 @@ export function PickADoor() {
                     className={accentBtn + " animate-fade-in"}
                     style={accentStyle}
                   >
-                    {sameDoor ? "We're ready" : "I'm ready to answer"}
+                    {sameDoor ? tx("We're ready") : tx("I'm ready to answer")}
                   </Button>
                 ) : (
                   <p className="text-body text-muted-foreground animate-pulse">
-                    waiting for {partnerName} to be ready…
+                    {tx("waiting for {{partnerName}} to be ready…", { partnerName })}
                   </p>
                 )
               )}
@@ -301,7 +303,7 @@ export function PickADoor() {
                   </div>
                   {state.stage === lastStage ? (
                     padCapped ? (
-                      <TryCurtain line="Six more doors wait in a date room, up to The Big One." />
+                      <TryCurtain line={tx("Six more doors wait in a date room, up to The Big One.")} />
                     ) : (
                       <Button onClick={() => emit("next_round", { round: state.round })} className={accentBtn} style={accentStyle}>
                         {finishLabel}
@@ -313,10 +315,10 @@ export function PickADoor() {
                       variant="outline"
                       className="rounded-full border-white/20 text-cream hover:bg-white/5"
                     >
-                      Pass it over
+                      {tx("Pass it over")}
                     </Button>
                   ) : (
-                    <p className="text-label text-muted-foreground">your door comes next</p>
+                    <p className="text-label text-muted-foreground">{tx("your door comes next")}</p>
                   )}
                 </div>
               )}
@@ -330,9 +332,10 @@ export function PickADoor() {
 
 /** The hero swing before a plaque. Plays on mount (CSS animations). */
 function BigDoor({ label, name }: { label: string; name: string }) {
+  useLang();
   return (
     <div className="flex flex-col items-center gap-4 animate-fade-in">
-      <p className="text-label font-semibold uppercase tracking-[0.3em]" style={{ color: "var(--room-accent)" }}>
+      <p className="text-label font-semibold" style={{ color: "var(--room-accent)" }}>
         {label} · {name}
       </p>
       <div className="dr-bigdoor" aria-hidden>
@@ -340,7 +343,7 @@ function BigDoor({ label, name }: { label: string; name: string }) {
         <span className="dr-bigdoor-leaf dr-bigdoor-leaf--l" />
         <span className="dr-bigdoor-leaf dr-bigdoor-leaf--r" />
       </div>
-      <p className="text-label text-muted-foreground animate-pulse">opening…</p>
+      <p className="text-label text-muted-foreground animate-pulse">{tx("opening…")}</p>
     </div>
   );
 }

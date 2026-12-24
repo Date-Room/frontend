@@ -1,3 +1,4 @@
+import { tx, useLang } from "@/i18n/tx";
 import { ChevronUp, Compass, Settings, ShieldCheck } from "lucide-react";
 import type { ChaperonSeverity } from "@/lib/chaperon";
 import type { WhisperLogEntry } from "@/hooks/useChaperon";
@@ -44,6 +45,7 @@ export function ChaperonRail({
   onCollapse: () => void;
   onOpenSetup: () => void;
 }) {
+  useLang();
   if (entries.length === 0) return null;
   const protectN = entries.filter((e) => familyOf(e.signal.severity) === "protect").length;
   const coachN = entries.length - protectN;
@@ -58,16 +60,16 @@ export function ChaperonRail({
   return (
     <div className="pointer-events-auto flex w-full flex-col gap-1.5">
       <div className="flex items-center gap-1 px-1">
-        <div className="flex flex-1 items-center gap-0.5" role="tablist" aria-label="Filter whispers">
+        <div className="flex flex-1 items-center gap-0.5" role="tablist" aria-label={tx("Filter whispers")}>
           <button type="button" role="tab" aria-selected={filter === "all"} className={seg(filter === "all")} onClick={() => onFilter?.("all")}>
-            All · {entries.length}
+            {tx("All · {{entries}}", { entries: entries.length })}
           </button>
-          <button type="button" role="tab" aria-selected={filter === "protect"} aria-label={`Protect, ${protectN}`} className={seg(filter === "protect")} onClick={() => onFilter?.("protect")}>
+          <button type="button" role="tab" aria-selected={filter === "protect"} aria-label={tx("Protect, {{protectN}}", { protectN })} className={seg(filter === "protect")} onClick={() => onFilter?.("protect")}>
             <ShieldCheck className="h-3 w-3 text-emerald-300" aria-hidden />
             {protectN}
           </button>
           {coachN > 0 && (
-            <button type="button" role="tab" aria-selected={filter === "coach"} aria-label={`Coach, ${coachN}`} className={seg(filter === "coach")} onClick={() => onFilter?.("coach")}>
+            <button type="button" role="tab" aria-selected={filter === "coach"} aria-label={tx("Coach, {{coachN}}", { coachN })} className={seg(filter === "coach")} onClick={() => onFilter?.("coach")}>
               <Compass className="h-3 w-3 text-amber" aria-hidden />
               {coachN}
             </button>
@@ -75,7 +77,7 @@ export function ChaperonRail({
         </div>
         <button
           type="button"
-          aria-label="Chaperon settings"
+          aria-label={tx("Chaperon settings")}
           onClick={onOpenSetup}
           className="rounded-full p-1 text-white/40 transition hover:bg-white/10 hover:text-white/80"
         >
@@ -83,14 +85,14 @@ export function ChaperonRail({
         </button>
         <button
           type="button"
-          aria-label="Collapse whisper rail"
+          aria-label={tx("Collapse whisper rail")}
           onClick={onCollapse}
           className="rounded-full p-1 text-white/40 transition hover:bg-white/10 hover:text-white/80"
         >
           <ChevronUp className="h-3.5 w-3.5" />
         </button>
       </div>
-      <div className="flex max-h-[52vh] flex-col gap-1.5 overflow-y-auto pr-0.5">
+      <div className="flex max-h-[52vh] flex-col gap-1.5 overflow-y-auto pe-0.5">
         {shown.map((e, i) => {
           // Age the list: newest full, older progressively dimmer (floor ~0.45).
           const opacity = Math.max(0.45, 1 - i * 0.14);
@@ -116,12 +118,12 @@ export function ChaperonRail({
                   {formatElapsed(e.elapsedSec)}
                 </span>
                 {e.signal.probe && (
-                  <span className="rounded-full bg-sky-400/15 px-1.5 py-px text-label font-semibold uppercase tracking-wide text-sky-300">
-                    Your test
+                  <span className="rounded-full bg-sky-400/15 px-1.5 py-px text-label font-semibold text-sky-300">
+                    {tx("Your test")}
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-label leading-snug text-cream/90">{e.signal.whisper}</p>
+              <p className="mt-1 text-label leading-snug text-cream/90">{tx(e.signal.whisper)}</p>
               {eventId && (
                 <div className="mt-1.5">
                   <ChaperonReactions

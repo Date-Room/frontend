@@ -6,6 +6,7 @@
  * nights + 3 spare for 4"). A seat costs the same at every size. Tonight,
  * if a night is on, keeps its seats.
  */
+import { tx, useLang } from "@/i18n/tx";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2 } from "lucide-react";
@@ -22,6 +23,7 @@ import { nightsAndSpare, setSquadNightSize, squadErrorText, type SquadNights } f
 import { cn } from "@/lib/utils";
 
 export function SquadNightSize({ roomId, nights }: { roomId: string; nights: SquadNights }) {
+  useLang();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const save = useMutation({
@@ -29,10 +31,10 @@ export function SquadNightSize({ roomId, nights }: { roomId: string; nights: Squ
     onSuccess: (n) => {
       qc.setQueryData(["squad-nights", roomId], n);
       void qc.invalidateQueries({ queryKey: ["squad-prices", roomId] });
-      toast.success(`Nights are for ${n.seats} now.`);
+      toast.success(tx("Nights are for {{count}} now.", { count: n.seats }));
       setOpen(false);
     },
-    onError: (e) => toast.error(squadErrorText(e, "That didn't save. Try again.")),
+    onError: (e) => toast.error(squadErrorText(e, tx("That didn't save. Try again."))),
   });
   const sizes = nights.by_size ?? [];
   if (sizes.length < 2) return null;
@@ -41,18 +43,17 @@ export function SquadNightSize({ roomId, nights }: { roomId: string; nights: Squ
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <button type="button" className="focus-ring rounded text-primary hover:underline">
-          Change
+          {tx("Change")}
         </button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>How many for a night?</DialogTitle>
+          <DialogTitle>{tx("How many for a night?")}</DialogTitle>
           <DialogDescription>
-            Your {nights.seat_nights} seat{nights.seat_nights === 1 ? "" : "s"} stay the same; this changes how
-            they split into nights. You can still start a smaller night when not everyone's free.
+            {tx("Your {{count}} seats stay the same; this changes how they split into nights. You can still start a smaller night when not everyone's free.", { count: nights.seat_nights })}
           </DialogDescription>
         </DialogHeader>
-        <div role="radiogroup" aria-label="Night size" className="space-y-2">
+        <div role="radiogroup" aria-label={tx("Night size")} className="space-y-2">
           {sizes.map((b) => {
             const current = b.seats === nights.seats;
             return (
@@ -64,15 +65,15 @@ export function SquadNightSize({ roomId, nights }: { roomId: string; nights: Squ
                 disabled={save.isPending}
                 onClick={() => (current ? setOpen(false) : save.mutate(b.seats))}
                 className={cn(
-                  "focus-ring flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition",
+                  "focus-ring flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-start transition",
                   current ? "border-primary/50 bg-primary/10" : "border-white/[0.1] hover:border-primary/30",
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-cream">{b.seats} people</span>
+                  <span className="block text-sm font-semibold text-cream">{tx("{{count}} people", { count: b.seats })}</span>
                   <span className={cn("block text-xs", b.nights === 0 ? "text-amber-300" : "text-muted-foreground")}>
                     {b.nights === 0
-                      ? `Not a full night yet (${b.spare} spare). Top up, or start smaller nights.`
+                      ? tx("Not a full night yet ({{spare}} spare). Top up, or start smaller nights.", { spare: b.spare })
                       : nightsAndSpare(nights.seat_nights, b.seats)}
                   </span>
                 </span>
@@ -85,7 +86,7 @@ export function SquadNightSize({ roomId, nights }: { roomId: string; nights: Squ
           })}
         </div>
         {nights.active_night && (
-          <p className="text-xs text-muted-foreground">Tonight keeps its {nights.active_night.seats} seats.</p>
+          <p className="text-xs text-muted-foreground">{tx("Tonight keeps its {{count}} seats.", { count: nights.active_night.seats })}</p>
         )}
       </DialogContent>
     </Dialog>

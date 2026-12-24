@@ -3,6 +3,7 @@
  * access request (not asked again). Creates the room on first entry, then
  * opens it.
  */
+import { tx, txRich, useLang } from "@/i18n/tx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -29,33 +30,34 @@ export function createErrorMessage(e: unknown): { text: string; requestAccess?: 
   if (e instanceof ApiError) {
     const code = (e.body as { detail?: { error?: string } } | undefined)?.detail?.error;
     if (code === "squad_access_required") {
-      return { text: "Squad is invite-only for now.", requestAccess: true };
+      return { text: tx("Squad is invite-only for now."), requestAccess: true };
     }
     if (code === "squad_seats_invalid") {
       const said = (e.body as { detail?: { message?: string } } | undefined)?.detail?.message;
-      return { text: said ?? "That's more seats than a squad room takes right now. Pick fewer." };
+      return { text: said ?? tx("That's more seats than a squad room takes right now. Pick fewer.") };
     }
     if (code === "squad_unavailable" || e.status === 404) {
-      return { text: "Squad rooms aren't open yet. We'll email you the moment they are." };
+      return { text: tx("Squad rooms aren't open yet. We'll email you the moment they are.") };
     }
     if (e.status === 401) {
-      return { text: "Your session doesn't match this environment. Sign in again and retry." };
+      return { text: tx("Your session doesn't match this environment. Sign in again and retry.") };
     }
   }
-  return { text: "We couldn't open the room just now. Try again in a moment." };
+  return { text: tx("We couldn't open the room just now. Try again in a moment.") };
 }
 
 function planSummary(plans: SquadPlan[]): string | null {
   if (plans.length === 0) return null;
   const labels = plans
-    .map((id) => SQUAD_PLAN_OPTIONS.find((o) => o.id === id)?.label)
+    .map((id) => tx(SQUAD_PLAN_OPTIONS.find((o) => o.id === id)?.label))
     .filter(Boolean) as string[];
   if (labels.length === 0) return null;
   if (labels.length === 1) return labels[0];
-  return `${labels[0]} + ${labels.length - 1} more`;
+  return tx("{{labels}} + {{length}} more", { labels: labels[0], length: labels.length - 1 });
 }
 
 export default function SquadNew() {
+  useLang();
   const navigate = useNavigate();
   const beta = useQuery({ queryKey: ["squad-beta"], queryFn: getSquadBeta });
   const live = squadIsLive(beta.data);
@@ -93,26 +95,26 @@ export default function SquadNew() {
 
   return (
     <SquadBetaShell
-      title={existingSquad ? "Your squad room" : live ? "Open your squad room" : "Enter your squad room"}
+      title={existingSquad ? tx("Your squad room") : live ? tx("Open your squad room") : tx("Enter your squad room")}
       description={
         existingSquad
-          ? "Your room is open. Start a night when two of you are here."
+          ? tx("Your room is open. Start a night when two of you are here.")
           : live
-            ? "Pick how many seats you want on a night, name the room if you like, then buy nights when you are ready to start."
-            : "One room for your people, wherever they are. It stays open between nights, and your first 2-hour night is on us."
+            ? tx("Pick how many seats you want on a night, name the room if you like, then buy nights when you are ready to start.")
+            : tx("One room for your people, wherever they are. It stays open between nights, and your first 2-hour night is on us.")
       }
     >
       {loading && (
         <FormSkeleton lines={3} />
       )}
       {!loading && notIn && (
-        <div className="editorial-card space-y-4 p-6 text-center sm:p-8 sm:text-left">
-          <p className="text-sm text-muted-foreground">Squad is invite-only for now.</p>
+        <div className="editorial-card space-y-4 p-6 text-center sm:p-8 sm:text-start">
+          <p className="text-sm text-muted-foreground">{tx("Squad is invite-only for now.")}</p>
           <Link
             to="/squad"
             className="btn-primary focus-ring inline-block rounded-full px-5 py-2.5 text-sm font-semibold"
           >
-            Request access
+            {tx("Request access")}
           </Link>
         </div>
       )}
@@ -125,8 +127,8 @@ export default function SquadNew() {
           }}
         >
           <fieldset className="space-y-2.5">
-            <legend className="flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
-              <Users className="h-3 w-3" aria-hidden /> How many seats, you included
+            <legend className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              <Users className="h-3 w-3" aria-hidden /> {" "}{tx("How many seats, you included")}
             </legend>
             <div className="grid grid-cols-5 gap-2">
               {SQUAD_SEATS.map((n) => (
@@ -147,29 +149,29 @@ export default function SquadNew() {
               ))}
             </div>
           </fieldset>
-          <label className="block space-y-1.5 text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
-            Name your room <span className="normal-case tracking-normal">(optional)</span>
+          <label className="block space-y-1.5 text-[13px] text-muted-foreground">
+            {txRich("Name your room <s>(optional)</s>", { s: (c) => <span className="">{c}</span> })}
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Friday with the girls"
+              placeholder={tx("Friday with the girls")}
               maxLength={120}
-              className="auth-input focus-ring mt-1 normal-case tracking-normal"
+              className="auth-input focus-ring mt-1"
             />
           </label>
           {error && (
             <p role="alert" className="text-sm text-rose-300">
-              {error.text}
+              {tx(error.text)}
             </p>
           )}
           <button
             type="submit"
             disabled={enter.isPending}
-            className="btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-[1.15rem] py-4 font-semibold disabled:opacity-40"
+            className="btn-primary focus-ring flex w-full items-center justify-center gap-2 py-4 font-semibold"
           >
             {enter.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-            Open the room
+            {tx("Open the room")}
           </button>
         </form>
       )}
@@ -177,16 +179,16 @@ export default function SquadNew() {
         <div className="editorial-card overflow-hidden">
           <div className="space-y-1 border-b border-white/[0.06] bg-white/[0.02] px-6 py-5">
             {live ? (
-              <p className="text-sm font-medium text-cream">Your squad room is open</p>
+              <p className="text-sm font-medium text-cream">{tx("Your squad room is open")}</p>
             ) : beta.data.group_size != null && beta.data.group_size >= 2 ? (
               <p className="text-sm font-medium text-cream">
-                {beta.data.group_size} people · {seatsFromRequest} seats on the call
+                {tx("{{group_size}} people · {{seatsFromRequest}} seats on the call", { group_size: beta.data.group_size, seatsFromRequest })}
               </p>
             ) : (
-              <p className="text-sm font-medium text-cream">Your squad room is ready</p>
+              <p className="text-sm font-medium text-cream">{tx("Your squad room is ready")}</p>
             )}
             {!live && (
-              <p className="text-sm text-muted-foreground">From your beta request — no need to pick this again.</p>
+              <p className="text-sm text-muted-foreground">{tx("From your beta request — no need to pick this again.")}</p>
             )}
           </div>
 
@@ -194,13 +196,13 @@ export default function SquadNew() {
             <dl className="grid gap-3 px-6 py-4 text-sm sm:grid-cols-2">
               {beta.data.city && (
                 <div>
-                  <dt className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground/80">Where</dt>
+                  <dt className="text-xs text-muted-foreground">{tx("Where")}</dt>
                   <dd className="mt-1 font-medium text-cream">{beta.data.city}</dd>
                 </div>
               )}
               {planLine && (
                 <div>
-                  <dt className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground/80">Plans</dt>
+                  <dt className="text-xs text-muted-foreground">{tx("Plans")}</dt>
                   <dd className="mt-1 font-medium text-cream">{planLine}</dd>
                 </div>
               )}
@@ -210,10 +212,10 @@ export default function SquadNew() {
           <div className="space-y-4 px-6 pb-6 pt-2">
             {error && (
               <div role="alert" className="space-y-2 text-sm text-rose-300">
-                <p>{error.text}</p>
+                <p>{tx(error.text)}</p>
                 {error.requestAccess && (
                   <Link to="/squad" className="text-primary hover:underline">
-                    Request access
+                    {tx("Request access")}
                   </Link>
                 )}
               </div>
@@ -224,7 +226,7 @@ export default function SquadNew() {
               disabled={enter.isPending}
               onClick={() => enter.mutate()}
               className={cn(
-                "btn-primary focus-ring flex w-full items-center justify-center gap-2 rounded-[1.15rem] py-4 text-base font-semibold disabled:opacity-40",
+                "btn-primary focus-ring flex w-full items-center justify-center gap-2 py-4 text-base font-semibold",
               )}
             >
               {enter.isPending ? (
@@ -232,7 +234,7 @@ export default function SquadNew() {
               ) : (
                 <ArrowRight className="h-4 w-4" aria-hidden />
               )}
-              Enter room
+              {tx("Enter room")}
             </button>
           </div>
         </div>

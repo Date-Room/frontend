@@ -1,14 +1,15 @@
 import { Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 /**
- * Big, expressive activity empty state — an oversized line-art illustration and
- * the activity name in an exaggerated serif, with a single "+" to start.
+ * An activity with nothing in it yet: a small drawing, its name, one sentence
+ * on what it is for, and a button that says what it adds.
  */
 
 type Variant = "vision" | "notes" | "music" | "watch" | "bookshelf";
 
 const svgProps = {
-  className: "h-28 w-auto text-primary sm:h-32",
+  className: "h-16 w-auto text-primary sm:h-20",
   fill: "none",
   stroke: "currentColor",
   strokeWidth: 2.4,
@@ -71,29 +72,40 @@ export function EmptyState({
   subtitle,
   onAdd,
   addLabel = "Add",
+  onPaper = false,
 }: {
   variant: Variant;
   title: string;
   subtitle?: string;
   onAdd?: () => void;
   addLabel?: string;
+  /** Sitting on something light (the fridge door), so the words are ink. */
+  onPaper?: boolean;
 }) {
   return (
-    <div className="flex h-full flex-1 flex-col items-center justify-center gap-6 px-6 py-10 text-center">
-      <div className="opacity-90">{ILLUSTRATIONS[variant]}</div>
-      <h2 className="font-serif text-5xl font-medium italic leading-[0.92] text-cream drop-shadow-[0_2px_18px_hsl(var(--primary)/0.35)] sm:text-6xl">
+    <div
+      className={cn(
+        "flex h-full flex-1 flex-col items-center justify-center gap-3 px-6 py-8 text-center",
+        onPaper && "[&_svg]:text-[#8a4a2c]",
+      )}
+    >
+      <div className="mb-1">{ILLUSTRATIONS[variant]}</div>
+      <h2 className={cn("lp-serif text-3xl font-medium leading-tight", onPaper ? "text-[#2a1712]" : "text-cream")}>
         {title}
       </h2>
-      {subtitle && <p className="max-w-xs text-body text-muted-foreground">{subtitle}</p>}
+      {subtitle && (
+        <p className={cn("max-w-xs text-body leading-relaxed", onPaper ? "text-[#5a4030]" : "text-muted-foreground")}>
+          {subtitle}
+        </p>
+      )}
       {onAdd && (
         <button
           type="button"
           onClick={onAdd}
-          aria-label={addLabel}
-          className="mt-1 flex h-14 w-14 items-center justify-center rounded-full text-primary-foreground shadow-[0_14px_38px_-10px_hsl(var(--primary)/0.6)] transition hover:scale-105 hover:opacity-95 active:scale-95"
-          style={{ backgroundColor: "var(--room-accent)" }}
+          className="btn-primary focus-ring mt-3 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-body font-semibold"
         >
-          <Plus className="h-6 w-6" />
+          <Plus className="h-4 w-4" aria-hidden />
+          {addLabel}
         </button>
       )}
     </div>

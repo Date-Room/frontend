@@ -9,6 +9,8 @@
  * switched off, so light mode draws MORE power and runs warmer. It is here
  * for daylight legibility and preference, not battery.
  */
+import { txMark } from "@/i18n/tx";
+
 export type ThemeMode = "dark" | "light" | "system";
 
 const KEY = "dr_theme_mode";
@@ -30,9 +32,9 @@ export const LIGHT_MODE_ENABLED = false;
 export const THEME_MODES: ThemeMode[] = ["dark", "light", "system"];
 
 export const THEME_MODE_LABELS: Record<ThemeMode, string> = {
-  dark: "Dark",
-  light: "Light",
-  system: "Match device",
+  dark: txMark("Dark"),
+  light: txMark("Light"),
+  system: txMark("Match device"),
 };
 
 /** Dark is the default: DateRoom is a candle-lit product by design. */

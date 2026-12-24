@@ -50,7 +50,7 @@ export function ChatToast({
         type="button"
         onClick={onOpen}
         className={cn(
-          "pointer-events-auto flex w-full max-w-[420px] items-center gap-3 rounded-2xl border border-white/[0.12] bg-[#141019]/85 p-2.5 pr-3 text-left shadow-[0_18px_56px_rgba(0,0,0,0.55)] backdrop-blur-xl transition hover:border-white/[0.2]",
+          "pointer-events-auto flex w-full max-w-[420px] items-center gap-3 rounded-2xl border border-white/[0.12] bg-card/85 p-2.5 pe-3 text-start shadow-[0_18px_56px_rgba(0,0,0,0.55)] backdrop-blur-xl transition hover:border-white/[0.2]",
           "animate-in fade-in slide-in-from-top-3 duration-300",
         )}
       >
@@ -67,10 +67,10 @@ export function ChatToast({
           />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-label uppercase tracking-[0.14em] text-cream/60">
+          <p className="flex items-center gap-1.5 text-label text-cream/60">
             <MessageCircle className="h-3 w-3 text-primary" aria-hidden />
             <span className="truncate">{partnerName}</span>
-            {count > 1 && <span className="ml-auto rounded-full bg-fill px-1.5 text-label font-bold normal-case tracking-normal text-primary-foreground">{count}</span>}
+            {count > 1 && <span className="ms-auto rounded-full bg-fill px-1.5 text-label font-bold text-primary-foreground">{count}</span>}
           </p>
           <p className="truncate text-body text-cream">{text}</p>
         </div>

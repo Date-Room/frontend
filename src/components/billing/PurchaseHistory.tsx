@@ -3,6 +3,7 @@
  * first, with M-Pesa receipts and any payment still confirming. The same
  * list serves the profile and, read-only, the admin user view.
  */
+import { tx, txRich, useLang } from "@/i18n/tx";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift, Loader2, Receipt } from "lucide-react";
@@ -31,6 +32,7 @@ const TONE: Record<PurchaseItem["status"], string> = {
 const PREVIEW = 6;
 
 function Row({ item, onCheck, checking }: { item: PurchaseItem; onCheck?: () => void; checking: boolean }) {
+  useLang();
   const gift = item.kind === "gift";
   return (
     <li className="flex items-start gap-3 py-3">
@@ -39,7 +41,7 @@ function Row({ item, onCheck, checking }: { item: PurchaseItem; onCheck?: () => 
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p className="text-body font-medium text-cream">{item.title}</p>
+          <p className="text-body font-medium text-cream">{tx(item.title)}</p>
           {item.amount != null && item.currency && (
             <p className={cn("text-body tabular-nums", item.status === "failed" ? "text-muted-foreground line-through" : "text-cream")}>
               {formatMoney(item.amount, item.currency)}
@@ -47,10 +49,10 @@ function Row({ item, onCheck, checking }: { item: PurchaseItem; onCheck?: () => 
           )}
         </div>
         <p className="mt-0.5 text-label text-muted-foreground">{itemSubline(item)}</p>
-        {item.detail && <p className="mt-0.5 text-label text-muted-foreground/80">{item.detail}</p>}
+        {item.detail && <p className="mt-0.5 text-label text-muted-foreground">{tx(item.detail)}</p>}
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
           <span className={cn("rounded-full border px-2 py-0.5 text-label font-semibold", TONE[item.status])}>
-            {STATUS_LABEL[item.status]}
+            {tx(STATUS_LABEL[item.status])}
           </span>
           {item.status === "confirming" && onCheck && (
             <button
@@ -60,7 +62,7 @@ function Row({ item, onCheck, checking }: { item: PurchaseItem; onCheck?: () => 
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-0.5 text-label text-cream/90 transition hover:bg-white/[0.06] disabled:opacity-50"
             >
               {checking && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
-              I've paid, check now
+              {tx("I've paid, check now")}
             </button>
           )}
         </div>
@@ -80,6 +82,7 @@ export function PurchaseHistory({
   readOnly?: boolean;
   className?: string;
 }) {
+  useLang();
   const qc = useQueryClient();
   const [showAll, setShowAll] = useState(false);
   const history = useQuery({ queryKey, queryFn: fetcher });
@@ -88,12 +91,12 @@ export function PurchaseHistory({
     onSuccess: (r) => {
       toast.message(
         r.status === "completed"
-          ? "Payment confirmed. It's been added."
-          : "Not confirmed yet. If you've paid, it'll be added automatically.",
+          ? tx("Payment confirmed. It's been added.")
+          : tx("Not confirmed yet. If you've paid, it'll be added automatically."),
       );
       void qc.invalidateQueries();
     },
-    onError: () => toast.error("Couldn't check right now. Try again in a moment."),
+    onError: () => toast.error(tx("Couldn't check right now. Try again in a moment.")),
   });
 
   const data = history.data;
@@ -103,26 +106,26 @@ export function PurchaseHistory({
   return (
     <section className={cn("editorial-card overflow-hidden", className)}>
       <div className="border-b border-white/[0.06] px-5 py-4 sm:px-6">
-        <p className="text-label font-bold uppercase tracking-[0.22em] text-primary/85">Purchases &amp; gifts</p>
+        <p className="text-label text-primary/85">{tx("Purchases & gifts")}</p>
         {data && (
           <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-body">
             <span className="text-muted-foreground">
-              Paid <span className="text-cream tabular-nums">{formatPaidTotals(data.paid_totals)}</span>
+              {txRich("Paid <s>{{formatPaidTotals}}</s>", { s: (c) => <span className="text-cream tabular-nums">{c}</span>, formatPaidTotals: formatPaidTotals(data.paid_totals) })}
             </span>
             <span className="text-muted-foreground">
-              Gifts <span className="text-cream tabular-nums">{data.gifts}</span>
+              {txRich("Gifts <s>{{gifts}}</s>", { s: (c) => <span className="text-cream tabular-nums">{c}</span>, gifts: data.gifts })}
             </span>
             {data.confirming > 0 && (
-              <span className="text-amber-200">{data.confirming} confirming</span>
+              <span className="text-amber-200">{tx("{{confirming}} confirming", { confirming: data.confirming })}</span>
             )}
           </div>
         )}
       </div>
       <div className="px-5 sm:px-6">
         {history.isLoading && <div className="py-5"><SkeletonLines lines={3} /></div>}
-        {history.isError && <p className="py-5 text-body text-muted-foreground">Couldn't load your purchases. Refresh to try again.</p>}
+        {history.isError && <p className="py-5 text-body text-muted-foreground">{tx("Couldn't load your purchases. Refresh to try again.")}</p>}
         {data && items.length === 0 && (
-          <p className="py-5 text-body text-muted-foreground">Nothing here yet. What you buy or get as a gift will show up here.</p>
+          <p className="py-5 text-body text-muted-foreground">{tx("Nothing here yet. What you buy or get as a gift will show up here.")}</p>
         )}
         {shown.length > 0 && (
           <ul className="divide-y divide-white/[0.06]">
@@ -142,7 +145,7 @@ export function PurchaseHistory({
             onClick={() => setShowAll((v) => !v)}
             className="mb-4 mt-1 text-label font-semibold text-primary hover:underline"
           >
-            {showAll ? "Show less" : `Show all ${items.length}`}
+            {showAll ? tx("Show less") : tx("Show all {{items}}", { items: items.length })}
           </button>
         )}
       </div>

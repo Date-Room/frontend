@@ -12,6 +12,7 @@
  * The rail and the toast render the same component so a whisper is rated
  * once, from either place, and the chosen word stays put.
  */
+import { tx, txMark, useLang } from "@/i18n/tx";
 import { useState } from "react";
 import { Compass, ShieldCheck } from "lucide-react";
 import type { ChaperonSeverity, ChaperonSignal, ReactionReason } from "@/lib/chaperon";
@@ -33,10 +34,10 @@ export function checkLabel(checkId: string): string {
 }
 
 export const REASONS: { id: ReactionReason; label: string }[] = [
-  { id: "not_happen", label: "That did not happen" },
-  { id: "harmless", label: "It happened, it was fine" },
-  { id: "too_late", label: "Too late to be useful" },
-  { id: "already_knew", label: "I already knew" },
+  { id: "not_happen", label: txMark("That did not happen") },
+  { id: "harmless", label: txMark("It happened, it was fine") },
+  { id: "too_late", label: txMark("Too late to be useful") },
+  { id: "already_knew", label: txMark("I already knew") },
 ];
 
 export function FamilyIcon({ severity, className }: { severity: ChaperonSeverity; className?: string }) {
@@ -58,12 +59,13 @@ export function ChaperonReactions({
   onRate: (helpful: boolean, detail?: ReactionDetail) => void;
   size?: "sm" | "md";
 }) {
+  useLang();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState<ReactionReason | null>(null);
   const [share, setShare] = useState(false);
   const protect = familyOf(signal.severity) === "protect";
-  const yes = protect ? "Agree" : "Right call";
-  const no = protect ? "Wrong call" : "Not that";
+  const yes = protect ? "Agree" : tx("Right call");
+  const no = protect ? tx("Wrong call") : tx("Not that");
   const chip = cn(
     "focus-ring rounded-full border transition disabled:opacity-60",
     size === "sm" ? "px-2.5 py-0.5 text-label" : "px-3 py-1 text-label",
@@ -75,15 +77,15 @@ export function ChaperonReactions({
   if (rated) {
     return (
       <span className="text-label text-cream/60">
-        {rated === "up" ? `${yes}d` : "Noted. I will adjust."}
+        {rated === "up" ? `${yes}d` : tx("Noted. I will adjust.")}
       </span>
     );
   }
 
   if (asking) {
     return (
-      <div className="w-full space-y-2" role="group" aria-label="What did I get wrong?">
-        <p className="text-label font-medium text-cream/80">What did I get wrong?</p>
+      <div className="w-full space-y-2" role="group" aria-label={tx("What did I get wrong?")}>
+        <p className="text-label font-medium text-cream/80">{tx("What did I get wrong?")}</p>
         <div className="flex flex-wrap gap-1.5">
           {REASONS.map((r) => (
             <button
@@ -98,7 +100,7 @@ export function ChaperonReactions({
                   : "border-white/15 bg-white/[0.06] text-cream/85 hover:bg-white/10",
               )}
             >
-              {r.label}
+              {tx(r.label)}
             </button>
           ))}
         </div>
@@ -110,8 +112,7 @@ export function ChaperonReactions({
             className="mt-0.5 h-3.5 w-3.5 accent-emerald-500"
           />
           <span>
-            Flag this for the DateRoom team to look at. They see what kind of cue it was and
-            your reason, never the words.
+            {tx("Flag this for the DateRoom team to look at. They see what kind of cue it was and your reason, never the words.")}
           </span>
         </label>
         <div className="flex gap-2">
@@ -122,14 +123,14 @@ export function ChaperonReactions({
             }
             className={cn(chip, "border-transparent bg-fill font-semibold text-primary-foreground")}
           >
-            Send
+            {tx("Send")}
           </button>
           <button
             type="button"
             onClick={() => onRate(false)}
             className={cn(chip, "border-white/15 text-cream/70 hover:bg-white/10")}
           >
-            Skip
+            {tx("Skip")}
           </button>
         </div>
       </div>

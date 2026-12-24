@@ -1,3 +1,4 @@
+import { tx, txMark, useLang } from "@/i18n/tx";
 import { Smartphone } from "lucide-react";
 import { STORE_ONLY_MESSAGE } from "@/lib/billing";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/appStores";
@@ -11,8 +12,8 @@ import { cn } from "@/lib/utils";
  * in an app with no way to reach it.
  */
 const STORE_BADGES = [
-  { top: "Download on the", bot: "App Store", href: APP_STORE_URL },
-  { top: "Get it on", bot: "Google Play", href: PLAY_STORE_URL },
+  { top: txMark("Download on the"), bot: txMark("App Store"), href: APP_STORE_URL },
+  { top: txMark("Get it on"), bot: txMark("Google Play"), href: PLAY_STORE_URL },
 ];
 
 export function StoreDownloadCta({
@@ -22,10 +23,11 @@ export function StoreDownloadCta({
   className?: string;
   note?: string;
 }) {
+  useLang();
   return (
     <div className={cn("space-y-3", className)}>
       <p className="text-body leading-relaxed text-muted-foreground">
-        {note ?? STORE_ONLY_MESSAGE}
+        {tx(note) ?? tx(STORE_ONLY_MESSAGE)}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         {STORE_BADGES.map((b) => (
@@ -38,7 +40,7 @@ export function StoreDownloadCta({
           >
             <Smartphone className="h-5 w-5 shrink-0 text-primary" aria-hidden />
             <div>
-              <div className="text-label uppercase tracking-widest text-muted-foreground">
+              <div className="text-label text-muted-foreground">
                 {b.top}
               </div>
               <div className="text-body font-medium text-cream">{b.bot}</div>

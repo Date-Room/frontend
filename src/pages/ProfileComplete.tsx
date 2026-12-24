@@ -1,7 +1,9 @@
+import { tx } from "@/i18n/tx";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Camera, User as UserIcon } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { CardPage } from "@/components/CardPage";
 import { UserAvatarImg } from "@/components/UserAvatarImg";
@@ -22,6 +24,7 @@ import { FaceMark } from "@/components/FaceMark";
  * the original target via ?next= (defaults to /home).
  */
 export default function ProfileComplete() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = params.get("next") || "/home";
@@ -97,7 +100,7 @@ export default function ProfileComplete() {
       queryClient.invalidateQueries({ queryKey: ["me"] });
       navigate(next, { replace: true });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't save your profile.");
+      toast.error(e instanceof Error ? tx(e.message) : t("app.setup.saveError"));
     } finally {
       setBusy(false);
     }
@@ -107,7 +110,7 @@ export default function ProfileComplete() {
     return (
       <CardPage maxWidth="sm:max-w-md">
         <div className="flex justify-center py-16">
-          <Loader2 className="w-6 h-6 text-rosegold animate-spin" aria-hidden />
+          <Loader2 className="w-6 h-6 text-primary animate-spin" aria-hidden />
         </div>
       </CardPage>
     );
@@ -115,16 +118,16 @@ export default function ProfileComplete() {
 
   return (
     <CardPage
-      title="A few quick things"
+      title={t("app.setup.title")}
       maxWidth="sm:max-w-md"
-      bodyClassName="animate-float-up space-y-6"
+      bodyClassName="space-y-6"
     >
       <input
         ref={photoInputRef}
         type="file"
         accept="image/*"
         className="hidden"
-        aria-label="Profile photo"
+        aria-label={t("app.setup.photo")}
         onChange={(e) => {
           const f = e.target.files?.[0];
           // Cleared so re-picking the same file still fires a change — easy
@@ -140,89 +143,61 @@ export default function ProfileComplete() {
         onConfirm={onCroppedPhoto}
       />
 
-      <p className="text-sm text-muted-foreground leading-relaxed">
-        Set your display name and confirm you're an adult. A photo is optional
-        — you can always add one later in Settings.
-      </p>
+      <p className="leading-relaxed text-muted-foreground">{t("app.setup.intro")}</p>
 
-      {/* Photo */}
-      <section className="flex flex-col items-center gap-3">
-        <button
-          type="button"
-          onClick={() => photoInputRef.current?.click()}
-          aria-label="Pick a profile photo"
-          className="focus-ring relative h-24 w-24 rounded-full overflow-hidden border-2 border-rosegold/25 bg-gradient-to-br from-rosegold/30 to-romantic/20 flex items-center justify-center text-3xl font-serif text-cream transition hover:border-rosegold/55"
-        >
+      <button
+        type="button"
+        onClick={() => photoInputRef.current?.click()}
+        className="focus-ring flex w-full items-center gap-4 rounded-2xl text-start"
+      >
+        <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/50 bg-secondary font-serif font-medium text-3xl text-primary">
           <UserAvatarImg
             src={photoUrl}
             alt=""
             className="h-full w-full object-cover"
             fallback={<span><FaceMark name={faceName} /></span>}
           />
-          <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 py-1 text-[10px] uppercase tracking-[0.2em] text-ondark">
-            <Camera className="h-3 w-3" /> {photoUrl ? "Change" : "Add"}
-          </span>
-        </button>
-        <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground/70">
-          Optional
-        </p>
-      </section>
+        </span>
+        <span className="flex items-center gap-2 text-primary underline underline-offset-4">
+          <Camera className="h-4 w-4" aria-hidden />
+          {photoUrl ? t("app.setup.changePhoto") : t("app.setup.addPhoto")}
+        </span>
+      </button>
 
-      {/* Display name */}
-      <section className="space-y-1.5">
-        <label
-          htmlFor="pc-name"
-          className="flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-muted-foreground"
-        >
-          <UserIcon className="h-3 w-3" /> Display name
-        </label>
+      <div className="space-y-2">
+        <label htmlFor="pc-name" className="block text-[15px] text-muted-foreground">{t("app.setup.name")}</label>
         <input
           id="pc-name"
           type="text"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="What should they call you?"
+          placeholder={t("app.setup.namePlaceholder")}
           maxLength={30}
           autoComplete="given-name"
-          className="auth-input focus-ring"
+          className="at-door-field"
           required
         />
-      </section>
+      </div>
 
-      {/* Age confirmation */}
-      <section>
-        <label className="flex items-start gap-3 cursor-pointer group">
-          <input
-            type="checkbox"
-            checked={confirmAdult}
-            onChange={(e) => setConfirmAdult(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-rosegold/30 bg-transparent text-rosegold focus-ring"
-          />
-          <span className="text-sm text-muted-foreground leading-relaxed group-hover:text-cream/90 transition-colors">
-            I confirm I am 18 years of age or older.
-          </span>
-        </label>
-      </section>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          checked={confirmAdult}
+          onChange={(e) => setConfirmAdult(e.target.checked)}
+          className="h-5 w-5 shrink-0 accent-[#edc594]"
+        />
+        <span>{t("app.setup.adult")}</span>
+      </label>
 
-      <button
-        type="button"
-        onClick={handleSave}
-        disabled={!canSubmit}
-        className="btn-primary focus-ring w-full py-4 rounded-[1.15rem] font-semibold flex items-center justify-center gap-2 disabled:opacity-40"
-      >
-        {busy ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" /> Saving…
-          </>
-        ) : (
-          "Continue"
-        )}
+      <button type="button" onClick={handleSave} disabled={!canSubmit} className="lp-btn w-full">
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+        {busy ? t("app.setup.saving") : t("common.continue")}
       </button>
 
-      <p className="text-center text-[10px] tracking-[0.25em] uppercase text-muted-foreground/40">
-        <Link to="/privacy" className="hover:text-cream transition-colors">Privacy</Link>
-        <span className="mx-2 opacity-60" aria-hidden>·</span>
-        <Link to="/terms" className="hover:text-cream transition-colors">Terms</Link>
+      <p className="text-center text-sm text-muted-foreground">
+        <Link to="/privacy" className="underline underline-offset-4 hover:text-cream">{t("nav.privacy")}</Link>
+        {" · "}
+        <Link to="/terms" className="underline underline-offset-4 hover:text-cream">{t("nav.terms")}</Link>
       </p>
     </CardPage>
   );

@@ -73,7 +73,7 @@ describe("the staged activity survives a layout change", () => {
   it("still rebuilds when you switch to a different activity", () => {
     // The one time a rebuild is the right answer: a new activity is new
     // state, not continued state.
-    expect(src).toMatch(/<ActivityBoundary label=\{stagedItem\?\.title\} resetKey=\{staged\}>/);
+    expect(src).toMatch(/<ActivityBoundary label=\{tx\(stagedItem\?\.title\)\} resetKey=\{staged\}>/);
   });
 
   it("keeps a slot in every layout the stage can take", () => {

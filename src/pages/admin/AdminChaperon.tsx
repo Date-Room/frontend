@@ -26,6 +26,7 @@ import {
   type SttTestResult,
 } from "@/lib/admin";
 import { AdminPageSkeleton, SkeletonCard, SkeletonList, SkeletonStats } from "@/components/skeletons/AppSkeletons";
+import { PageHeader, StatTile } from "@/components/admin/AdminUI";
 import { cn } from "@/lib/utils";
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -135,16 +136,9 @@ export default function AdminChaperon() {
 
   return (
     <div className="space-y-8">
-      <header className="flex items-center gap-3">
-        <ShieldCheck className="h-6 w-6 text-emerald-400" />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-cream">Chaperon AI</h1>
-          <p className="text-sm text-muted-foreground">
-            Which model the whisper rail uses. Keys are set in the server env; this
-            only picks the active provider.
-          </p>
-        </div>
-      </header>
+      <PageHeader title="Chaperon AI">
+        Which model the Chaperon uses. Keys are set on the server; this only picks the provider.
+      </PageHeader>
 
       <StatsStrip data={data} />
 
@@ -157,7 +151,7 @@ export default function AdminChaperon() {
 
         <TabsContent value="providers" className="space-y-8">
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2 className="text-base font-semibold text-cream">
           Provider
         </h2>
         <ul className="grid gap-2 lg:grid-cols-2">
@@ -170,8 +164,8 @@ export default function AdminChaperon() {
                 className={cn(
                   "flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left transition",
                   provider === p.id
-                    ? "border-emerald-500/50 bg-emerald-500/10"
-                    : "border-white/[0.08] bg-card/40 hover:bg-white/[0.05]",
+                    ? "border-primary/50 bg-primary/10"
+                    : "border-border bg-card hover:bg-secondary",
                   !p.configured && "cursor-not-allowed opacity-50",
                 )}
               >
@@ -179,7 +173,7 @@ export default function AdminChaperon() {
                   <p className="text-sm font-medium text-cream">
                     {PROVIDER_LABELS[p.id] ?? p.id}
                   </p>
-                  <p className="text-xs text-muted-foreground/70">
+                  <p className="text-xs text-muted-foreground">
                     {p.configured
                       ? p.default_model
                         ? `Suggested model: ${p.default_model}`
@@ -188,7 +182,7 @@ export default function AdminChaperon() {
                   </p>
                 </div>
                 {provider === p.id && (
-                  <span className="text-xs font-semibold uppercase text-emerald-400">
+                  <span className="text-xs font-semibold text-primary">
                     Selected
                   </span>
                 )}
@@ -202,7 +196,7 @@ export default function AdminChaperon() {
         <section className="space-y-2">
           <label
             htmlFor="chaperon-model"
-            className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+            className="text-base font-semibold text-cream"
           >
             Model
           </label>
@@ -216,7 +210,7 @@ export default function AdminChaperon() {
                 setModel(v === CUSTOM_MODEL ? "" : v);
                 setTestResult(null);
               }}
-              className="w-full rounded-lg border border-white/[0.08] bg-card px-4 py-2.5 text-sm text-cream focus:border-primary/50 focus:outline-none"
+              className="w-full rounded-lg border border-border bg-card px-4 py-2.5 text-sm text-cream focus:border-primary/50 focus:outline-none"
             >
               {knownModels.map((m) => (
                 <option key={m} value={m}>
@@ -234,12 +228,12 @@ export default function AdminChaperon() {
                 setTestResult(null);
               }}
               placeholder={selected?.default_model || "model id"}
-              className="w-full rounded-lg border border-white/[0.08] bg-card px-4 py-2.5 text-sm text-cream placeholder:text-muted-foreground/50 focus:border-primary/50 focus:outline-none"
+              className="w-full rounded-lg border border-border bg-card px-4 py-2.5 text-sm text-cream placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none"
             />
           )}
           {provider === "openai_compat" && (
-            <p className="text-xs text-muted-foreground/70">
-              Custom endpoint — set <code>CHAPERON_OPENAI_BASE_URL</code> + key in the
+            <p className="text-xs text-muted-foreground">
+              Custom endpoint: set <code>CHAPERON_OPENAI_BASE_URL</code> + key in the
               server env.
             </p>
           )}
@@ -250,14 +244,14 @@ export default function AdminChaperon() {
         <section className="space-y-2">
           <h2
             id="chaperon-thinking-label"
-            className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+            className="text-base font-semibold text-cream"
           >
             Thinking
           </h2>
           <div
             role="radiogroup"
             aria-labelledby="chaperon-thinking-label"
-            className="inline-flex rounded-lg border border-white/[0.08] bg-card/40 p-1"
+            className="inline-flex rounded-lg border border-border bg-card p-1"
           >
             {(data.thinking_levels ?? ["off", "low", "medium"]).map((level) => (
               <button
@@ -272,15 +266,15 @@ export default function AdminChaperon() {
                 className={cn(
                   "rounded-md px-4 py-1.5 text-sm capitalize transition",
                   thinking === level
-                    ? "bg-emerald-500/15 text-emerald-300"
-                    : "text-cream/70 hover:bg-white/[0.06]",
+                    ? "bg-primary/15 text-primary"
+                    : "text-cream/80 hover:bg-secondary",
                 )}
               >
                 {level}
               </button>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground/70">
+          <p className="text-xs text-muted-foreground">
             How much the AI may think before each check. Off is fastest; low thinks only
             when a moment is tricky (recommended); medium is more careful and a little
             slower. Adds about 2–6 cents per monitored hour.
@@ -295,7 +289,7 @@ export default function AdminChaperon() {
             type="button"
             disabled={testing}
             onClick={() => void test()}
-            className="inline-flex items-center gap-2 rounded-lg border border-white/[0.14] bg-card px-4 py-2 text-sm font-medium text-cream/90 transition hover:bg-white/[0.08] disabled:opacity-40"
+            className="admin-btn"
           >
             {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
             Test provider
@@ -305,8 +299,8 @@ export default function AdminChaperon() {
               className={cn(
                 "flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm",
                 testResult.ok
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                  : "border-rose-500/40 bg-rose-500/10 text-rose-200",
+                  ? "border-good/40 bg-good/10 text-good"
+                  : "border-bad/40 bg-bad/10 text-bad",
               )}
             >
               {testResult.ok ? (
@@ -322,7 +316,7 @@ export default function AdminChaperon() {
                       {testResult.signals === 1 ? "" : "s"}.
                     </p>
                     {testResult.sample_whisper && (
-                      <p className="mt-0.5 text-xs text-emerald-300/80">
+                      <p className="mt-0.5 text-xs text-good">
                         e.g. "{testResult.sample_whisper}"
                       </p>
                     )}
@@ -341,12 +335,12 @@ export default function AdminChaperon() {
           type="button"
           disabled={!dirty || !selectedConfigured || saving}
           onClick={() => void save()}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground neon-btn px-4 py-2.5 text-sm font-semibold transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="admin-btn admin-btn-primary"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           Save
         </button>
-        {dirty && <span className="text-xs text-muted-foreground/70">Unsaved changes</span>}
+        {dirty && <span className="text-xs text-muted-foreground">Unsaved changes</span>}
       </div>
 
       <SttSection />
@@ -376,12 +370,12 @@ function StreamCostSection() {
   return (
     <section className="space-y-3">
       <header className="flex items-center gap-2">
-        <Activity className="h-5 w-5 text-emerald-400" />
+        <Activity className="h-5 w-5 shrink-0 text-primary" />
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-cream/80">
+          <h2 className="text-base font-semibold text-cream">
             STT stream cost · last 30 days
           </h2>
-          <p className="text-xs text-muted-foreground/70">
+          <p className="text-xs text-muted-foreground">
             Voiced audio streamed to the vendor across monitored dates. Estimate only —
             the real invoice is the vendor's.
           </p>
@@ -391,30 +385,24 @@ function StreamCostSection() {
       {isLoading || !data ? (
         <SkeletonStats count={3} />
       ) : data.vendors.length === 0 ? (
-        <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
+        <p className="admin-panel px-4 py-6 text-center text-sm text-muted-foreground">
           No monitored dates yet. Costs appear here once the agent runs.
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             {[
               { label: "Est. spend", value: `$${data.total_est_cost_usd.toFixed(2)}` },
               { label: "Stream-hours", value: data.total_stream_hours.toFixed(1) },
               { label: "Monitored dates", value: String(data.total_sessions) },
             ].map((s) => (
-              <div
-                key={s.label}
-                className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-3"
-              >
-                <p className="text-xs uppercase tracking-wide text-muted-foreground/70">{s.label}</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums text-cream">{s.value}</p>
-              </div>
+              <StatTile key={s.label} label={s.label} value={s.value} />
             ))}
           </div>
-          <div className="overflow-x-auto rounded-lg border border-white/[0.08]">
+          <div className="admin-panel overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-muted-foreground/70">
+                <tr className="text-xs text-muted-foreground">
                   <th className="px-4 py-2 text-left font-medium">Vendor</th>
                   <th className="px-4 py-2 text-right font-medium">Dates</th>
                   <th className="px-4 py-2 text-right font-medium">Stream-hrs</th>
@@ -423,7 +411,7 @@ function StreamCostSection() {
               </thead>
               <tbody>
                 {data.vendors.map((v) => (
-                  <tr key={v.vendor} className="border-t border-white/[0.08]">
+                  <tr key={v.vendor} className="border-t border-border">
                     <td className="px-4 py-2.5 text-cream/90">{v.vendor}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-cream/80">
                       {v.sessions}
@@ -461,7 +449,7 @@ function ProtectMeteringSection() {
     setSaving(true);
     try {
       await setProtectMetering(enabled);
-      toast.success(enabled ? "Protect metering on." : "Protect metering off — free for all.");
+      toast.success(enabled ? "Protect metering on." : "Protect metering off. Free for all.");
       await refetch();
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : "Couldn't update metering.");
@@ -471,14 +459,14 @@ function ProtectMeteringSection() {
   }
 
   return (
-    <section className="space-y-3 border-t border-white/[0.08] pt-8">
+    <section className="space-y-3 border-t border-border pt-8">
       <header className="flex items-center gap-2">
-        <ShieldCheck className="h-5 w-5 text-emerald-400" />
+        <ShieldCheck className="h-5 w-5 shrink-0 text-primary" />
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-cream/80">
+          <h2 className="text-base font-semibold text-cream">
             Protect metering
           </h2>
-          <p className="text-xs text-muted-foreground/70">
+          <p className="text-xs text-muted-foreground">
             Off = Protect is free on every date. On = one free date per account, then
             credits (grant per user on the Users page). Leave off until STT cost is live.
           </p>
@@ -489,7 +477,7 @@ function ProtectMeteringSection() {
             checked={data.metering_enabled}
             disabled={saving}
             onChange={(e) => void toggle(e.target.checked)}
-            className="h-4 w-4 accent-emerald-500"
+            className="h-4 w-4 accent-primary"
           />
           <span className="text-sm text-cream/90">
             {data.metering_enabled ? "Metered" : "Free for all"}
@@ -557,12 +545,12 @@ function SttSection() {
   }
 
   return (
-    <section className="space-y-3 border-t border-white/[0.08] pt-8">
+    <section className="space-y-3 border-t border-border pt-8">
       <header>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-cream/80">
+        <h2 className="text-base font-semibold text-cream">
           Speech-to-text
         </h2>
-        <p className="text-xs text-muted-foreground/70">
+        <p className="text-xs text-muted-foreground">
           Which vendor transcribes the call audio. Keys are set in the server env;
           this only picks the active vendor. (The live audio pipeline is a separate
           build — this switch is ready for it.)
@@ -583,19 +571,19 @@ function SttSection() {
               className={cn(
                 "flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left transition",
                 provider === p.id
-                  ? "border-emerald-500/50 bg-emerald-500/10"
-                  : "border-white/[0.08] bg-card/40 hover:bg-white/[0.05]",
+                  ? "border-primary/50 bg-primary/10"
+                  : "border-border bg-card hover:bg-secondary",
                 !p.configured && "cursor-not-allowed opacity-50",
               )}
             >
               <div>
                 <p className="text-sm font-medium text-cream">{STT_LABELS[p.id] ?? p.id}</p>
-                <p className="text-xs text-muted-foreground/70">
+                <p className="text-xs text-muted-foreground">
                   {p.configured ? "Key configured" : "No API key configured on the server"}
                 </p>
               </div>
               {provider === p.id && (
-                <span className="text-xs font-semibold uppercase text-emerald-400">Selected</span>
+                <span className="text-xs font-semibold text-good">Selected</span>
               )}
             </button>
           </li>
@@ -608,7 +596,7 @@ function SttSection() {
             type="button"
             disabled={testing}
             onClick={() => void test()}
-            className="inline-flex items-center gap-2 rounded-lg border border-white/[0.14] bg-card px-4 py-2 text-sm font-medium text-cream/90 transition hover:bg-white/[0.08] disabled:opacity-40"
+            className="admin-btn"
           >
             {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
             Test vendor
@@ -618,8 +606,8 @@ function SttSection() {
               className={cn(
                 "flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm",
                 testResult.ok
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                  : "border-rose-500/40 bg-rose-500/10 text-rose-200",
+                  ? "border-good/40 bg-good/10 text-good"
+                  : "border-bad/40 bg-bad/10 text-bad",
               )}
             >
               {testResult.ok ? (
@@ -632,7 +620,7 @@ function SttSection() {
                   <>
                     <p>Transcribed a sample in {testResult.latency_ms}ms.</p>
                     {testResult.sample_transcript && (
-                      <p className="mt-0.5 text-xs text-emerald-300/80">
+                      <p className="mt-0.5 text-xs text-good">
                         e.g. "{testResult.sample_transcript}"
                       </p>
                     )}
@@ -651,12 +639,12 @@ function SttSection() {
           type="button"
           disabled={!dirty || !configured || saving}
           onClick={() => void save()}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground neon-btn px-4 py-2.5 text-sm font-semibold transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="admin-btn admin-btn-primary"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           Save
         </button>
-        {dirty && <span className="text-xs text-muted-foreground/70">Unsaved changes</span>}
+        {dirty && <span className="text-xs text-muted-foreground">Unsaved changes</span>}
       </div>
     </section>
   );
@@ -671,20 +659,20 @@ function CoachBetaSection() {
   });
 
   return (
-    <section className="space-y-3 border-t border-white/[0.08] pt-8">
+    <section className="space-y-3 border-t border-border pt-8">
       <header className="flex items-center gap-2">
-        <Sparkles className="h-5 w-5 text-fuchsia-400" />
+        <Sparkles className="h-5 w-5 text-warn" />
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-cream/80">
+          <h2 className="text-base font-semibold text-cream">
             Coach beta — applications
           </h2>
-          <p className="text-xs text-muted-foreground/70">
+          <p className="text-xs text-muted-foreground">
             Grant a small quota of Coach date sessions. One call is spent per date;
             Protect is always free and never listed here.
           </p>
         </div>
         {data && data.pending_count > 0 && (
-          <span className="ml-auto rounded-full bg-fuchsia-500/15 px-2.5 py-1 text-xs font-semibold text-fuchsia-300">
+          <span className="ml-auto rounded-full bg-warn/15 px-2.5 py-1 text-xs font-semibold text-warn">
             {data.pending_count} pending
           </span>
         )}
@@ -693,7 +681,7 @@ function CoachBetaSection() {
       {isLoading || !data ? (
         <SkeletonList rows={3} />
       ) : data.items.length === 0 ? (
-        <p className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-6 text-center text-sm text-muted-foreground/70">
+        <p className="admin-panel px-4 py-6 text-center text-sm text-muted-foreground">
           No pending applications.
         </p>
       ) : (
@@ -737,16 +725,16 @@ function CoachBetaApplicationRow({
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-white/[0.08] bg-card/40 px-4 py-3 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 rounded-lg border border-border bg-card px-4 py-3 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-cream">
           {app.display_name || "—"}{" "}
-          <span className="font-normal text-muted-foreground/70">· {app.email}</span>
+          <span className="font-normal text-muted-foreground">· {app.email}</span>
         </p>
         {app.reason && (
           <p className="mt-0.5 text-xs italic text-muted-foreground">“{app.reason}”</p>
         )}
-        <p className="mt-0.5 text-[11px] text-muted-foreground/50">
+        <p className="mt-0.5 text-[11px] text-muted-foreground">
           Applied {new Date(app.created_at).toLocaleDateString()} · has{" "}
           {app.calls_remaining} call{app.calls_remaining === 1 ? "" : "s"} now
         </p>
@@ -758,7 +746,7 @@ function CoachBetaApplicationRow({
           type="button"
           disabled={granting}
           onClick={() => void grant()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground neon-btn px-3 py-2 text-sm font-semibold transition hover:bg-primary/90 disabled:opacity-40"
+          className="admin-btn admin-btn-primary"
         >
           {granting && <Loader2 className="h-4 w-4 animate-spin" />}
           Grant
@@ -781,13 +769,13 @@ function Stepper({
   max: number;
 }) {
   return (
-    <div className="flex items-center rounded-lg border border-white/[0.14] bg-card">
+    <div className="flex items-center rounded-lg border border-border bg-card">
       <button
         type="button"
         aria-label="Fewer calls"
         disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
-        className="p-2 text-cream/80 transition hover:text-white disabled:opacity-30"
+        className="p-2 text-cream/80 transition hover:text-foreground disabled:opacity-30"
       >
         <Minus className="h-4 w-4" />
       </button>
@@ -799,7 +787,7 @@ function Stepper({
         aria-label="More calls"
         disabled={value >= max}
         onClick={() => onChange(Math.min(max, value + 1))}
-        className="p-2 text-cream/80 transition hover:text-white disabled:opacity-30"
+        className="p-2 text-cream/80 transition hover:text-foreground disabled:opacity-30"
       >
         <Plus className="h-4 w-4" />
       </button>
@@ -822,9 +810,9 @@ function StatsStrip({ data }: { data: ChaperonConfig }) {
       {tiles.map((t) => (
         <div
           key={t.label}
-          className="rounded-lg border border-white/[0.08] bg-card/40 px-4 py-3 lg:px-5 lg:py-4"
+          className="admin-panel px-4 py-3 lg:px-5 lg:py-4"
         >
-          <p className="text-xs text-muted-foreground/70">{t.label}</p>
+          <p className="text-xs text-muted-foreground">{t.label}</p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-cream">{t.value}</p>
         </div>
       ))}

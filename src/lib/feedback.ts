@@ -1,13 +1,14 @@
+import { txMark } from "@/i18n/tx";
 import { api } from "@/lib/api";
 
 export type FeedbackKind = "confusing" | "broken" | "idea" | "loved";
 export type FeedbackSurface = "room" | "recap" | "pre_room" | "lobby" | "settings" | "other";
 
 export const FEEDBACK_KINDS: { id: FeedbackKind; label: string; hint: string }[] = [
-  { id: "confusing", label: "Confusing", hint: "I did not know what to do" },
-  { id: "broken", label: "Broken", hint: "Something did not work" },
-  { id: "idea", label: "Idea", hint: "It would be better if" },
-  { id: "loved", label: "Loved it", hint: "Keep this" },
+  { id: "confusing", label: txMark("Confusing"), hint: txMark("I did not know what to do") },
+  { id: "broken", label: txMark("Broken"), hint: txMark("Something did not work") },
+  { id: "idea", label: txMark("Idea"), hint: txMark("It would be better if") },
+  { id: "loved", label: txMark("Loved it"), hint: txMark("Keep this") },
 ];
 
 export function submitFeedback(body: {

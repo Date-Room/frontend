@@ -1,3 +1,4 @@
+import { tx, uiLocale, useLang } from "@/i18n/tx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -22,6 +23,7 @@ import {
   type Participant,
   type RoomOptions,
 } from "livekit-client";
+import { CallTrouble } from "@/components/CallTrouble";
 import { toast } from "sonner";
 import { type VideoFit } from "@/lib/videoFit";
 import { observeVideoFit } from "@/lib/observeVideoFit";
@@ -103,7 +105,7 @@ function partnerNameFromPresence(
 ): { name: string; photoUrl: string | null } {
   const p = partnerFromPresence(presence, senderId);
   const invited = getInvitedGuestName(roomId);
-  return { name: p.full || invited || "Partner", photoUrl: p.photoUrl };
+  return { name: p.full || invited || tx("Partner"), photoUrl: p.photoUrl };
 }
 
 type FloatingReaction = { id: string; emoji: string; left: number };
@@ -238,8 +240,8 @@ function capturePhoto(
     ctx.restore();
     // Amber rim.
     const rim = ctx.createLinearGradient(x, y, x, y + h);
-    rim.addColorStop(0, "rgba(232,166,83,0.7)");
-    rim.addColorStop(1, "rgba(232,166,83,0.25)");
+    rim.addColorStop(0, "rgba(237,197,148,0.7)");
+    rim.addColorStop(1, "rgba(237,197,148,0.25)");
     ctx.strokeStyle = rim;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -264,7 +266,7 @@ function capturePhoto(
   ctx.fillText(footer, S / 2, S - 56);
   ctx.fillStyle = "rgba(255,236,210,0.5)";
   ctx.font = "22px Georgia, serif";
-  ctx.fillText(new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }), S / 2, S - 24);
+  ctx.fillText(new Date().toLocaleDateString(uiLocale(), { month: "long", day: "numeric", year: "numeric" }), S / 2, S - 24);
 
   const url = canvas.toDataURL("image/jpeg", 0.94);
   const a = document.createElement("a");
@@ -517,6 +519,7 @@ function Tile({
   /** No caption, no card chrome — for round bubbles that bring their own ring. */
   bare?: boolean;
 }) {
+  useLang();
   // A placeholder ref (no publication yet) can't feed <VideoTrack> — treat it
   // like a muted camera and show the avatar instead.
   const videoTrackRef =
@@ -559,8 +562,8 @@ function Tile({
         participant ? (
           <SpeakingAvatar trackRef={participant} label={label} photoUrl={photoUrl} />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-muted-foreground font-serif italic text-title">
-            waiting for them…
+          <div className="absolute inset-0 flex items-center justify-center text-muted-foreground font-serif text-title">
+            {tx("waiting for them…")}
           </div>
         )
       ) : (
@@ -596,7 +599,7 @@ function Tile({
         </>
       )}
       {!bare && (
-        <span className="absolute bottom-2.5 left-3 text-label uppercase tracking-[0.2em] text-cream/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+        <span className="absolute bottom-2.5 start-3 text-label text-cream/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
           {label}
         </span>
       )}
@@ -629,6 +632,9 @@ type CallControls = {
   stacked?: boolean;
   /** pip → collapse to a small bubble */
   onCollapse?: () => void;
+  /** The call failed to start (or stopped failing): the stage gives a
+   *  message less room than it gives two faces. */
+  onTrouble?: (failed: boolean) => void;
   /** pip → rotate portrait/landscape (rendered in the hover controls) */
   onRotate?: () => void;
   /** Squad night: capped group video and the group stage (see GroupStage). */
@@ -685,6 +691,7 @@ function Stage({
   onRotate,
   arrival = false,
 }: { onLeave: () => void } & CallControls) {
+  useLang();
   // Both the together-room PiP (variant="pip") and the session watch mini-view
   // (compact) render the small, single-tile, compact-controls layout.
   const isPip = variant === "pip" || compact;
@@ -727,7 +734,7 @@ function Stage({
       await localParticipant.setMicrophoneEnabled(next);
     } catch {
       setMicWanted(null);
-      toast.error(next ? "Couldn't turn the mic on" : "Couldn't mute");
+      toast.error(next ? tx("Couldn't turn the mic on") : tx("Couldn't mute"));
     }
   }, [localParticipant, micWanted, micActual]);
   // The device is released the moment you turn the camera off — no holding it
@@ -776,7 +783,7 @@ function Stage({
       await localParticipant.setCameraEnabled(next);
     } catch {
       setCamWanted(null);
-      toast.error(next ? "Couldn't turn the camera on" : "Couldn't turn the camera off");
+      toast.error(next ? tx("Couldn't turn the camera on") : tx("Couldn't turn the camera off"));
     }
   }, [localParticipant, camWanted, camActual]);
 
@@ -839,7 +846,7 @@ function Stage({
   const fullPill = cn(
     "flex items-center rounded-full border border-border bg-secondary/40",
     ctrlH,
-    isPip ? "gap-0.5 py-0.5 pl-1.5 pr-0.5" : "gap-1 py-1 pl-2 pr-1",
+    isPip ? "gap-0.5 py-0.5 ps-1.5 pe-0.5" : "gap-1 py-1 ps-2 pe-1",
   );
   const fullCaretBtn = cn(
     "flex items-center justify-center text-cream/70 transition hover:text-cream",
@@ -919,11 +926,11 @@ function Stage({
     if (pair && remotes[0] && local) {
       return (
         <div className="relative h-full w-full">
-          <div className="absolute inset-y-0 left-0 aspect-square overflow-hidden rounded-full border border-white/[0.16] shadow-[0_16px_40px_rgba(0,0,0,0.55)]">
+          <div className="absolute inset-y-0 start-0 aspect-square overflow-hidden rounded-full border border-white/[0.16] shadow-[0_16px_40px_rgba(0,0,0,0.55)]">
             <Tile participant={remotes[0]} label={remotes[0].participant.name || partnerDisplay.name} bare />
           </div>
-          <div className="absolute bottom-0 right-0 h-[42%] w-[42%] overflow-hidden rounded-full border-2 border-[#141019] shadow-[0_10px_24px_rgba(0,0,0,0.5)]">
-            <Tile participant={local} isLocal label="you" bare />
+          <div className="absolute bottom-0 end-0 h-[42%] w-[42%] overflow-hidden rounded-full border-2 border-card shadow-[0_10px_24px_rgba(0,0,0,0.5)]">
+            <Tile participant={local} isLocal label={tx("you")} bare />
           </div>
         </div>
       );
@@ -934,7 +941,7 @@ function Stage({
           <Tile
             participant={primary}
             isLocal={primary === local}
-            label={remotes[0]?.participant.name || partnerDisplay.name || "you"}
+            label={remotes[0]?.participant.name || partnerDisplay.name || tx("you")}
             photoUrl={primary === local ? myPhotoUrl : partnerDisplay.photoUrl}
           />
         ) : (
@@ -953,7 +960,7 @@ function Stage({
     const caretBtn =
       "flex h-5 w-4 items-center justify-center text-cream/70 transition hover:text-cream";
     const pipPill =
-      "flex h-8 items-center gap-0.5 rounded-full bg-black/35 py-0.5 pl-1.5 pr-0.5 backdrop-blur-md";
+      "flex h-8 items-center gap-0.5 rounded-full bg-black/35 py-0.5 ps-1.5 pe-0.5 backdrop-blur-md";
     const pipToggleBtn =
       "flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-ondark transition hover:bg-black/75";
     const partner = remotes[0];
@@ -977,7 +984,7 @@ function Stage({
             <Tile
               participant={local}
               isLocal
-              label="you"
+              label={tx("you")}
               photoUrl={myPhotoUrl}
               forceOff={!isCameraEnabled}
               square={framed}
@@ -1013,7 +1020,7 @@ function Stage({
             {bigIsLocal ? (
               <Tile participant={partner} label={partnerLabel} photoUrl={partnerDisplay.photoUrl} contain />
             ) : (
-              <Tile participant={local} isLocal label="you" photoUrl={myPhotoUrl} forceOff={!isCameraEnabled} contain />
+              <Tile participant={local} isLocal label={tx("you")} photoUrl={myPhotoUrl} forceOff={!isCameraEnabled} contain />
             )}
           </div>
         )}
@@ -1037,7 +1044,7 @@ function Stage({
             <MicDropup triggerClassName={caretBtn} iconClassName="h-4 w-4" />
             <button
               onClick={() => void toggleMic()}
-              aria-label={isMicrophoneEnabled ? "Mute" : "Unmute"}
+              aria-label={isMicrophoneEnabled ? tx("Mute") : tx("Unmute")}
               className={pipToggleBtn}
             >
               {isMicrophoneEnabled ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4 text-rose" />}
@@ -1047,7 +1054,7 @@ function Stage({
             <CameraDropup triggerClassName={caretBtn} iconClassName="h-4 w-4" />
             <button
               onClick={() => void toggleCam()}
-              aria-label={isCameraEnabled ? "Camera off" : "Camera on"}
+              aria-label={isCameraEnabled ? tx("Camera off") : tx("Camera on")}
               className={pipToggleBtn}
             >
               {isCameraEnabled ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4 text-rose" />}
@@ -1058,19 +1065,19 @@ function Stage({
           <button
             onClick={startCapture}
             disabled={countdown != null}
-            aria-label="Take a photo"
+            aria-label={tx("Take a photo")}
             className={cn(ctrlBtn, "disabled:opacity-40")}
           >
             <Camera className="h-4 w-4" style={{ color: "var(--room-accent)" }} />
           </button>
           {onCollapse && (
-            <button onClick={onCollapse} aria-label="Collapse call" className={ctrlBtn}>
+            <button onClick={onCollapse} aria-label={tx("Collapse call")} className={ctrlBtn}>
               <Minus className="h-4 w-4" />
             </button>
           )}
           <button
             onClick={onLeave}
-            aria-label="Leave call"
+            aria-label={tx("Leave call")}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-destructive/85 text-cream backdrop-blur-md transition hover:bg-destructive"
           >
             <PhoneOff className="h-4 w-4" />
@@ -1106,17 +1113,17 @@ function Stage({
               photoUrl={partnerDisplay.photoUrl}
             />
           ) : (
-            <Tile participant={local} isLocal label="you" photoUrl={myPhotoUrl} forceOff={!isCameraEnabled} />
+            <Tile participant={local} isLocal label={tx("you")} photoUrl={myPhotoUrl} forceOff={!isCameraEnabled} />
           )}
         </div>
       ) : (
         <div className={`flex-1 min-h-0 grid ${stacked ? "grid-cols-1" : gridClass(tileCount)} auto-rows-fr`}>
           <div ref={selfWrapRef} className="min-h-0">
-            <Tile participant={local} isLocal label="you" photoUrl={myPhotoUrl} forceOff={!isCameraEnabled} square />
+            <Tile participant={local} isLocal label={tx("you")} photoUrl={myPhotoUrl} forceOff={!isCameraEnabled} square />
           </div>
           {remotes.length === 0 ? (
             <div ref={partnerWrapRef} className="min-h-0">
-              <Tile label="waiting for them…" square />
+              <Tile label={tx("waiting for them…")} square />
             </div>
           ) : (
             remotes.map((p, i) => (
@@ -1151,7 +1158,7 @@ function Stage({
           <MicDropup triggerClassName={fullCaretBtn} iconClassName="w-4 h-4" />
           <button
             onClick={() => void toggleMic()}
-            aria-label={isMicrophoneEnabled ? "Mute" : "Unmute"}
+            aria-label={isMicrophoneEnabled ? tx("Mute") : tx("Unmute")}
             className={fullToggleBtn}
           >
             {isMicrophoneEnabled ? <Mic className="w-4 h-4 text-cream" /> : <MicOff className="w-4 h-4 text-rose" />}
@@ -1161,7 +1168,7 @@ function Stage({
           <CameraDropup triggerClassName={fullCaretBtn} iconClassName="w-4 h-4" />
           <button
             onClick={() => void toggleCam()}
-            aria-label={isCameraEnabled ? "Camera off" : "Camera on"}
+            aria-label={isCameraEnabled ? tx("Camera off") : tx("Camera on")}
             className={fullToggleBtn}
           >
             {isCameraEnabled ? <Video className="w-4 h-4 text-cream" /> : <VideoOff className="w-4 h-4 text-rose" />}
@@ -1175,8 +1182,8 @@ function Stage({
             <button
               onClick={startCapture}
               disabled={countdown != null}
-              aria-label="Take a photo"
-              title="Take a photo"
+              aria-label={tx("Take a photo")}
+              title={tx("Take a photo")}
               className={cn(ctrlSurface, ctrlBox, "disabled:opacity-50")}
             >
               <Camera className="w-4 h-4 text-amber" />
@@ -1193,7 +1200,7 @@ function Stage({
         {isPip && onCollapse && (
           <button
             onClick={onCollapse}
-            aria-label="Collapse call"
+            aria-label={tx("Collapse call")}
             className={cn(ctrlSurface, ctrlBox)}
           >
             <Minus className="w-4 h-4 text-cream" />
@@ -1201,8 +1208,8 @@ function Stage({
         )}
         <button
           onClick={onLeave}
-          aria-label="Leave call"
-          title="Leave call"
+          aria-label={tx("Leave call")}
+          title={tx("Leave call")}
           className={cn(
             "flex items-center justify-center rounded-full border border-transparent bg-destructive/80 text-cream transition hover:bg-destructive",
             ctrlBox,
@@ -1248,13 +1255,18 @@ export function RoomVideo({
   group,
   groupLayout,
   arrival,
+  onTrouble,
 }: { onLeave?: () => void } & CallControls = {}) {
+  useLang();
   const room = useRoomSession();
   // Squad calls: the viewer's own grid / speaker / auto choice.
   const [squadLayout] = useSquadLayout();
   const roomForGrid = useMediaQuery(`(min-width: ${AUTO_GRID_MIN_WIDTH}px)`);
   const [conn, setConn] = useState<{ token: string; url: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    onTrouble?.(error);
+  }, [error, onTrouble]);
   // Squad night with every seat taken: offer to add one instead of an error.
   const [nightFull, setNightFull] = useState<NightFull | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -1300,13 +1312,14 @@ export function RoomVideo({
     if (askMove) return;
     let cancelled = false;
     setConn(null);
-    setError(null);
+    setError(false);
     setNightFull(null);
     void livekitToken(room.roomId, room.participantId)
       .then((t) => {
         if (cancelled) return;
         if (!t.url) {
-          setError("Video isn't configured (no LiveKit URL from the server).");
+          console.warn("[livekit] no server URL in the token response");
+          setError(true);
           return;
         }
         setConn({ token: t.token, url: t.url });
@@ -1315,7 +1328,10 @@ export function RoomVideo({
         if (cancelled) return;
         const full = nightFullFrom(e);
         if (full) setNightFull(full);
-        else setError(e instanceof Error ? e.message : "Could not start video.");
+        else {
+          console.warn("[livekit] couldn't get a call token", e);
+          setError(true);
+        }
       });
     return () => {
       cancelled = true;
@@ -1370,18 +1386,18 @@ export function RoomVideo({
     const kind = String(failure ?? "");
     toast.error(
       kind === "PermissionDenied"
-        ? "Camera and mic are blocked. Allow them in your browser's address bar, then try again."
+        ? tx("Camera and mic are blocked. Allow them in your browser's address bar, then try again.")
         : kind === "NotFound"
-          ? "No camera or microphone found on this device."
+          ? tx("No camera or microphone found on this device.")
           : kind === "DeviceInUse"
-            ? "Your camera or mic is in use by another app. Close it and try again."
-            : "Couldn't reach your camera or microphone.",
+            ? tx("Your camera or mic is in use by another app. Close it and try again.")
+            : tx("Couldn't reach your camera or microphone."),
     );
   }, []);
   const onLkDisconnected = useCallback(
     (reason?: DisconnectReason) => {
       if (reason === DisconnectReason.DUPLICATE_IDENTITY) {
-        toast.message("The call moved to your other device. Join here again to bring it back.");
+        toast.message(tx("The call moved to your other device. Join here again to bring it back."));
         onLeave?.();
       }
     },
@@ -1394,9 +1410,9 @@ export function RoomVideo({
       <div className="flex h-full items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-4 rounded-2xl border border-white/[0.1] bg-card/60 p-5 text-center">
           <div className="space-y-1">
-            <p className="text-[17px] font-semibold text-cream">You're on this call on another device</p>
+            <p className="text-[17px] font-semibold text-cream">{tx("You're on this call on another device")}</p>
             <p className="text-sm text-muted-foreground">
-              Move it here and the other device leaves the call. Nobody else is affected.
+              {tx("Move it here and the other device leaves the call. Nobody else is affected.")}
             </p>
           </div>
           <button
@@ -1404,10 +1420,10 @@ export function RoomVideo({
             onClick={() => setAskMove(false)}
             className="btn-primary focus-ring w-full rounded-full py-3 font-semibold"
           >
-            Move the call here
+            {tx("Move the call here")}
           </button>
           <button type="button" onClick={() => onLeave?.()} className="text-xs text-primary hover:underline">
-            Stay on the other device
+            {tx("Stay on the other device")}
           </button>
         </div>
       </div>
@@ -1417,12 +1433,12 @@ export function RoomVideo({
     return <SquadSeatFull roomId={room.roomId} full={nightFull} onSeated={() => setAttempt((n) => n + 1)} />;
   }
   if (error) {
-    return <div className="flex h-full items-center justify-center p-6 text-center text-body text-muted-foreground">{error}</div>;
+    return <CallTrouble size={collapsed ? "bubble" : framed ? "full" : "window"} onRetry={() => setAttempt((n) => n + 1)} />;
   }
   if (!conn) {
     return (
       <div className="flex h-full items-center justify-center text-center">
-        <p className="italic text-cream text-title">Lighting the candles…</p>
+        <p className="lp-serif text-2xl leading-tight text-cream">{tx("Lighting the candles…")}</p>
       </div>
     );
   }
@@ -1491,7 +1507,7 @@ export function RoomVideo({
       <RoomAudioRenderer />
       {/* Recovers when the browser blocks autoplay of the partner's audio —
           renders an unobtrusive tap-to-hear affordance only when needed. */}
-      <StartAudio label="Tap to enable sound" className="lk-start-audio-button" />
+      <StartAudio label={tx("Tap to enable sound")} className="lk-start-audio-button" />
     </LiveKitRoom>
   );
 }

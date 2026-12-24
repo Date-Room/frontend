@@ -1,3 +1,4 @@
+import { tx, txRich, useLang } from "@/i18n/tx";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useReducedActivity } from "@/lib/activities/useReducedActivity";
@@ -42,6 +43,7 @@ const HEAT_STYLE: Record<string, string> = {
 };
 
 export function QuestionDeck() {
+  useLang();
   const { state, emit, senderId } = useReducedActivity(
     "questions",
     initialObState,
@@ -66,7 +68,7 @@ export function QuestionDeck() {
   const deck = state.phase === "play" || state.phase === "done" ? buildObDeck(state) : [];
   const card = deck[Math.min(state.card, Math.max(deck.length - 1, 0))];
   const onCard = playing && dealRank >= 2 && card != null;
-  const typed = useTypewriter(card?.q ?? "", onCard || state.phase === "done");
+  const typed = useTypewriter(tx(card?.q) ?? "", onCard || state.phase === "done");
 
   const slots = obSlots(state.target);
   const starterTurn = state.claims.length % 2 === 0;
@@ -83,28 +85,28 @@ export function QuestionDeck() {
     const iAnswerThis = current != null && current.by !== senderId;
     const snap =
       state.phase === "setup"
-        ? { now: "Pick the night's length: 15 or 21 questions.", step: 0 }
+        ? { now: tx("Pick the night's length: 15 or 21 questions."), step: 0 }
         : state.phase === "draft"
           ? myTurn
-            ? { now: "Your claim — tap a topic you want in the deck.", step: 1 }
-            : { now: `${partnerName} is claiming a topic.`, step: 1 }
+            ? { now: tx("Your claim — tap a topic you want in the deck."), step: 1 }
+            : { now: tx("{{partnerName}} is claiming a topic.", { partnerName }), step: 1 }
           : state.phase === "write"
             ? iWrote
-              ? { now: `Waiting for ${partnerName} to finish writing.`, step: 2 }
-              : { now: "Write one question of your own — it buys you a veto.", step: 2 }
+              ? { now: tx("Waiting for {{partnerName}} to finish writing.", { partnerName }), step: 2 }
+              : { now: tx("Write one question of your own — it buys you a veto."), step: 2 }
             : state.phase === "veto"
               ? iVetoed
-                ? { now: `Waiting for ${partnerName}'s veto.`, step: 2 }
-                : { now: `Throw out one topic ${partnerName} chose and pick its replacement.`, step: 2 }
+                ? { now: tx("Waiting for {{partnerName}}'s veto.", { partnerName }), step: 2 }
+                : { now: tx("Throw out one topic {{partnerName}} chose and pick its replacement.", { partnerName }), step: 2 }
               : state.phase === "done"
-                ? { now: "That's the night. A new night deals questions you haven't seen.", step: 3 }
+                ? { now: tx("That's the night. A new night deals questions you haven't seen."), step: 3 }
                 : iAnswerThis
                   ? state.answered
-                    ? { now: `${partnerName} is ruling your answer.`, step: 3 }
-                    : { now: "This one's yours. Answer out loud, then tap That's my answer.", step: 3 }
+                    ? { now: tx("{{partnerName}} is ruling your answer.", { partnerName }), step: 3 }
+                    : { now: tx("This one's yours. Answer out loud, then tap That's my answer."), step: 3 }
                   : state.answered
-                    ? { now: "Rule what you heard: Answered, Half of it, or Dodged it.", step: 3 }
-                    : { now: `${partnerName} answers this one. Listen.`, step: 3 };
+                    ? { now: tx("Rule what you heard: Answered, Half of it, or Dodged it."), step: 3 }
+                    : { now: tx("{{partnerName}} answers this one. Listen.", { partnerName }), step: 3 };
     setHelpNow("questions", snap);
   }, [state.phase, state.card, state.answered, deck, myTurn, iWrote, iVetoed, senderId, partnerName]);
 
@@ -132,13 +134,13 @@ export function QuestionDeck() {
     return (
       <GameLanding
         gameId="questions"
-        title="Open Book"
-        promise="No lists to scroll. You draft topics, each one deals three questions, and the night escalates from warm to close."
-        minutes="≈ 45–60 min"
+        title={tx("Open Book")}
+        promise={tx("No lists to scroll. You draft topics, each one deals three questions, and the night escalates from warm to close.")}
+        minutes={tx("≈ 45–60 min")}
         beats={[
-          "Take turns claiming topics. Each topic asks three questions: an opener, a specific, a costly one.",
-          `You each write one question of your own. It replaces a card, and it buys you a veto of one topic ${partnerName} chose.`,
-          `One card at a time, out loud. You answer the cards ${partnerName} chose; say "That's my answer" and they rule it: answered, half of it, or dodged. Pass twice a night. Everything survives to the recap.`,
+          tx("Take turns claiming topics. Each topic asks three questions: an opener, a specific, a costly one."),
+          tx("You each write one question of your own. It replaces a card, and it buys you a veto of one topic {{partnerName}} chose.", { partnerName }),
+          tx("One card at a time, out loud. You answer the cards {{partnerName}} chose; say “That's my answer” and they rule it: answered, half of it, or dodged. Pass twice a night. Everything survives to the recap.", { partnerName }),
         ]}
       >
         <div className="flex gap-3">
@@ -150,13 +152,13 @@ export function QuestionDeck() {
               className="focus-ring flex flex-col items-center gap-0.5 rounded-2xl border border-white/15 px-6 py-3 transition hover:border-primary/50 hover:bg-white/[0.04]"
             >
               <span className="font-serif text-display text-cream">{n}</span>
-              <span className="text-label uppercase tracking-[0.18em] text-muted-foreground">
-                {n / 3} topics · {n === 15 ? "≈ 45 min" : "the long way round"}
+              <span className="text-label text-muted-foreground">
+                {n === 15 ? tx("{{nValue}} topics · ≈ 45 min", { nValue: n / 3 }) : tx("{{nValue}} topics · the long way round", { nValue: n / 3 })}
               </span>
             </button>
           ))}
         </div>
-        <p className="text-label text-muted-foreground">Whoever picks the length drafts first.</p>
+        <p className="text-label text-muted-foreground">{tx("Whoever picks the length drafts first.")}</p>
       </GameLanding>
     );
   }
@@ -166,11 +168,11 @@ export function QuestionDeck() {
     return (
       <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5 sm:p-6 animate-fade-in">
         <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="text-title italic text-cream">
-            {myTurn ? "Your topic" : `${partnerName} is choosing`}
+          <p className="lp-serif text-2xl leading-tight text-cream">
+            {myTurn ? tx("Your topic") : tx("{{partnerName}} is choosing", { partnerName })}
           </p>
           <p className="text-label text-muted-foreground">
-            {slots - state.claims.length} pick{slots - state.claims.length === 1 ? "" : "s"} left between you. Each topic deals three questions.
+            {tx("{{count}} picks left between you. Each topic deals three questions.", { count: slots - state.claims.length })}
           </p>
         </div>
         <div className="grid flex-1 grid-cols-2 content-start gap-2.5">
@@ -185,7 +187,7 @@ export function QuestionDeck() {
                 disabled={!myTurn || taken}
                 onClick={() => claimTopic(t.id)}
                 className={[
-                  "focus-ring flex flex-col gap-0.5 rounded-2xl border p-3 text-left transition",
+                  "focus-ring flex flex-col gap-0.5 rounded-2xl border p-3 text-start transition",
                   byMe
                     ? "border-primary bg-primary/10"
                     : taken
@@ -194,11 +196,11 @@ export function QuestionDeck() {
                   myTurn && !taken ? "hover:-translate-y-0.5 hover:border-primary/50 cursor-pointer" : "",
                 ].join(" ")}
               >
-                <span className={["text-label uppercase tracking-[0.2em]", HEAT_STYLE[t.heat]].join(" ")}>{t.heat}</span>
-                <span className="text-body text-cream leading-tight">{t.name}</span>
-                <span className="text-label leading-snug text-muted-foreground">{t.note}</span>
-                <span className="mt-0.5 text-label uppercase tracking-[0.18em] text-muted-foreground/80">
-                  {byMe ? "yours" : taken ? `${partnerName}'s` : "3 questions"}
+                <span className={["text-label", HEAT_STYLE[t.heat]].join(" ")}>{tx(t.heat)}</span>
+                <span className="text-body text-cream leading-tight">{tx(t.name)}</span>
+                <span className="text-label leading-snug text-muted-foreground">{tx(t.note)}</span>
+                <span className="mt-0.5 text-label text-muted-foreground">
+                  {byMe ? tx("yours") : taken ? tx("{{partnerName}}'s", { partnerName }) : tx("3 questions")}
                 </span>
               </button>
             );
@@ -213,13 +215,13 @@ export function QuestionDeck() {
     return (
       <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-y-auto p-5 sm:p-6 animate-fade-in">
         <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="text-title italic text-cream">One of your own</p>
+          <p className="lp-serif text-2xl leading-tight text-cream">{tx("One of your own")}</p>
           <p className="max-w-sm text-label text-muted-foreground">
-            It replaces a card rather than adding one, and it buys you a veto of one of {partnerName}&apos;s topics.
+            {tx("It replaces a card rather than adding one, and it buys you a veto of one of {{partnerName}}'s topics.", { partnerName })}
           </p>
         </div>
         {iWrote ? (
-          <p className="text-body text-muted-foreground animate-pulse">sealed · waiting for {partnerName}&apos;s question…</p>
+          <p className="text-body text-muted-foreground animate-pulse">{tx("sealed · waiting for {{partnerName}}'s question…", { partnerName })}</p>
         ) : (
           <>
             <textarea
@@ -227,7 +229,7 @@ export function QuestionDeck() {
               maxLength={OB_WRITE_MAX}
               value={draftText}
               onChange={(e) => setDraftText(e.target.value)}
-              placeholder={`Ask ${partnerName} the thing you wouldn't put in a message…`}
+              placeholder={tx("Ask {{partnerName}} the thing you wouldn't put in a message…", { partnerName })}
               className="w-full max-w-md rounded-2xl border border-white/15 bg-secondary/60 p-4 text-body text-cream outline-none focus:border-primary/50"
             />
             <p className="text-label text-muted-foreground">{draftText.length}/{OB_WRITE_MAX}</p>
@@ -237,7 +239,7 @@ export function QuestionDeck() {
               className={accentBtn}
               style={accentStyle}
             >
-              Seal my question
+              {tx("Seal my question")}
             </Button>
           </>
         )}
@@ -256,13 +258,13 @@ export function QuestionDeck() {
     return (
       <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5 sm:p-6 animate-fade-in">
         <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="text-title italic text-cream">
-            {iVetoed ? "Veto sealed" : `Bin one of ${partnerName}'s`}
+          <p className="lp-serif text-2xl leading-tight text-cream">
+            {iVetoed ? tx("Veto sealed") : tx("Bin one of {{partnerName}}'s", { partnerName })}
           </p>
           <p className="max-w-sm text-label text-muted-foreground">
             {iVetoed
-              ? `waiting for ${partnerName}'s veto… one of yours goes the same way.`
-              : "Writing a question bought you this. Choose what replaces it."}
+              ? tx("waiting for {{partnerName}}'s veto… one of yours goes the same way.", { partnerName })
+              : tx("Writing a question bought you this. Choose what replaces it.")}
           </p>
         </div>
         {!iVetoed && (
@@ -285,14 +287,14 @@ export function QuestionDeck() {
                       gone ? "opacity-40" : "",
                     ].join(" ")}
                   >
-                    {t.name}
+                    {tx(t.name)}
                   </button>
                 );
               })}
             </div>
             {binPick && (
               <>
-                <p className="text-center text-label uppercase tracking-[0.22em] text-muted-foreground">replace it with</p>
+                <p className="text-center text-label text-muted-foreground">{tx("replace it with")}</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {options.map((t) => (
                     <button
@@ -304,7 +306,7 @@ export function QuestionDeck() {
                         swapPick === t.id ? "border-primary text-primary" : "border-white/15 text-cream hover:border-primary/50",
                       ].join(" ")}
                     >
-                      {t.name} <span className={["ml-1", HEAT_STYLE[t.heat]].join(" ")}>· {t.heat}</span>
+                      {tx(t.name)} <span className={["ms-1", HEAT_STYLE[t.heat]].join(" ")}>· {tx(t.heat)}</span>
                     </button>
                   ))}
                 </div>
@@ -312,7 +314,7 @@ export function QuestionDeck() {
             )}
             <div className="flex justify-center">
               <Button onClick={confirmVeto} disabled={!binPick || !swapPick} className={accentBtn} style={accentStyle}>
-                Deal the night
+                {tx("Deal the night")}
               </Button>
             </div>
           </>
@@ -342,30 +344,27 @@ export function QuestionDeck() {
       .map((c, i) => ({ c, i }))
       .filter(({ i }) => state.passes.includes(i) || state.rulings[String(i)] === "dodged");
     const tallyLine = (t: { answered: number; half: number; dodged: number }) =>
-      `${t.answered} answered · ${t.half} half · ${t.dodged} dodged`;
+      tx("{{answered}} answered · {{half}} half · {{dodged}} dodged", { answered: t.answered, half: t.half, dodged: t.dodged });
     const VERDICT_CHIP: Record<string, [string, string]> = {
       answered: ["answered", "text-emerald-300"],
-      half: ["half of it", "text-amber-300"],
+      half: [tx("half of it"), "text-amber-300"],
       dodged: ["dodged", "text-destructive"],
     };
     return (
       <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5 sm:p-6 animate-fade-in">
         <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-          <p className="font-serif text-display italic text-cream">The whole night</p>
+          <p className="lp-serif text-3xl leading-tight text-cream">{tx("The whole night")}</p>
           <p className="max-w-sm text-label text-muted-foreground">
-            {deck.length - state.passes.length} of {deck.length} answered.{" "}
-            {comeBack.length
-              ? "The passed and dodged ones are worth coming back to."
-              : "Nothing passed, nothing dodged."}
+            {comeBack.length ? tx("{{length}} of {{deck}} answered. The passed and dodged ones are worth coming back to.", { length: deck.length - state.passes.length, deck: deck.length }) : tx("{{length}} of {{deck}} answered. Nothing passed, nothing dodged.", { length: deck.length - state.passes.length, deck: deck.length })}
           </p>
         </div>
         {showTallies && (
           <div className="flex shrink-0 flex-col items-center gap-1 text-center">
-            <p className="text-label font-semibold uppercase tracking-[0.24em] text-muted-foreground">
-              How you showed up
+            <p className="text-label font-semibold text-muted-foreground">
+              {tx("How you showed up")}
             </p>
             <p className="text-label text-cream/85">
-              <span className="text-primary">You</span> · {tallyLine(myTally)}
+              <span className="text-primary">{tx("You")}</span> · {tallyLine(myTally)}
             </p>
             <p className="text-label text-cream/85">
               <span className="text-rose">{partnerName}</span> · {tallyLine(theirTally)}
@@ -386,16 +385,16 @@ export function QuestionDeck() {
                   passed ? "border-dashed border-white/15 opacity-70" : "border-white/[0.08] bg-white/[0.02]",
                 ].join(" ")}
               >
-                <p className="text-body leading-relaxed text-cream/90">&ldquo;{c.q}&rdquo;</p>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-label uppercase tracking-[0.18em] text-muted-foreground">
+                <p className="text-body leading-relaxed text-cream/90">&ldquo;{tx(c.q)}&rdquo;</p>
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-label text-muted-foreground">
                   <span className={c.by === senderId ? "text-primary" : "text-rose"}>
-                    {c.written ? `written by ${c.by === senderId ? "you" : partnerName}` : `${c.topicName} · ${c.by === senderId ? "yours" : `${partnerName}'s`}`}
+                    {c.written ? tx("written by {{value}}", { value: c.by === senderId ? tx("you") : partnerName }) : `${tx(c.topicName)} · ${c.by === senderId ? tx("yours") : tx("{{partnerName}}'s", { partnerName })}`}
                   </span>
                   {rx.map((e, j) => (
                     <span key={j} className="text-body">{e}</span>
                   ))}
                   {chip && <span className={chip[1]}>{chip[0]}</span>}
-                  {passed && <span className="text-destructive">passed</span>}
+                  {passed && <span className="text-destructive">{tx("passed")}</span>}
                 </p>
               </div>
             );
@@ -412,7 +411,7 @@ export function QuestionDeck() {
             className={accentBtn}
             style={accentStyle}
           >
-            New night
+            {tx("New night")}
           </Button>
         </div>
       </div>
@@ -425,11 +424,11 @@ export function QuestionDeck() {
       <div className="dr-stageroom-shade" aria-hidden />
 
       <div className="relative flex shrink-0 flex-col items-center gap-1 text-center">
-        <p className="text-label font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Card {Math.min(state.card + 1, deck.length)} of {deck.length}
+        <p className="text-label font-semibold text-muted-foreground">
+          {tx("Card {{min}} of {{deck}}", { min: Math.min(state.card + 1, deck.length), deck: deck.length })}
         </p>
-        <p className="text-title italic text-cream">
-          {dealRank < 2 ? "Shuffling" : card?.heat === "Close" ? "Deeper in" : card?.topicName}
+        <p className="lp-serif text-2xl leading-tight text-cream">
+          {dealRank < 2 ? tx("Shuffling") : card?.heat === "Close" ? tx("Deeper in") : tx(card?.topicName)}
         </p>
       </div>
 
@@ -448,12 +447,12 @@ export function QuestionDeck() {
             <div className="flex flex-col items-center gap-1 text-label text-muted-foreground animate-fade-in">
               {theirVeto && (
                 <p>
-                  {partnerName} binned <span className="text-rose">{obTopic(theirVeto.binned)?.name}</span> from your side.
+                  {txRich("{{partnerName}} binned <s>{{name}}</s> from your side.", { partnerName, s: (c) => <span className="text-rose">{c}</span>, name: tx(obTopic(theirVeto.binned)?.name) })}
                 </p>
               )}
               {myVeto && (
                 <p>
-                  You binned <span className="text-primary">{obTopic(myVeto.binned)?.name}</span> from theirs.
+                  {txRich("You binned <s>{{name}}</s> from theirs.", { s: (c) => <span className="text-primary">{c}</span>, name: tx(obTopic(myVeto.binned)?.name) })}
                 </p>
               )}
             </div>
@@ -465,16 +464,16 @@ export function QuestionDeck() {
             <div className="dr-beam" aria-hidden />
             <blockquote
               key={state.card}
-              className={["dr-plaque w-full max-w-md text-left", typed.complete ? "dr-plaque--settled" : ""].join(" ")}
+              className={["dr-plaque w-full max-w-md text-start", typed.complete ? "dr-plaque--settled" : ""].join(" ")}
               style={card.written ? { borderColor: "color-mix(in srgb, var(--room-accent) 70%, transparent)" } : undefined}
             >
               <span className="dr-plaque-glyph" aria-hidden>{card.written ? "✍" : "?"}</span>
-              <p className="flex items-center gap-2 text-label font-semibold uppercase tracking-[0.24em]" style={{ color: "var(--room-accent)" }}>
+              <p className="flex items-center gap-2 text-label font-semibold" style={{ color: "var(--room-accent)" }}>
                 {card.written
-                  ? `written by ${card.by === senderId ? "you" : partnerName}`
-                  : `${card.topicName} · ${card.heat} · ${card.by === senderId ? "yours" : `${partnerName}'s`}`}
+                  ? tx("written by {{value}}", { value: card.by === senderId ? tx("you") : partnerName })
+                  : `${tx(card.topicName)} · ${tx(card.heat)} · ${card.by === senderId ? tx("yours") : tx("{{partnerName}}'s", { partnerName })}`}
               </p>
-              <p aria-live="polite" className="mt-2 text-title italic leading-snug text-cream">
+              <p aria-live="polite" className="mt-2 lp-serif text-2xl leading-snug text-cream">
                 {typed.shown}
                 {!typed.complete && <span className="dr-caret" aria-hidden />}
               </p>
@@ -487,7 +486,7 @@ export function QuestionDeck() {
                   <button
                     key={r}
                     type="button"
-                    aria-label={`React ${r}`}
+                    aria-label={tx("React {{rValue}}", { rValue: r })}
                     onClick={() => emit("react", { index: state.card, emoji: r })}
                     className={[
                       "focus-ring flex h-10 w-10 items-center justify-center rounded-full border text-title transition hover:-translate-y-0.5",
@@ -501,21 +500,21 @@ export function QuestionDeck() {
             </div>
 
             {obCapped && (
-              <TryCurtain line="Three cards were the taste. The full drafted night lives in a date room." />
+              <TryCurtain line={tx("Three cards were the taste. The full drafted night lives in a date room.")} />
             )}
             {!obCapped && typed.complete &&
               (card.by !== senderId ? (
                 // The card is theirs — I answer it.
                 !state.answered ? (
                   <div className="flex flex-col items-center gap-2 animate-fade-in">
-                    <p className="text-label text-muted-foreground">This one's for you. Out loud.</p>
+                    <p className="text-label text-muted-foreground">{tx("This one's for you. Out loud.")}</p>
                     <div className="flex gap-2">
                       <Button
                         onClick={() => emit("my_answer", { index: state.card })}
                         className={accentBtn}
                         style={accentStyle}
                       >
-                        That&apos;s my answer
+                        {tx("That's my answer")}
                       </Button>
                       <Button
                         onClick={() => emit("pass", { index: state.card })}
@@ -523,23 +522,23 @@ export function QuestionDeck() {
                         variant="outline"
                         className={quietBtn}
                       >
-                        Pass ({OB_PASSES - state.passes.length} left)
+                        {tx("Pass ({{OB_PASSES}} left)", { OB_PASSES: OB_PASSES - state.passes.length })}
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <p className="text-body text-muted-foreground animate-pulse">
-                    {partnerName} heard you. They&apos;re ruling it…
+                    {tx("{{partnerName}} heard you. They're ruling it…", { partnerName })}
                   </p>
                 )
               ) : // The card is mine — they answer, then I rule it.
               !state.answered ? (
                 <p className="text-body text-muted-foreground animate-fade-in">
-                  {partnerName} answers this one. Listen.
+                  {tx("{{partnerName}} answers this one. Listen.", { partnerName })}
                 </p>
               ) : (
                 <div className="flex flex-col items-center gap-2 animate-fade-in">
-                  <p className="text-label text-muted-foreground">Did they? Your ruling is noticing, not scoring.</p>
+                  <p className="text-label text-muted-foreground">{tx("Did they? Your ruling is noticing, not scoring.")}</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button
                       onClick={() =>
@@ -551,7 +550,7 @@ export function QuestionDeck() {
                       className="rounded-full border border-emerald-400/60 bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20"
                       variant="outline"
                     >
-                      Answered
+                      {tx("Answered")}
                     </Button>
                     <Button
                       onClick={() =>
@@ -563,7 +562,7 @@ export function QuestionDeck() {
                       className="rounded-full border border-amber-300/50 bg-amber-300/10 text-amber-300 hover:bg-amber-300/20"
                       variant="outline"
                     >
-                      Half of it
+                      {tx("Half of it")}
                     </Button>
                     <Button
                       onClick={() =>
@@ -575,7 +574,7 @@ export function QuestionDeck() {
                       className="rounded-full border border-destructive/60 bg-destructive/10 text-destructive hover:bg-destructive/20"
                       variant="outline"
                     >
-                      Dodged it
+                      {tx("Dodged it")}
                     </Button>
                   </div>
                 </div>
