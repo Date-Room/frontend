@@ -398,17 +398,16 @@
       "chaperon": "Chaperon",
       "pricing": "Prices",
       "login": "Log in",
-      "write": "Write an invitation",
+      "write": "Come in",
       "join": "Join a room",
       "menu": "Menu",
       "close": "Close menu"
     },
     "hero": {
       "title": "Every room\nis a date",
-      "subtitle": "A private room online, opened with a code. No phone numbers, nothing to install, and your first date is free.",
-      "write": "Write an invitation",
-      "enterCode": "Enter your code",
-      "comeIn": "Come in"
+      "subtitle": "A private room online, opened with a code. No phone numbers to swap. Use it in the browser or in the app, and your first date is free.",
+      "write": "Come in",
+      "enterCode": "Enter your code"
     },
     "room": {
       "title": "Come in, sit down",
@@ -493,7 +492,7 @@
           "terms": "Free, 20 minutes",
           "code": "K7M 2QX",
           "pin": "4821",
-          "cta": "Write a first-date invitation",
+          "cta": "Set a first date invitation",
           "alt": "A table laid for two with candles, red roses and champagne"
         },
         {
@@ -554,7 +553,6 @@
       "noteBody": "They have asked twice which part of town you live in. You do not have to answer that yet.",
       "theirsNone": "Nothing, unless you choose to tell them",
       "theirsTold": "If you tell them: “Your date has a chaperon on”",
-      "example": "Example",
       "also": "On every first date: no phone numbers swapped, a report button one tap away, and a room that closes when the date ends."
     },
     "pricing": {

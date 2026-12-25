@@ -50,9 +50,15 @@ describe("Landing copy", () => {
 describe("Landing page", () => {
   it("sends each action to the right place", () => {
     show();
-    for (const link of screen.getAllByRole("link", { name: "Write an invitation" })) {
+    const comeIn = screen.getAllByRole("link", { name: "Come in" });
+    const startLinks = comeIn.filter((link) => link.classList.contains("lp-doorbtn"));
+    expect(startLinks.length).toBeGreaterThan(0);
+    for (const link of startLinks) {
       expect(link).toHaveAttribute("href", "/auth");
     }
+    expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Set a first date invitation" })).toHaveAttribute("href", "/auth");
+    expect(screen.queryByText("Example")).toBeNull();
     expect(screen.getByRole("link", { name: "Enter your code" })).toHaveAttribute("href", "/join");
     expect(screen.getByRole("link", { name: "Open Together" })).toHaveAttribute("href", "/auth");
     expect(screen.getByRole("link", { name: "Request access" })).toHaveAttribute("href", "/squad");

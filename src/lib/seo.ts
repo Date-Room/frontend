@@ -6,7 +6,7 @@ export const SITE_URL = "https://dateroom.io";
 export const LANDING_SEO = {
   title: txMark("DateRoom | The Room Before the Phone Number"),
   description:
-    txMark("Every room is a date. Private rooms for a first date, a date night or a night in with friends, with things to do together. No phone numbers, nothing to install."),
+    txMark("Every room is a date. Private rooms for a first date, a date night or a night in with friends, with things to do together. No phone numbers to swap. Use it in the browser or in the app."),
   ogImage: `${SITE_URL}/assets/dateroom-preview.jpg`,
   ogImageAlt: txMark("DateRoom, a private room you share with a code."),
   canonical: SITE_URL,
