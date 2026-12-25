@@ -1,28 +1,15 @@
 /**
- * The dashboard answers three questions: what changed, where people are,
- * and what needs me. Every tile carries its prior-period value; the Needs
- * action list is real checks with a link, and a button only where a route
- * exists; one chart, one series.
+ * The dashboard answers what changed and where people are. Every tile
+ * carries its prior-period value; one chart, one series.
  */
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import {
-  getAdminNeedsAction,
-  getAdminStatsDeltas,
-  getAdminTimeseries,
-  listAdminRooms,
-  postBetaEndSessions,
-  type AdminNeedsActionRow,
-} from "@/lib/admin";
+import { getAdminStatsDeltas, getAdminTimeseries, listAdminRooms } from "@/lib/admin";
 import { SkeletonBlock } from "@/components/skeletons/AppSkeletons";
-import { ApiError } from "@/lib/api";
 import { RevenueChart } from "@/components/admin/RevenueChart";
 import { HeadlineTile, PageHeader, Panel, PeriodSwitch, StatTile, StatusChip, TableScroll } from "@/components/admin/AdminUI";
 import { WorldPanel } from "@/components/admin/world/WorldPanel";
-import { cn } from "@/lib/utils";
 
 /** Pure: "+12%" / "−2 pts" / "flat" and its tone. */
 export function trend(current: number | null | undefined, prior: number | null | undefined, mode: "pct" | "pts" | "abs" = "pct"): { text: string; tone: "up" | "down" | "flat" } {
@@ -41,30 +28,16 @@ export function trend(current: number | null | undefined, prior: number | null |
 const KES = (n: number) => (n >= 1_000_000 ? `KES ${(n / 1_000_000).toFixed(2)}M` : n >= 1000 ? `KES ${Math.round(n / 1000)}k` : `KES ${n}`);
 
 export default function AdminDashboard() {
-  const qc = useQueryClient();
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const stats = useQuery({ queryKey: ["admin-stats-deltas", days], queryFn: () => getAdminStatsDeltas(days), refetchInterval: 60_000 });
-  const needs = useQuery({ queryKey: ["admin-needs-action"], queryFn: getAdminNeedsAction, refetchInterval: 30_000 });
   const series = useQuery({ queryKey: ["admin-timeseries", days], queryFn: () => getAdminTimeseries(days), staleTime: 60_000 });
   const rooms = useQuery({ queryKey: ["admin-rooms-live"], queryFn: () => listAdminRooms({ limit: 6 }), refetchInterval: 30_000 });
-  const end = useMutation({
-    mutationFn: (r: string[]) => postBetaEndSessions(r),
-    onSuccess: (r) => { toast.success(`Closed ${r.ended}`); void qc.invalidateQueries({ queryKey: ["admin-needs-action"] }); },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not close"),
-  });
 
   const c = stats.data?.current ?? {};
   const p = stats.data?.prior ?? {};
   const n = stats.data?.now;
   const src = stats.data?.signups_by_source ?? {};
   const srcLine = Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k.replace("_", " ")} ${v}`).join(" · ");
-
-  const items = needs.data?.items ?? [];
-  const also: [string, number, string?][] = [
-    ["Rooms opened", (c.rooms_opened as number) ?? 0, trend(c.rooms_opened as number, p.rooms_opened as number).text],
-    ["Codes redeemed", (c.promo_redemptions as number) ?? 0],
-    ["Active subscriptions", n?.active_subscriptions ?? 0],
-  ];
 
   return (
     <div className="space-y-6">
@@ -81,53 +54,16 @@ export default function AdminDashboard() {
         </HeadlineTile>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         <StatTile label="Settled revenue" value={KES((c.revenue_kes as number) ?? 0)} sub={`${c.mpesa_completed ?? 0} M-Pesa payments`} trend={trend(c.revenue_kes as number, p.revenue_kes as number)} />
         <StatTile label="Live rooms" value={String(n?.live_rooms ?? 0)} sub={`${n?.live_dates ?? 0} dates · ${n?.live_persistent ?? 0} permanent`} />
         <StatTile label="M-Pesa success" value={c.mpesa_success_pct == null ? "—" : `${c.mpesa_success_pct}%`} sub={`${c.mpesa_attempts ?? 0} attempts`} trend={trend(c.mpesa_success_pct as number, p.mpesa_success_pct as number, "pts")} />
+        <StatTile label="Rooms opened" value={String((c.rooms_opened as number) ?? 0)} sub={`in the last ${days} days`} trend={trend(c.rooms_opened as number, p.rooms_opened as number)} />
+        <StatTile label="Codes redeemed" value={String((c.promo_redemptions as number) ?? 0)} sub={`in the last ${days} days`} />
+        <StatTile label="Active subscriptions" value={String(n?.active_subscriptions ?? 0)} sub="Right now" />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <WorldPanel />
-        <Panel
-          title="Needs action"
-          right={items.length > 0 ? <StatusChip tone="bad">{items.length}</StatusChip> : undefined}
-          className="flex flex-col"
-        >
-          {needs.isLoading && <SkeletonBlock height={120} className="p-4" />}
-          {needs.isError && !needs.data && <p className="px-4 py-6 text-sm text-muted-foreground">Couldn't check just now. It tries again by itself.</p>}
-          {needs.data && items.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">Nothing needs you right now.</p>}
-          <ul className="flex-1">
-            {items.map((row: AdminNeedsActionRow) => (
-              <li key={row.id} className="flex items-center gap-3 border-b border-border px-4 py-3">
-                <span title={row.severity === "alert" ? "Urgent" : "Worth a look"} className={cn("h-2 w-2 shrink-0 rounded-full", row.severity === "alert" ? "bg-bad" : "bg-warn")} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-cream">{row.title}</p>
-                  <p className="text-xs text-muted-foreground">{row.detail}</p>
-                </div>
-                {row.action === "end_sessions" ? (
-                  <button type="button" disabled={end.isPending} onClick={() => end.mutate(row.rooms)} className="admin-btn">
-                    {end.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Close
-                  </button>
-                ) : row.href ? (
-                  <Link to={row.href} aria-label={`Open: ${row.title}`} className="admin-btn">Open</Link>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 px-4 py-4 text-sm">
-            {also.map(([label, value, change]) => (
-              <div key={label} className="contents">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="text-right font-medium tabular-nums text-cream">
-                  {change && <span className="mr-2 text-xs font-normal text-muted-foreground">{change}</span>}
-                  {value.toLocaleString("en")}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
-      </div>
+      <WorldPanel />
 
       <Panel title="Settled revenue" hint="M-Pesa, KES per day">
         <div className="px-4 pb-3 pt-3">
