@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowDown } from "lucide-react";
 import { DoorButton } from "./DoorButton";
 
 /** Hero, out in the hall. Scrolling on walks through the door behind it. */
@@ -19,10 +18,6 @@ export function DoorScene({ start, join }: { start: string; join: string }) {
           <Link to={join} className="lp-textlink">{t("landing2.hero.enterCode")}</Link>
         </div>
       </div>
-      <a href="#programme" className="lp-comein">
-        {t("landing2.hero.comeIn")}
-        <ArrowDown className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-      </a>
     </section>
   );
 }

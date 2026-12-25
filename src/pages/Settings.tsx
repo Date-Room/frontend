@@ -56,7 +56,9 @@ import { COUNTRIES, countryByCode, countryLabel, flagFor, type Country } from "@
 import { FaceMark } from "@/components/FaceMark";
 
 const HEADING = "lp-serif text-2xl font-medium text-cream";
-const LABEL = "block text-[15px] text-muted-foreground";
+const YOU_FIELD = "at-door-field !h-11 !min-h-11 py-2 text-[15px]";
+const YOU_LABEL = "block text-sm text-muted-foreground";
+const SETTINGS_PANEL = "editorial-card flex h-full min-h-0 flex-col gap-4 p-5 sm:gap-5 sm:p-6";
 
 /**
  * Edit profile: photo, name, country and language, then the plan and codes,
@@ -172,7 +174,7 @@ export default function Settings() {
   if (loading) {
     return (
       <PageShell className="px-6 py-16">
-        <div className="mx-auto w-full max-w-xl">
+        <div className="mx-auto w-full max-w-xl sm:max-w-3xl lg:max-w-5xl">
           <FormSkeleton lines={5} />
         </div>
       </PageShell>
@@ -188,8 +190,8 @@ export default function Settings() {
     <CardPage
       title={t("settings.title")}
       onBack={() => navigate("/profile")}
-      maxWidth="sm:max-w-xl"
-      bodyClassName="sm:px-6 sm:pb-8"
+      maxWidth="sm:max-w-3xl lg:max-w-5xl"
+      bodyClassName="sm:px-8 sm:pb-8"
     >
       <input
         ref={photoInputRef}
@@ -204,120 +206,131 @@ export default function Settings() {
         }}
       />
 
-      <div className="space-y-10">
-        <section className="space-y-5">
-          <h2 className={HEADING}>{t("settings.you")}</h2>
-          <button
-            type="button"
-            onClick={() => photoInputRef.current?.click()}
-            disabled={uploading}
-            className="focus-ring flex max-w-full items-center gap-4 rounded-2xl text-start"
-          >
-            <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-primary font-serif font-medium text-3xl text-primary-foreground">
-              <UserAvatarImg
-                src={avatarUrl}
-                alt=""
-                className="h-full w-full object-cover"
-                fallback={<span><FaceMark name={faceName} /></span>}
-              />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] text-muted-foreground">{me?.email}</span>
-              <span className="mt-1 flex items-center gap-2 text-primary underline underline-offset-4">
-                {uploading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                {t("settings.changePhoto")}
-              </span>
-            </span>
-          </button>
-
-          <div className="space-y-2">
-            <label htmlFor="settings-name" className={LABEL}>{t("settings.name")}</label>
-            <input
-              id="settings-name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              maxLength={40}
-              placeholder={t("settings.namePlaceholder")}
-              autoComplete="given-name"
-              className="at-door-field"
-            />
-          </div>
-          <div className="space-y-2">
-            <span id="settings-country" className={LABEL}>{t("settings.country")}</span>
+      <div data-settings-layout className="space-y-10">
+        <div data-settings-pair className="grid gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-x-8">
+          <section className={SETTINGS_PANEL}>
+            <h2 className={HEADING}>{t("settings.you")}</h2>
             <button
               type="button"
-              aria-labelledby="settings-country settings-country-value"
-              onClick={() => setCountryOpen(true)}
-              className="at-door-field flex items-center gap-3 text-start"
+              onClick={() => photoInputRef.current?.click()}
+              disabled={uploading}
+              className="focus-ring flex max-w-full items-center gap-3 rounded-xl text-start"
             >
-              {country && <span className="text-lg" aria-hidden>{flagFor(country.code)}</span>}
-              <span id="settings-country-value" className={cn("flex-1 truncate", !country && "text-muted-foreground")}>
-                {(country && countryLabel(country)) ?? t("settings.tapToPick")}
-              </span>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
-            </button>
-          </div>
-          {error && <p role="alert" className="text-[15px] text-rose">{error}</p>}
-          <button type="button" onClick={() => void save(false)} disabled={saving || !changed} className="lp-btn w-full">
-            {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-            {changed ? t("settings.saveChanges") : t("settings.upToDate")}
-          </button>
-        </section>
-
-        <section className="space-y-4">
-          <h2 className={HEADING}>{t("settings.language")}</h2>
-          <LanguageSwitcher variant="row" />
-          {LIGHT_MODE_ENABLED && <AppearanceSwitcher />}
-        </section>
-
-        {entitlement && (
-          <section className="space-y-4">
-            <h2 className={HEADING}>{t("settings.planSection")}</h2>
-            <p>
-              {tx(entitlement.account_tier_label)}
-              <span className="block text-[15px] text-muted-foreground">
-                {t("settings.payVia", { rail: paymentRailLabel(entitlement.payment_provider) })}
-                {entitlement.date_pack_remaining + entitlement.long_pack_remaining > 0 &&
-                  ` ${t("settings.creditsLeft", { count: entitlement.remaining_passes })}`}
-              </span>
-            </p>
-            <form
-              className="space-y-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void (async () => {
-                  if (!promoCode.trim()) return;
-                  setPromoBusy(true);
-                  try {
-                    const res = await redeemPromoCode(promoCode.trim());
-                    toast.success(tx(res.message));
-                    setPromoCode("");
-                    void refetchEntitlement();
-                  } catch (err) {
-                    toast.error(err instanceof Error ? tx(err.message) : t("settings.invalidCode"));
-                  } finally {
-                    setPromoBusy(false);
-                  }
-                })();
-              }}
-            >
-              <label htmlFor="settings-promo" className={LABEL}>{t("settings.promoCode")}</label>
-              <div className="flex gap-3">
-                <input
-                  id="settings-promo"
-                  value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                  placeholder={t("settings.enterCode")}
-                  autoComplete="off"
-                  className="at-door-field min-w-0 flex-1"
+              <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-primary font-serif text-xl font-medium text-primary-foreground">
+                <UserAvatarImg
+                  src={avatarUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  fallback={<span><FaceMark name={faceName} /></span>}
                 />
-                <button type="submit" disabled={promoBusy || !promoCode.trim()} className="lp-btn-line shrink-0">
-                  {t("settings.apply")}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-muted-foreground">{me?.email}</span>
+                <span className="mt-0.5 flex items-center gap-2 text-sm text-primary underline underline-offset-4">
+                  {uploading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
+                  {t("settings.changePhoto")}
+                </span>
+              </span>
+            </button>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label htmlFor="settings-name" className={YOU_LABEL}>{t("settings.name")}</label>
+                <input
+                  id="settings-name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  maxLength={40}
+                  placeholder={t("settings.namePlaceholder")}
+                  autoComplete="given-name"
+                  className={YOU_FIELD}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <span id="settings-country" className={YOU_LABEL}>{t("settings.country")}</span>
+                <button
+                  type="button"
+                  aria-labelledby="settings-country settings-country-value"
+                  onClick={() => setCountryOpen(true)}
+                  className={cn(YOU_FIELD, "flex items-center gap-2 text-start")}
+                >
+                  {country && <span className="text-base" aria-hidden>{flagFor(country.code)}</span>}
+                  <span id="settings-country-value" className={cn("flex-1 truncate", !country && "text-muted-foreground")}>
+                    {(country && countryLabel(country)) ?? t("settings.tapToPick")}
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 </button>
               </div>
-            </form>
+            </div>
+            {error && <p role="alert" className="text-sm text-rose">{error}</p>}
+            <button
+              type="button"
+              onClick={() => void save(false)}
+              disabled={saving || !changed}
+              className="lp-btn lp-btn-small mt-auto w-full"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {changed ? t("settings.saveChanges") : t("settings.upToDate")}
+            </button>
           </section>
-        )}
+
+          <section className={SETTINGS_PANEL}>
+            <div className="space-y-3">
+              <h2 className={HEADING}>{t("settings.language")}</h2>
+              <LanguageSwitcher variant="row" />
+              {LIGHT_MODE_ENABLED && <AppearanceSwitcher />}
+            </div>
+
+            {entitlement && (
+              <div className="mt-auto space-y-3 border-t border-primary/20 pt-4">
+                <h2 className={HEADING}>{t("settings.planSection")}</h2>
+                <p className="text-[15px]">
+                  {tx(entitlement.account_tier_label)}
+                  <span className="block text-sm text-muted-foreground">
+                    {t("settings.payVia", { rail: paymentRailLabel(entitlement.payment_provider) })}
+                    {entitlement.date_pack_remaining + entitlement.long_pack_remaining > 0 &&
+                      ` ${t("settings.creditsLeft", { count: entitlement.remaining_passes })}`}
+                  </span>
+                </p>
+                <form
+                  className="space-y-1.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void (async () => {
+                      if (!promoCode.trim()) return;
+                      setPromoBusy(true);
+                      try {
+                        const res = await redeemPromoCode(promoCode.trim());
+                        toast.success(tx(res.message));
+                        setPromoCode("");
+                        void refetchEntitlement();
+                      } catch (err) {
+                        toast.error(err instanceof Error ? tx(err.message) : t("settings.invalidCode"));
+                      } finally {
+                        setPromoBusy(false);
+                      }
+                    })();
+                  }}
+                >
+                  <label htmlFor="settings-promo" className={YOU_LABEL}>{t("settings.promoCode")}</label>
+                  <div className="flex gap-3">
+                    <input
+                      id="settings-promo"
+                      value={promoCode}
+                      onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                      placeholder={t("settings.enterCode")}
+                      autoComplete="off"
+                      className={cn(YOU_FIELD, "min-w-0 flex-1")}
+                    />
+                    <button type="submit" disabled={promoBusy || !promoCode.trim()} className="lp-btn-line lp-btn-small shrink-0">
+                      {t("settings.apply")}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </section>
+        </div>
 
         {me && <InviteSection me={me} inviterName={displayName} />}
       </div>
@@ -330,7 +343,7 @@ export default function Settings() {
             <Link to="/admin" className="underline underline-offset-4 hover:text-cream">{tx("Platform admin")}</Link>
           )}
         </p>
-        <button type="button" onClick={() => setSignOutOpen(true)} className="lp-textlink">{t("common.signOut")}</button>
+        <button type="button" onClick={() => setSignOutOpen(true)} className="lp-btn-line shrink-0">{t("common.signOut")}</button>
       </div>
 
       <CountryPicker
@@ -437,7 +450,7 @@ function InviteSection({
   }
 
   return (
-    <section className="space-y-4">
+    <section data-settings-invite className="mx-auto w-full max-w-md space-y-4 text-center">
       <h2 className={HEADING}>{t("settings.invite")}</h2>
       {!shareUrl ? (
         <p className="text-muted-foreground">{t("settings.inviteLoading")}</p>
@@ -447,7 +460,7 @@ function InviteSection({
             {t("settings.inviteText")}
             {referredCount > 0 && <span className="block text-primary">{t("settings.joined", { n: referredCount })}</span>}
           </p>
-          <button type="button" onClick={() => void copy()} dir="ltr" className="at-door-field flex items-center gap-3 text-start">
+          <button type="button" onClick={() => void copy()} dir="ltr" className="at-door-field flex w-full items-center gap-3 text-start">
             <span className="flex-1 truncate text-primary">{shareUrl}</span>
             {copied ? (
               <Check className="h-4 w-4 text-primary" aria-hidden />
@@ -455,7 +468,7 @@ function InviteSection({
               <Copy className="h-4 w-4 text-muted-foreground" aria-hidden />
             )}
           </button>
-          <button type="button" onClick={() => void share()} className="lp-btn-line w-full">
+          <button type="button" onClick={() => void share()} className="lp-btn-line w-full max-w-sm mx-auto">
             <Share2 className="h-4 w-4" aria-hidden />
             {t("settings.share")}
           </button>

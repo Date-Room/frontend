@@ -67,7 +67,6 @@ export function LandingHeader({ start, join, shot }: { start: string; join: stri
         <div className="flex items-center justify-end gap-5">
           <LandingLanguageMenu className="hidden lg:block" iconOnly />
           <LandingJoinMenu className="hidden xl:block" />
-          <Link to={start} className="whitespace-nowrap py-3 transition-colors hover:text-lpcream">{t("landing2.nav.login")}</Link>
           <DoorButton to={start} className="lp-btn-small max-lg:!hidden">{t("landing2.nav.write")}</DoorButton>
           <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger aria-label={t("landing2.nav.menu")} className="-me-2.5 flex h-11 w-11 items-center justify-center text-lpcream lg:hidden">
