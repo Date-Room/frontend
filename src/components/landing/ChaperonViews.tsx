@@ -54,7 +54,6 @@ export function ChaperonViews() {
               )}
             </div>
           </div>
-          <p className="mt-3 text-[13px] text-[#d8cbbd]">{t("landing2.chaperon.example")}</p>
         </div>
       </div>
     </section>

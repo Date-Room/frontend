@@ -383,17 +383,16 @@
       "chaperon": "Chaperon",
       "pricing": "Tarifs",
       "login": "Se connecter",
-      "write": "Écrire une invitation",
+      "write": "Entrez",
       "join": "Rejoindre une salle",
       "menu": "Menu",
       "close": "Fermer le menu"
     },
     "hero": {
       "title": "Chaque salle est\nun rendez-vous",
-      "subtitle": "Une salle privée en ligne, ouverte avec un code. Aucun numéro à donner, rien à installer, et le premier rendez-vous est gratuit.",
-      "write": "Écrire une invitation",
-      "enterCode": "Saisir le code",
-      "comeIn": "Entrez"
+      "subtitle": "Une salle privée en ligne, ouverte avec un code. Aucun numéro à échanger. Utilisez-la dans le navigateur ou dans l’application, et le premier rendez-vous est gratuit.",
+      "write": "Entrez",
+      "enterCode": "Saisir le code"
     },
     "room": {
       "title": "Entrez, asseyez-vous",
@@ -478,7 +477,7 @@
           "terms": "Gratuit, 20 minutes",
           "code": "K7M 2QX",
           "pin": "4821",
-          "cta": "Écrire l’invitation",
+          "cta": "Préparer une invitation pour un premier rendez-vous",
           "alt": "Une table dressée pour deux avec bougies, roses rouges et champagne"
         },
         {
@@ -539,7 +538,6 @@
       "noteBody": "On vous a demandé deux fois dans quel quartier vous habitez. Rien ne vous oblige à répondre pour l’instant.",
       "theirsNone": "Rien, sauf si vous choisissez de le dire",
       "theirsTold": "Si vous le dites : « Votre rendez-vous a activé un chaperon »",
-      "example": "Exemple",
       "also": "À chaque premier rendez-vous : aucun numéro échangé, un signalement en un geste et une salle qui se ferme à la fin."
     },
     "pricing": {
