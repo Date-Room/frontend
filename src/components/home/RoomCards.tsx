@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight, History, Moon, Timer } from "lucide-react";
 import { FaceMark } from "@/components/FaceMark";
 import { UserAvatarImg } from "@/components/UserAvatarImg";
-import { ACTIVITY_TILES } from "@/lib/activityTiles";
+import { SQUAD_PHOTO } from "@/lib/activityTiles";
 import { lastVisitedLabel } from "@/lib/roomList";
 import type { InviteCard, Room } from "@/lib/rooms";
 import type { UserMe } from "@/lib/users";
@@ -81,7 +81,7 @@ export function ContinueCard({ room, card, me, visits, now, onTap }: RoomProps) 
           <p className="mt-3 text-sm text-muted-foreground">{v.endsLine ? `${when} · ${v.endsLine}` : when}</p>
         </div>
       </div>
-      <img src={v.isSquad ? ACTIVITY_TILES.spill_tea : "/landing/table.webp"} alt="" />
+      <img src={v.isSquad ? SQUAD_PHOTO : "/landing/table.webp"} alt="" />
     </section>
   );
 }

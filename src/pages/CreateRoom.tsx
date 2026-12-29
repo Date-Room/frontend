@@ -49,7 +49,7 @@ import {
 } from "@/lib/roomExperience";
 import { saveRoomPlanFromServer } from "@/lib/roomExperience";
 import { cn } from "@/lib/utils";
-import { ACTIVITY_TILES } from "@/lib/activityTiles";
+import { ACTIVITY_TILES, SQUAD_PHOTO } from "@/lib/activityTiles";
 import { LOBBY_PREVIEW_SCENES } from "@/lib/lobbyPreviewScenes";
 import {
   billingProductForTier,
@@ -649,7 +649,7 @@ export default function CreateRoom() {
                 </span>
               </button>
               <button type="button" onClick={() => navigate("/squad/new")} className="choice choice-tall">
-                <img src={ACTIVITY_TILES.spill_tea} alt="" />
+                <img src={SQUAD_PHOTO} alt="" />
                 <span className="choice-text">
                   <span className="lp-serif text-2xl text-cream">{tx("My squad")}</span>
                   <span className="text-[15px] text-cream/85">

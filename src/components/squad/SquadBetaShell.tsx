@@ -5,7 +5,7 @@ import { tx, useLang } from "@/i18n/tx";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { ACTIVITY_TILES } from "@/lib/activityTiles";
+import { SQUAD_PHOTO } from "@/lib/activityTiles";
 import { PageShell } from "@/components/PageShell";
 
 const HOME_CLASS = "lp-btn-line lp-btn-small";
@@ -42,7 +42,7 @@ export function SquadBetaShell({
                 {description}
               </p>
               <img
-                src={ACTIVITY_TILES.spill_tea}
+                src={SQUAD_PHOTO}
                 alt=""
                 className="!mt-7 hidden aspect-[4/3] w-full max-w-md rounded-2xl object-cover lg:block"
               />
