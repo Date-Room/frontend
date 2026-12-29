@@ -16,6 +16,8 @@ type AmbientSceneStackProps = {
   imgClassName?: string;
   /** Subtle ken-burns on photography; respects `motion-reduce` */
   kenBurns?: boolean;
+  /** Hold the drift exactly where it is, with no jump. */
+  still?: boolean;
   loading?: "eager" | "lazy";
 };
 
@@ -28,6 +30,7 @@ export function AmbientSceneStack({
   positionClassName,
   imgClassName,
   kenBurns = true,
+  still = false,
   loading = "eager",
 }: AmbientSceneStackProps) {
   // Plain mood: no photography, only the app's own warm brown with a low
@@ -55,6 +58,7 @@ export function AmbientSceneStack({
       positionClassName={positionClassName}
       imgClassName={imgClassName}
       kenBurns={kenBurns}
+      still={still}
       loading={loading}
     >
       <div
@@ -79,6 +83,7 @@ function SceneLayer({
   positionClassName,
   imgClassName,
   kenBurns,
+  still,
   loading,
   children,
 }: {
@@ -86,6 +91,7 @@ function SceneLayer({
   positionClassName: string;
   imgClassName?: string;
   kenBurns: boolean;
+  still: boolean;
   loading: "eager" | "lazy";
   children: React.ReactNode;
 }) {
@@ -104,7 +110,7 @@ function SceneLayer({
           kenBurns && "animate-ken-burns motion-reduce:animate-none",
           imgClassName,
         )}
-        style={{ objectPosition: scene.objectPosition, opacity: loaded ? SCENE_OPACITY : 0 }}
+        style={{ objectPosition: scene.objectPosition, opacity: loaded ? SCENE_OPACITY : 0, animationPlayState: still ? "paused" : undefined }}
         referrerPolicy="strict-origin-when-cross-origin"
         decoding="async"
         loading={loading}

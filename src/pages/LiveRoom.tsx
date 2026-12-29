@@ -24,6 +24,7 @@ import { AmbientSceneStack } from "@/components/AmbientSceneStack";
 import { useLowPowerMode } from "@/hooks/useLowPowerMode";
 import type { LobbyMood } from "@/lib/ambiance";
 import { ambianceMeta, PLAIN_MOOD } from "@/lib/ambiance";
+import { useLiveVideo } from "@/lib/liveVideo";
 import { ambianceAccentStyle } from "@/lib/roomAmbiance";
 import { RoomAmbianceSheet } from "@/components/RoomAmbianceSheet";
 import { PageShell } from "@/components/PageShell";
@@ -122,12 +123,16 @@ function LiveRoomAmbianceBackdrop({ preset }: { preset: LobbyMood }) {
   // breathing blend layer are full-screen per-frame work on top of a live
   // call, and the tile's own beauty gate never covered them.
   const lowPower = useLowPowerMode();
+  // Everyone else gets the motion back when the cameras go off. While one is
+  // on, a moving layer behind it re-blends the whole window every frame.
+  const still = useLiveVideo();
   return (
     <>
       <AmbientSceneStack
         ambiance={preset}
         positionClassName="fixed inset-0 z-[1]"
         kenBurns={!lowPower}
+        still={still}
       />
       {preset !== PLAIN_MOOD && (
         <div
@@ -135,6 +140,7 @@ function LiveRoomAmbianceBackdrop({ preset }: { preset: LobbyMood }) {
           data-live-ambiance={preset}
           data-photo-backdrop="true"
           data-low-power={lowPower ? "true" : undefined}
+          data-still={still ? "true" : undefined}
           aria-hidden
         />
       )}
