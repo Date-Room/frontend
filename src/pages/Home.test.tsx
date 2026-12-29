@@ -9,13 +9,14 @@ import arMa from "@/i18n/locales/ar-MA.json";
 import en from "@/i18n/locales/en.json";
 import fr from "@/i18n/locales/fr.json";
 
-const api = vi.hoisted(() => ({ rooms: [] as unknown[], squad: { status: "none", mode: "beta" } }));
+const api = vi.hoisted(() => ({ rooms: [] as unknown[], squad: { status: "none", mode: "beta" }, card: {} as unknown }));
+const JUST_ME = { participants: [{ user_id: "me", display_name: "Ada" }], max_participants: 5 };
 vi.mock("@/lib/users", () => ({ getMe: async () => ({ id: "me", display_name: "Ada", email: "ada@example.com" }) }));
 vi.mock("@/lib/squad", () => ({ getSquadBeta: async () => api.squad }));
 vi.mock("@/lib/rooms", async (orig) => ({
   ...(await orig<object>()),
   listMyRooms: async () => api.rooms,
-  getRoomByCode: async () => ({ participants: [{ user_id: "me", display_name: "Ada" }], max_participants: 5 }),
+  getRoomByCode: async () => api.card,
 }));
 vi.mock("@/lib/billing", async (orig) => ({
   ...(await orig<object>()),
@@ -46,6 +47,7 @@ function show(path: string, rooms: unknown[]) {
 beforeEach(async () => {
   localStorage.clear();
   api.squad = { status: "none", mode: "beta" };
+  api.card = JUST_ME;
   await i18n.changeLanguage("en");
 });
 afterEach(cleanup);
@@ -77,8 +79,17 @@ describe("Rooms", () => {
 
   it("seats who joined and leaves the other chairs free", async () => {
     show("/home", [room(1, { room_kind: "squad" })]);
-    expect(await screen.findByText("1 of 5 seats taken")).toBeTruthy();
+    expect(await screen.findByText("Just you so far")).toBeTruthy();
     expect(screen.getAllByText("Free seat")).toHaveLength(4);
+  });
+
+  // Seats are for one night's call; a squad can have more people than that.
+  it("counts a squad's people, not seats it has fewer of", async () => {
+    api.card = { participants: ["Ada", "Kofi", "Leila", "Tobi", "Zuri"].map((n, i) => ({ user_id: i ? n : "me", display_name: n })), max_participants: 3 };
+    show("/home", [room(1, { room_kind: "squad" })]);
+    expect(await screen.findByText("5 people")).toBeTruthy();
+    expect(screen.queryByText(/seats taken/)).toBeNull();
+    expect(screen.queryByText("Free seat")).toBeNull();
   });
 
   it("offers both ways in when there are no rooms", async () => {
