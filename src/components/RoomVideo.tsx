@@ -46,6 +46,10 @@ import { getInvitedGuestName } from "@/lib/invitedGuest";
 import { livekitToken, mutedNotice } from "@/lib/rooms";
 import { mobilePlatform } from "@/lib/appStores";
 import { currentBrowserEnv, groupRoomOptions, withPublishCodec } from "@/lib/videoProfiles";
+import { BlurInCall } from "@/components/BlurInCall";
+import { BackgroundBlur, blurJustFailed, blurWanted } from "@/lib/backgroundBlur";
+import { setLiveVideo } from "@/lib/liveVideo";
+import { VOICE_RING_MS, nextVoiceLevel } from "@/lib/voiceLevel";
 import { TAB_DEVICE_ID, otherDeviceOnCall } from "@/lib/deviceId";
 import { joinWithCamera, joinWithMic, rememberCamera, rememberMic } from "@/lib/avPreference";
 import { nightFullFrom, type NightFull } from "@/lib/squad";
@@ -68,8 +72,8 @@ import type { PresenceState } from "@/lib/realtime/roomChannel";
 // source; warnings and errors still surface.
 setLogLevel("warn");
 
-// iOS browsers publish H.264 (their hardware encoder); everyone else keeps
-// the SDK's VP8. See publishVideoCodecFor.
+// iOS browsers and Macs publish H.264 (their hardware encoder); everyone else
+// keeps the SDK's VP8. See publishVideoCodecFor.
 const BROWSER_ENV = currentBrowserEnv();
 
 // Squad nights: see groupRoomOptions.
@@ -278,14 +282,13 @@ function capturePhoto(
 
 /* ── Beauty-filtered video tile ── */
 
-// Full look on capable devices. The blur() and the soft-light overlay are the
-// expensive per-frame recomposites, so low-power/thermally-pressured devices
-// get the cheap color-only path (see LITE_CSS) to avoid overheating.
+// Colour only. A blur here, even 0.3px, or a blended layer on top, is worked
+// out again for every video frame of every face, which is what kept laptops
+// warm through a call.
 const BEAUTY_CSS = [
   "brightness(1.06)",
   "contrast(0.95)",
   "saturate(1.08)",
-  "blur(0.3px)",       // subtle skin smoothing
 ].join(" ");
 const LITE_CSS = ["brightness(1.05)", "saturate(1.06)"].join(" ");
 
@@ -305,7 +308,7 @@ function sharedAudioContext(): AudioContext | null {
 /**
  * Drives the camera-off halo from the participant's live microphone.
  *
- * Deliberately writes to the DOM from a rAF loop instead of going through
+ * Deliberately writes to the DOM from its own timer instead of going through
  * React state. Two earlier attempts felt wrong for reasons worth recording:
  * LiveKit's `isSpeaking` is a debounced boolean, so it arrived late and could
  * only say yes/no; and driving a per-frame value through state plus a CSS
@@ -313,9 +316,12 @@ function sharedAudioContext(): AudioContext | null {
  * interpolation, which reads as lag and mush, on top of re-rendering the
  * subtree 60 times a second.
  *
- * So: sample the analyser each frame, smooth the VALUE (fast attack, slow
- * release — how a level meter behaves), and write transform/opacity straight
- * to the nodes. No transitions, no re-renders.
+ * So: sample the analyser, smooth the VALUE (fast attack, slow release — how
+ * a level meter behaves), and write transform/opacity straight to the nodes.
+ * No transitions, no re-renders.
+ *
+ * About 15 times a second, not once per screen frame: there is one of these
+ * per person, and every write makes the screen redraw. Silence writes nothing.
  */
 function useVoiceRipple(
   participant: Participant,
@@ -326,7 +332,6 @@ function useVoiceRipple(
     const ctx = sharedAudioContext();
     if (!ctx) return;
 
-    let raf = 0;
     let source: MediaStreamAudioSourceNode | null = null;
     let analyser: AnalyserNode | null = null;
     let sink: GainNode | null = null;
@@ -370,9 +375,7 @@ function useVoiceRipple(
     };
 
     const tick = () => {
-      raf = requestAnimationFrame(tick);
-
-      // Re-read every frame so a mic that is muted, swapped or subscribed
+      // Re-read every time so a mic that is muted, swapped or subscribed
       // late is picked up without re-running the effect.
       const mst = participant.getTrackPublication(Track.Source.Microphone)?.track
         ?.mediaStreamTrack;
@@ -393,11 +396,9 @@ function useVoiceRipple(
         energy = Math.max(0, Math.min(1, (rms - 0.012) * 9));
       }
 
-      // Fast attack so a consonant lands immediately, slower release so it
-      // falls away rather than flickering between syllables.
-      const k = energy > smoothed ? 0.45 : 0.12;
-      smoothed += (energy - smoothed) * k;
-      if (smoothed < 0.001) smoothed = 0;
+      const before = smoothed;
+      smoothed = nextVoiceLevel(smoothed, energy);
+      if (smoothed === 0 && before === 0) return;
 
       const ring = ringRef.current;
       if (ring) {
@@ -410,9 +411,10 @@ function useVoiceRipple(
       }
     };
 
-    raf = requestAnimationFrame(tick);
+    tick();
+    const timer = window.setInterval(tick, VOICE_RING_MS);
     return () => {
-      cancelAnimationFrame(raf);
+      window.clearInterval(timer);
       detach();
     };
   }, [participant, ringRef, discRef]);
@@ -451,9 +453,7 @@ function SpeakingAvatar({
     <div className="absolute inset-0 flex items-center justify-center [container-type:size]">
       <div className="relative flex items-center justify-center">
         {/* The ripple — a halo that breathes with the voice. Transform and
-            opacity only (both GPU-composited), interpolated by a short
-            transition so the per-frame level reads as motion rather than
-            stepping. The old `animate-ping` was a fixed 1s keyframe loop with
+            opacity only (both GPU-composited). The old `animate-ping` was a fixed 1s keyframe loop with
             no relationship to what was being said. */}
         <span
           ref={ringRef}
@@ -584,18 +584,6 @@ function Tile({
               filter: lowPower ? LITE_CSS : BEAUTY_CSS,
             }}
           />
-          {/* Soft-glow overlay — Snapchat-style beauty sheen. Skipped on
-              low-power/thermal devices (soft-light blend is costly per frame). */}
-          {!lowPower && (
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background: "radial-gradient(ellipse at 50% 35%, rgba(255,235,215,0.06) 0%, transparent 65%)",
-                mixBlendMode: "soft-light",
-              }}
-              aria-hidden
-            />
-          )}
         </>
       )}
       {!bare && (
@@ -1349,7 +1337,9 @@ export function RoomVideo({
     const flip = cameraFlipPreferred();
     const videoId = flip ? undefined : loadDevicePreference("videoinput");
     const facingMode = flip ? loadFacingMode() : undefined;
-    if (!audioId && !videoId && !facingMode) return base;
+    // In the options, so the camera is blurred before anyone receives it.
+    const processor = blurWanted() ? new BackgroundBlur(true) : undefined;
+    if (!audioId && !videoId && !facingMode && !processor) return base;
     return {
       ...base,
       audioCaptureDefaults: {
@@ -1360,6 +1350,7 @@ export function RoomVideo({
         ...(base.videoCaptureDefaults ?? {}),
         ...(videoId ? { deviceId: videoId } : {}),
         ...(facingMode ? { facingMode } : {}),
+        ...(processor ? { processor } : {}),
       },
     };
     // `group` is fixed for a room's lifetime (it comes from the room's kind).
@@ -1383,6 +1374,8 @@ export function RoomVideo({
     // so these still surface, but as something a person can act on rather
     // than the SDK's enum name.
     console.warn("[livekit] device failure", failure);
+    // The camera is fine; its blur didn't start, and BlurInCall says so.
+    if (blurJustFailed()) return;
     const kind = String(failure ?? "");
     toast.error(
       kind === "PermissionDenied"
@@ -1476,6 +1469,8 @@ export function RoomVideo({
       <ChaperonAgentBridge />
       <CallPeersBridge />
       <DeviceChangeToaster />
+      <LiveVideoSignal />
+      <BlurInCall />
       <MutedNotice />
       {group ? (
         <GroupStage
@@ -1510,6 +1505,15 @@ export function RoomVideo({
       <StartAudio label={tx("Tap to enable sound")} className="lk-start-audio-button" />
     </LiveKitRoom>
   );
+}
+
+/** Tells the room's backdrop when a camera is on screen, so it holds still. */
+function LiveVideoSignal() {
+  const cameras = useTracks([Track.Source.Camera]);
+  const live = cameras.some((c) => !c.publication.isMuted);
+  useEffect(() => setLiveVideo(live), [live]);
+  useEffect(() => () => setLiveVideo(false), []);
+  return null;
 }
 
 /**

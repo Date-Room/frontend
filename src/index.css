@@ -2172,6 +2172,11 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
     50% { filter: brightness(1.06) saturate(1.08); }
   }
 
+  /* A camera is on screen: the wash keeps its colour and stops where it is. */
+  .live-room-ambient[data-still="true"] {
+    animation-play-state: paused;
+  }
+
   /* Low-power devices (phones, see useLowPowerMode) keep the wash but not the
      breathe: animating `filter` on a full-viewport blend layer re-blends the
      whole screen every frame for the length of the date, and the photo

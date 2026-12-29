@@ -49,11 +49,20 @@ describe("publishVideoCodecFor", () => {
     expect(publishVideoCodecFor({ userAgent: MAC_SAFARI, platform: "MacIntel", maxTouchPoints: 5 })).toBe("h264");
   });
 
-  it("keeps the SDK default on a real Mac", () => {
-    expect(publishVideoCodecFor({ userAgent: MAC_SAFARI, platform: "MacIntel", maxTouchPoints: 0 })).toBeUndefined();
-    expect(publishVideoCodecFor({ userAgent: MAC_CHROME, platform: "MacIntel", maxTouchPoints: 0 })).toBeUndefined();
-    // Older engines leave maxTouchPoints undefined on desktops.
-    expect(publishVideoCodecFor({ userAgent: MAC_SAFARI, platform: "MacIntel" })).toBeUndefined();
+  it("publishes H.264 from a Mac, which iPhones decode on their chip", () => {
+    expect(publishVideoCodecFor({ userAgent: MAC_SAFARI, platform: "MacIntel", maxTouchPoints: 0 })).toBe("h264");
+    expect(publishVideoCodecFor({ userAgent: MAC_CHROME, platform: "MacIntel", maxTouchPoints: 0, canSendH264: true })).toBe("h264");
+  });
+
+  it("keeps VP8 on a Mac that would encode in software, or not at all", () => {
+    const MAC_FIREFOX = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0";
+    expect(publishVideoCodecFor({ userAgent: MAC_FIREFOX, platform: "MacIntel", canSendH264: true })).toBeUndefined();
+    expect(publishVideoCodecFor({ userAgent: MAC_CHROME, platform: "MacIntel", canSendH264: false })).toBeUndefined();
+  });
+
+  it("can be forced either way for a device test", () => {
+    expect(publishVideoCodecFor({ userAgent: WINDOWS_CHROME, forced: "h264" })).toBe("h264");
+    expect(publishVideoCodecFor({ userAgent: MAC_CHROME, forced: "vp8" })).toBeUndefined();
   });
 
   it("keeps VP8 on Android, where H.264 left web receivers with no video", () => {
