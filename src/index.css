@@ -221,7 +221,7 @@
     --champagne: 38 72% 72%;
     --elev-card: 0 28px 80px -20px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.05);
     --elev-tile: 0 10px 30px -18px rgb(0 0 0 / 0.5);
-    --elev-cta: 0 12px 48px rgb(237 197 148 / 0.28);
+    --elev-cta: 0 12px 48px rgb(232 166 83 / 0.28);
   }
 
   .theme-admin {
@@ -1114,7 +1114,7 @@
 :root {
   --elev-card: 0 28px 80px -20px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.05);
   --elev-tile: 0 10px 30px -18px rgb(0 0 0 / 0.5);
-  --elev-cta: 0 12px 48px rgb(237 197 148 / 0.28);
+  --elev-cta: 0 12px 48px rgb(232 166 83 / 0.28);
 }
 :root[data-theme="light"] {
   --elev-card: 0 1px 2px rgb(30 24 19 / 0.05), 0 10px 26px -18px rgb(30 24 19 / 0.22);
@@ -1210,19 +1210,29 @@
    .lp-btn is also used by ReferralLanding.
    The one recurring detail is a line of light, as if from under a door:
    it sits under the chosen option and the current section in the nav. */
+/* The dark browns everything sits on. Channels, so any of them can be made
+   see-through: rgb(var(--night) / 0.8). Rooms with a cool mood re-point the
+   hsl tokens instead (roomAmbiance.ts). */
+:root {
+  --night: 18 12 9;
+  --panel: 28 20 17;
+  --panel-line: 52 44 40;
+  /* Amber as ink on cream paper, where the bright one is too pale to read. */
+  --amber-ink: #8a4b12;
+}
 .lp {
   font-family: "DM Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
-  background: #120c09;
+  background: rgb(var(--night));
   color: #f3eadd;
   /* clip, not hidden: hidden makes a scroll container and breaks sticky */
   overflow-x: clip;
 }
 .lp :focus-visible,
 .lp-menu :focus-visible {
-  outline: 2px solid #edc594;
+  outline: 2px solid #e8a653;
   outline-offset: 3px;
 }
-.lp-paper :focus-visible { outline-color: #6b1d20; }
+.lp-paper :focus-visible { outline-color: var(--amber-ink); }
 .lp-serif,
 .lp-h1,
 .lp-h2 {
@@ -1247,7 +1257,6 @@
 [dir="rtl"] .lp-h2 { letter-spacing: 0; line-height: 1.35; }
 
 .lp-btn,
-.lp-btn-ink,
 .lp-btn-line {
   display: inline-flex;
   align-items: center;
@@ -1260,56 +1269,39 @@
   font-size: 1rem;
   line-height: 1.25;
   text-align: center;
-  transition: background-color 0.2s ease, color 0.2s ease, filter 0.2s ease, transform 0.12s ease;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
 }
-/* Satin gold with a fine line set in from the edge, like the invitation. */
+/* The same flat amber pill as `.btn-primary`: one main button everywhere. */
 .lp-btn {
-  color: #2a120c;
-  background: linear-gradient(180deg, #f8e3c0, #e9bf8a 55%, #dba868);
-  box-shadow: inset 0 0 0 3px #edc594, inset 0 0 0 4px rgb(94 42 18 / 0.32), 0 10px 24px -12px rgb(0 0 0 / 0.8);
+  color: hsl(var(--on-fill));
+  text-shadow: none; /* the scenes put a dark one on their words */
+  background: hsl(var(--primary-fill));
 }
-.lp-btn-ink {
-  color: #fdf1e3;
-  background: radial-gradient(120% 160% at 30% 0%, #a33434, #741d20 55%, #571316);
-  box-shadow: inset 0 0 0 3px #7f2225, inset 0 0 0 4px rgb(255 205 180 / 0.34), 0 10px 24px -12px rgb(0 0 0 / 0.8);
+.lp-btn:hover:not(:disabled) {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px hsl(var(--primary) / 0.3);
 }
-.lp-btn:hover,
-.lp-btn-ink:hover { filter: brightness(1.07); }
+.lp-btn:active:not(:disabled) { transform: scale(0.95); }
 .lp-btn-line {
-  color: #f8e3c0;
-  background: rgb(38 12 12 / 0.72);
-  box-shadow: inset 0 0 0 1px #d9ab72;
+  color: #f3eadd;
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
 }
-.lp-btn-line:hover:enabled { background: #edc594; color: #2a120c; }
+.lp-btn-line:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); }
+.lp-btn-line:active:not(:disabled) { transform: scale(0.95); }
 .lp-btn-line:disabled { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary:hover,
+  .btn-primary:active,
+  .btn-secondary:active,
+  .lp-btn:hover:not(:disabled),
+  .lp-btn:active:not(:disabled),
+  .lp-btn-line:active:not(:disabled) { transform: none; }
+}
 .lp-btn-small { white-space: nowrap; min-height: 40px; padding: 0.55rem 1.15rem; font-size: 0.9375rem; }
-.lp-btn:active,
-.lp-btn-ink:active,
-.lp-btn-line:active:enabled { transform: scale(0.98); }
-
-/* A door the height of the text. Lit inside, ajar at rest, open on hover. */
-.lp-doorbtn { gap: 0.7rem; white-space: nowrap; }
-.lp-tinydoor {
-  width: 0.72rem;
-  height: 1.12rem;
-  flex: none;
-  border: 1.5px solid currentColor;
-  border-bottom-width: 0;
-  border-radius: 1px 1px 0 0;
-  background: linear-gradient(180deg, #fff6df, #ffcf7d);
-  perspective: 2.5rem;
-}
-.lp-tinydoor > span {
-  display: block;
-  height: 100%;
-  background: currentColor;
-  transform-origin: 100% 50%;
-  transform: rotateY(-50deg);
-  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.lp-doorbtn:hover .lp-tinydoor > span,
-.lp-doorbtn:focus-visible .lp-tinydoor > span { transform: rotateY(-80deg); }
-[dir="rtl"] .lp-tinydoor { scale: -1 1; }
+.lp-doorbtn { white-space: nowrap; }
 
 .lp-textlink {
   padding-block: 0.6rem;
@@ -1367,9 +1359,9 @@
   inset: 0;
   z-index: -1;
   border-radius: 999px;
-  border: 1px solid rgb(237 197 148 / 0.42);
-  background: linear-gradient(180deg, rgb(66 20 22 / 0.8), rgb(34 11 12 / 0.86));
-  box-shadow: inset 0 1px 0 rgb(255 226 190 / 0.14), 0 16px 36px -18px rgb(0 0 0 / 0.9);
+  border: 1px solid rgb(var(--panel-line));
+  background: rgb(var(--night) / 0.86);
+  box-shadow: 0 16px 36px -18px rgb(0 0 0 / 0.9);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   opacity: 0;
@@ -1408,12 +1400,12 @@
   overflow-y: auto;
   font-family: "DM Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
   color: #f3eadd;
-  background: linear-gradient(180deg, rgb(30 9 10 / 0.86), rgb(30 9 10 / 0.6) 55%, rgb(20 7 7 / 0.9)), url("/landing/room-tall.webp") 50% 60% / cover #1c0b0c;
+  background: linear-gradient(180deg, rgb(var(--night) / 0.92), rgb(var(--night) / 0.74) 55%, rgb(var(--night) / 0.94)), url("/landing/room-tall.webp") 50% 60% / cover rgb(var(--night));
   animation: lp-fade 0.3s ease;
 }
 .lp-menu-links { font: 500 clamp(1.875rem, 9vw, 2.75rem)/1.2 "Playfair Display", "Amiri", Georgia, serif; }
-.lp-menu-links li { border-top: 1px solid rgb(237 197 148 / 0.28); }
-.lp-menu-links li:last-child { border-bottom: 1px solid rgb(237 197 148 / 0.28); }
+.lp-menu-links li { border-top: 1px solid rgb(232 166 83 / 0.28); }
+.lp-menu-links li:last-child { border-bottom: 1px solid rgb(232 166 83 / 0.28); }
 .lp-menu-links a { display: block; padding-block: 0.7rem; }
 @keyframes lp-fade { from { opacity: 0; } }
 
@@ -1452,7 +1444,7 @@
   transform: translate(var(--cam-x, 0px), var(--cam-y, 0px)) scale(var(--cam-z, 1));
 }
 .lp-set-soft { opacity: var(--soft, 0); }
-.lp-dim { position: absolute; inset: 0; background: #1a0808; opacity: var(--dim, 0); }
+.lp-dim { position: absolute; inset: 0; background: rgb(var(--night)); opacity: var(--dim, 0); }
 .lp-stage[data-inside="true"] .lp-hall { visibility: hidden; }
 .lp-set-room,
 .lp-candlelight,
@@ -1509,7 +1501,7 @@
   width: calc(var(--w) * 0.1702);
   height: calc(var(--w) * 0.5625 * 0.7304);
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 200vmax #120c09;
+  box-shadow: 0 0 0 200vmax rgb(var(--night));
 }
 .lp-hall-img {
   position: absolute;
@@ -1584,7 +1576,7 @@
   min-height: 110svh;
   padding: var(--gap) 1.25rem;
   scroll-margin-top: calc(8rem - var(--gap));
-  text-shadow: 0 0 4px rgb(20 6 6 / 0.7), 0 1px 16px rgb(20 6 6 / 0.65);
+  text-shadow: 0 0 4px rgb(var(--night) / 0.7), 0 1px 16px rgb(var(--night) / 0.65);
 }
 .lp-scene > * { width: 100%; min-width: 0; }
 @media (min-width: 640px) { .lp-scene { padding-inline: 2rem; } }
@@ -1623,7 +1615,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(237 197 148 / 0.5);
+  box-shadow: inset 0 0 0 1px rgb(232 166 83 / 0.5);
   pointer-events: none;
 }
 .lp-face figcaption {
@@ -1655,7 +1647,7 @@
 }
 .lp-card-back {
   color: #f3eadd;
-  background: radial-gradient(circle at 50% 38%, #7a2426, #4a1215 75%);
+  background: radial-gradient(circle at 50% 38%, #3a2a22, rgb(var(--panel)) 75%);
   outline: 1px solid rgb(227 184 128 / 0.7);
   outline-offset: -12px;
   font: 500 1.375rem/1.3 "Playfair Display", "Amiri", Georgia, serif;
@@ -1673,7 +1665,7 @@
 }
 .lp-tot button:hover:enabled { background: #fff; }
 .lp-tot button:disabled { opacity: 0.4; }
-.lp-tot button[aria-pressed="true"] { background: #edc594; }
+.lp-tot button[aria-pressed="true"] { background: #e8a653; }
 .lp-tot button[aria-pressed="true"],
 .lp-tot button[data-theirs="true"] { opacity: 1; }
 .lp-tot p { min-height: 3.25rem; text-align: center; font-size: 0.9375rem; line-height: 1.6; }
@@ -1706,8 +1698,8 @@
   height: 10.5rem;
   overflow: hidden;
   border-radius: 12px;
-  background: #1c0b0c;
-  box-shadow: 0 0 0 1px rgb(237 197 148 / 0.5), 0 14px 28px -12px rgb(0 0 0 / 0.9);
+  background: rgb(var(--panel));
+  box-shadow: 0 0 0 1px rgb(232 166 83 / 0.5), 0 14px 28px -12px rgb(0 0 0 / 0.9);
   scroll-snap-align: start;
 }
 .lp-also img { width: 100%; height: 100%; object-fit: cover; }
@@ -1716,7 +1708,7 @@
   inset: auto 0 0;
   padding: 2.25rem 0.75rem 0.7rem;
   font: 500 1rem/1.2 "Playfair Display", "Amiri", Georgia, serif;
-  background: linear-gradient(transparent, rgb(24 8 8 / 0.92) 62%);
+  background: linear-gradient(transparent, rgb(var(--night) / 0.92) 62%);
 }
 @media (min-width: 1024px) {
   .lp-also { justify-content: center; gap: 0; margin: 0; padding: 1.5rem 0 3.5rem; overflow: visible; }
@@ -1775,10 +1767,10 @@
   width: 4.5rem;
   height: 4.5rem;
   padding: 0.7rem;
-  color: #f0c4ae;
+  color: #3a2010;
   border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%;
-  background: radial-gradient(circle at 36% 30%, #a83a38, #7a1f22 52%, #571316);
-  box-shadow: 0 5px 10px -3px rgb(60 12 14 / 0.6), inset 0 0 0 5px rgb(70 12 16 / 0.28), inset 0 2px 3px rgb(255 190 170 / 0.35);
+  background: radial-gradient(circle at 36% 30%, #f0b969, #e8a653 45%, #bd7a2c);
+  box-shadow: 0 5px 10px -3px rgb(58 32 16 / 0.5), inset 0 0 0 5px rgb(110 62 16 / 0.22), inset 0 2px 3px rgb(255 236 200 / 0.5);
 }
 .lp-stub {
   display: flex;
@@ -1829,7 +1821,7 @@
   border-top: 2px dashed #d9c8b4;
   border-radius: 0 0 12px 12px;
   font-weight: 500;
-  color: #7a2323;
+  color: var(--amber-ink);
   transition: background-color 0.2s ease;
 }
 .lp-ticket-cta:hover { background: #f3e7d5; }
@@ -1850,7 +1842,7 @@
 }
 
 /* ── Chaperon ── */
-.lp-screen { position: relative; max-width: 36rem; overflow: hidden; border-radius: 16px; border: 1px solid rgb(237 197 148 / 0.28); background: #1a0d0c; }
+.lp-screen { position: relative; max-width: 36rem; overflow: hidden; border-radius: 16px; border: 1px solid rgb(var(--panel-line)); background: rgb(var(--panel)); }
 .lp-screen > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .lp-note { min-height: 9rem; padding: 1.25rem 1.5rem 1.5rem; }
 
@@ -1863,13 +1855,13 @@
 }
 .lp-glass {
   border-radius: 20px;
-  border: 1px solid rgb(237 197 148 / 0.42);
-  background: linear-gradient(180deg, rgb(52 16 18 / 0.86), rgb(26 9 10 / 0.92));
+  border: 1px solid rgb(var(--panel-line));
+  background: rgb(var(--panel) / 0.92);
   box-shadow: 0 28px 56px -28px rgb(0 0 0 / 0.95);
 }
-.lp-glass-solid { background: #2a0e10; }
+.lp-glass-solid { background: rgb(var(--panel)); }
 /* The floorboards run on into the dark. */
-.lp-floor { background: linear-gradient(180deg, transparent, #0d0707 9rem); padding-top: 5rem; }
+.lp-floor { background: linear-gradient(180deg, transparent, rgb(var(--night)) 9rem); padding-top: 5rem; }
 @media (max-aspect-ratio: 1/1) {
   .lp-close { background: linear-gradient(180deg, transparent, rgb(18 12 9 / 0.6) 30%, rgb(18 12 9 / 0.6) 80%, transparent); }
 }
@@ -1885,7 +1877,6 @@
   .lp-choice::after,
   .lp-nav-row::before,
   .lp-nav-light,
-  .lp-tinydoor > span,
   .lp-also li,
   .lp-ticket { transition: none; }
   /* No walk and no camera: the hall fades to a still, softened room. */
@@ -1905,75 +1896,54 @@
    Two parts. `.evening` re-points the colour tokens, the way .theme-admin does,
    so existing utilities follow without edits. `.at-door` is the landing page's
    set standing still, with the door as the only thing that moves. */
-.evening {
+/* The original dark colours, stated in full: these pages stay dark even when the
+   visitor's system asks for light. The landing page shares them, so a button or
+   a focus ring is the same amber on both sides of the door. */
+.evening,
+.lp,
+.lp-menu {
   color-scheme: dark;
-  --background: 9 40% 7%;
-  --foreground: 35 48% 91%;
-  --card: 4 42% 12%;
-  --card-foreground: 35 48% 91%;
-  --popover: 4 42% 11%;
-  --popover-foreground: 35 48% 91%;
-  --primary: 33 71% 76%;
-  --primary-foreground: 13 56% 11%;
-  --primary-fill: 33 68% 73%;
-  --on-fill: 13 56% 11%;
-  --secondary: 6 36% 15%;
-  --secondary-foreground: 35 48% 91%;
-  --muted: 6 30% 19%;
-  --muted-foreground: 31 26% 76%;
-  --accent: 33 71% 76%;
-  --border: 24 34% 30%;
-  --input: 24 34% 30%;
-  --ring: 33 71% 76%;
-  --amber: 33 80% 72%;
-  --hairline: rgb(237 197 148 / 0.2);
-  --btn-off-bg: rgb(237 197 148 / 0.14);
+  --background: 22 20% 12%;
+  --foreground: 40 14% 96%;
+  --card: 22 18% 16%;
+  --card-foreground: 40 14% 96%;
+  --popover: 22 20% 14%;
+  --popover-foreground: 40 14% 96%;
+  --primary: 33 76% 62%;
+  --primary-foreground: 22 22% 9%;
+  --primary-fill: 33 76% 62%;
+  --on-fill: 22 22% 9%;
+  --secondary: 22 16% 19%;
+  --secondary-foreground: 40 14% 96%;
+  --muted: 22 14% 23%;
+  --muted-foreground: 30 12% 72%;
+  --accent: 38 88% 60%;
+  --border: 30 10% 28%;
+  --input: 30 10% 26%;
+  --ring: 33 76% 62%;
+  --amber: 37 91% 55%;
+  --hairline: rgb(255 255 255 / 0.1);
+  /* Off, but still readable: the original dark-on-faded-amber was not. */
+  --btn-off-bg: rgb(232 166 83 / 0.14);
   --btn-off-fg: rgb(243 234 221 / 0.62);
 }
 /* Room codes and names carry digits; Playfair's default ones dip below the line. */
 .evening .lp-serif { font-variant-numeric: lining-nums; }
-.evening :focus-visible:not(.focus-ring) { outline: 2px solid #edc594; outline-offset: 3px; }
-/* The candlelit room, far back and out of focus. Behind the page, never over it. */
-.evening-room { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-.evening-room img { width: 100%; height: 100%; object-fit: cover; }
-.evening-room::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(24 8 8 / 0.9), rgb(24 8 8 / 0.74) 45%, rgb(20 7 7 / 0.88));
-}
-.evening-panel { min-height: 100svh; background: rgb(24 8 8 / 0.6); }
-@media (min-width: 640px) { .evening-panel { min-height: 0; } }
-.evening .editorial-card {
-  border-radius: 20px;
-  border: 1px solid rgb(237 197 148 / 0.26);
-  background: linear-gradient(180deg, rgb(52 17 18 / 0.88), rgb(30 10 11 / 0.92));
-  box-shadow: 0 28px 56px -32px rgb(0 0 0 / 0.95);
-  backdrop-filter: none;
-}
+.evening :focus-visible:not(.focus-ring) { outline: 2px solid #e8a653; outline-offset: 3px; }
+.evening-panel { min-height: 100svh; }
 @media (min-width: 640px) {
+  .evening-panel { min-height: 0; }
   .evening .evening-panel {
-    border-radius: 20px;
-    border: 1px solid rgb(237 197 148 / 0.26);
-    background: linear-gradient(180deg, rgb(44 14 15 / 0.94), rgb(28 9 10 / 0.95));
-    box-shadow: 0 28px 56px -32px rgb(0 0 0 / 0.95);
+    border-radius: 1.75rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: hsl(var(--card));
+    box-shadow: 0 18px 60px -20px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.06);
   }
 }
-.evening .btn-primary {
-  color: #2a120c;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #f8e3c0, #e9bf8a 55%, #dba868);
-  box-shadow: inset 0 0 0 3px #edc594, inset 0 0 0 4px rgb(94 42 18 / 0.32), 0 10px 24px -12px rgb(0 0 0 / 0.8);
-  transition: filter 0.2s ease, transform 0.12s ease;
-}
-.evening .btn-primary:hover { transform: none; filter: brightness(1.07); }
-.evening .btn-primary:active { transform: scale(0.98); }
-.evening .btn-primary:disabled,
+.evening .btn-primary { border-radius: 999px; }
 .lp-btn:disabled {
-  color: rgb(243 234 221 / 0.62);
-  background: rgb(60 26 22 / 0.9);
-  box-shadow: inset 0 0 0 1px rgb(237 197 148 / 0.24);
-  filter: none;
+  color: var(--btn-off-fg);
+  background: var(--btn-off-bg);
   cursor: not-allowed;
 }
 /* Glass in a room with its own mood uses that mood's surfaces (roomAmbiance.ts). */
@@ -1982,16 +1952,15 @@
 }
 
 /* In a room with its own mood, the main button follows that mood's colour. */
-.evening.own-backdrop .btn-primary:not(:disabled) {
-  color: hsl(var(--primary-foreground));
-  background: linear-gradient(180deg, color-mix(in srgb, hsl(var(--primary)) 62%, white), hsl(var(--primary)) 65%);
-  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.8);
+.evening.own-backdrop {
+  --primary-fill: var(--primary);
+  --on-fill: var(--primary-foreground);
 }
 .evening .auth-input {
   min-height: 3.25rem;
   border-radius: 14px;
-  border-color: rgb(237 197 148 / 0.5);
-  background: rgb(18 7 6 / 0.82);
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(var(--night) / 0.82);
   color: #f8f0e4;
   font-size: 1rem;
   font-weight: 400;
@@ -2008,15 +1977,15 @@
   overflow: hidden;
   border-radius: 20px;
   text-align: start;
-  background: linear-gradient(180deg, rgb(52 17 18 / 0.88), rgb(30 10 11 / 0.92));
-  box-shadow: inset 0 0 0 1px rgb(237 197 148 / 0.26);
+  background: hsl(var(--card) / 0.8);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
   transition: box-shadow 0.2s ease, filter 0.2s ease;
 }
 .option { gap: 1rem; }
 .option:hover:enabled,
-.choice:hover:enabled { box-shadow: inset 0 0 0 1px rgb(237 197 148 / 0.6); }
+.choice:hover:enabled { box-shadow: inset 0 0 0 1px rgb(232 166 83 / 0.6); }
 .option[aria-pressed="true"],
-.choice[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #edc594; }
+.choice[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #e8a653; }
 .option:disabled { cursor: not-allowed; filter: saturate(0.4) brightness(0.75); }
 .choice { align-items: flex-end; border-radius: 16px; }
 .choice-tall { min-height: clamp(15rem, 48svh, 26rem); border-radius: 20px; }
@@ -2029,7 +1998,7 @@
   gap: 0.35rem;
   width: 100%;
   padding: 1.5rem;
-  background: linear-gradient(180deg, transparent, rgb(20 7 7 / 0.82) 45%, rgb(20 7 7 / 0.94));
+  background: linear-gradient(180deg, transparent, rgb(var(--night) / 0.82) 45%, rgb(var(--night) / 0.94));
 }
 .choice-tall .choice-text { padding-top: 5rem; }
 @media (prefers-reduced-motion: reduce) { .choice > img { transition: none; } .choice:hover > img { transform: none; } }
@@ -2037,8 +2006,8 @@
 /* Notices */
 .evening [data-sonner-toast] {
   border-radius: 14px !important;
-  background: #2a0d0e !important;
-  border-color: rgb(237 197 148 / 0.34) !important;
+  background: hsl(var(--popover)) !important;
+  border-color: rgb(255 255 255 / 0.16) !important;
   color: #f8f0e4 !important;
 }
 
@@ -2061,11 +2030,11 @@
   overflow: hidden;
   border-radius: 50%;
   font-weight: 600;
-  color: #2a120c;
-  background: #edc594;
+  color: hsl(var(--on-fill));
+  background: hsl(var(--primary));
 }
 .seat img { width: 100%; height: 100%; object-fit: cover; }
-.seat[data-free] { color: #edc594; background: rgb(20 7 7 / 0.5); border: 1.5px dashed rgb(237 197 148 / 0.6); }
+.seat[data-free] { color: #e8a653; background: rgb(var(--night) / 0.5); border: 1.5px dashed rgb(232 166 83 / 0.6); }
 
 .continue-card { display: grid; overflow: hidden; }
 .continue-card > img { width: 100%; height: 11rem; object-fit: cover; object-position: 50% 60%; mask-image: linear-gradient(180deg, #000 55%, transparent); }
@@ -2096,11 +2065,11 @@
 .evening .lp-ticket-hold { animation: none; }
 .plan-tickets { display: grid; gap: 1.25rem; }
 @media (min-width: 768px) { .plan-tickets { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); } }
-.lp-ticket-cta[data-suggested] { color: #fdf1e3; border-top-color: #fbf5ea; background: radial-gradient(120% 160% at 30% 0%, #a33434, #741d20 55%, #571316); }
-.lp-ticket-cta[data-suggested]:hover { filter: brightness(1.1); }
+.lp-ticket-cta[data-suggested] { color: hsl(var(--on-fill)); border-top-color: #fbf5ea; background: hsl(var(--primary-fill)); }
+.lp-ticket-cta[data-suggested]:hover { background: hsl(var(--primary-fill) / 0.88); }
 button.lp-ticket-cta { text-align: start; }
 button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
-.evening .lp-paper :focus-visible { outline-color: #6b1d20; outline-offset: -4px; }
+.evening .lp-paper :focus-visible { outline-color: var(--amber-ink); outline-offset: -4px; }
 
 /* ── At the door (AtTheDoor) ── */
 @property --door { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -2146,13 +2115,13 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
   height: 3.25rem;
   padding-inline: 1.125rem;
   border-radius: 14px;
-  border: 1px solid rgb(237 197 148 / 0.5);
-  background: rgb(18 7 6 / 0.82);
+  border: 1px solid rgb(255 255 255 / 0.28);
+  background: rgb(var(--night) / 0.82);
   color: #f8f0e4;
   font-size: 1rem;
 }
 .at-door-field::placeholder { color: rgb(243 234 221 / 0.62); }
-.at-door-field:-webkit-autofill { -webkit-text-fill-color: #f8f0e4; box-shadow: 0 0 0 100px #1a0a09 inset; }
+.at-door-field:-webkit-autofill { -webkit-text-fill-color: #f8f0e4; box-shadow: 0 0 0 100px rgb(var(--panel)) inset; }
 @media (min-width: 640px) {
   .at-door-bar { padding: 1.5rem 2rem; }
   .at-door-copy { padding-inline: 2rem; }
@@ -2581,7 +2550,7 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
 
   .fridge-freezer-badge {
     @apply absolute left-4 top-1/2 h-7 w-7 -translate-y-1/2 rounded-full border border-white/30;
-    background: radial-gradient(circle at 35% 30%, #c4554f, #6b1d20 70%);
+    background: radial-gradient(circle at 35% 30%, #f0b969, #a8671f 70%);
     box-shadow:
       inset 0 1px 2px rgba(255, 255, 255, 0.45),
       0 2px 4px rgba(0, 0, 0, 0.2);
@@ -2912,7 +2881,7 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
   .perm-partner-join-toast {
     pointer-events: none !important;
     @apply rounded-2xl border border-white/[0.12] text-cream;
-    background: rgba(30, 10, 11, 0.94) !important;
+    background: rgba(18, 14, 12, 0.92) !important;
     backdrop-filter: blur(20px);
     box-shadow:
       0 16px 48px rgba(0, 0, 0, 0.45),
@@ -2929,7 +2898,7 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
        glass sat at almost the same luminance as the background, so the card
        never lifted off it and the whole room read as one dark field. This
        brightens by separating surfaces, not by adding anything. */
-    background: rgba(44, 14, 15, 0.72);
+    background: rgba(44, 35, 28, 0.66);
     backdrop-filter: blur(20px);
     box-shadow:
       0 24px 60px rgba(0, 0, 0, 0.35),
@@ -2988,7 +2957,7 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
 
   .perm-feature-sheet {
     @apply flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-[1.5rem] border border-white/[0.1] sm:max-h-[88vh] sm:max-w-3xl sm:rounded-[1.5rem];
-    background: rgba(30, 10, 11, 0.96);
+    background: rgba(20, 16, 13, 0.94);
     backdrop-filter: blur(24px);
     box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
   }
@@ -3276,23 +3245,23 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
 .dr-tod-deck { position: relative; width: 8.5rem; height: 11rem; margin-bottom: 1rem; }
 .dr-tod-back {
   position: absolute; inset: 0; border-radius: 1rem;
-  border: 1px solid rgb(237 197 148 / 0.55);
+  border: 1px solid rgb(232 166 83 / 0.55);
   background:
-    repeating-linear-gradient(45deg, rgb(237 197 148 / 0.17) 0 1px, transparent 1px 11px),
-    repeating-linear-gradient(-45deg, rgb(237 197 148 / 0.17) 0 1px, transparent 1px 11px),
-    linear-gradient(160deg, #7a2229, #3f1115);
+    repeating-linear-gradient(45deg, rgb(232 166 83 / 0.17) 0 1px, transparent 1px 11px),
+    repeating-linear-gradient(-45deg, rgb(232 166 83 / 0.17) 0 1px, transparent 1px 11px),
+    linear-gradient(160deg, #3a2a22, #1c1411);
   box-shadow: 0 30px 70px -40px rgb(0 0 0 / 0.9);
 }
 /* A gold frame inside the edge, and a lozenge in the middle. */
 .dr-tod-back::before {
   content: ""; position: absolute; inset: 0.5rem; border-radius: 0.65rem;
-  border: 1px solid rgb(237 197 148 / 0.5);
+  border: 1px solid rgb(232 166 83 / 0.5);
 }
 .dr-tod-back::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 2.75rem; height: 2.75rem;
   transform: translate(-50%, -50%) rotate(45deg); border-radius: 0.35rem;
-  border: 1px solid rgb(237 197 148 / 0.8);
-  background: radial-gradient(circle, #edc594 0 12%, #531419 14%);
+  border: 1px solid rgb(232 166 83 / 0.8);
+  background: radial-gradient(circle, #e8a653 0 12%, #2b1f19 14%);
 }
 .dr-tod-back--3 { transform: translate(12px, 10px) rotate(5deg); opacity: 0.5; }
 .dr-tod-back--2 { transform: translate(6px, 5px) rotate(2.5deg); opacity: 0.75; }
@@ -3423,7 +3392,7 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
   flex-direction: column;
   align-items: center;
   padding: 2.5rem 0.75rem 1rem;
-  background: linear-gradient(180deg, transparent, rgb(12 5 4 / 0.55));
+  background: linear-gradient(180deg, transparent, rgb(var(--night) / 0.55));
 }
 .dr-choice-card--clickable:hover {
   transform: translateY(-4px) scale(1.02);
@@ -3602,11 +3571,11 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
 }
 
 .dr-theme-chip {
-  box-shadow: 0 0 0 1px rgb(237 197 148 / 0.08), 0 8px 24px rgb(0 0 0 / 0.25);
+  box-shadow: 0 0 0 1px rgb(232 166 83 / 0.08), 0 8px 24px rgb(0 0 0 / 0.25);
 }
 
 .dr-theme-chip:hover:not(:disabled) {
-  box-shadow: 0 0 0 1px rgb(237 197 148 / 0.2), 0 10px 28px rgb(0 0 0 / 0.32);
+  box-shadow: 0 0 0 1px rgb(232 166 83 / 0.2), 0 10px 28px rgb(0 0 0 / 0.32);
 }
 
 /* Mood picker — theme sheet */
@@ -3964,8 +3933,8 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
   pointer-events: none;
   border-radius: inherit;
   background:
-    radial-gradient(80% 55% at 0% 0%, rgba(237, 197, 148, 0.12), transparent 55%),
-    radial-gradient(70% 50% at 100% 100%, rgba(237, 197, 148, 0.08), transparent 50%);
+    radial-gradient(80% 55% at 0% 0%, rgba(232, 166, 83, 0.12), transparent 55%),
+    radial-gradient(70% 50% at 100% 100%, rgba(232, 166, 83, 0.08), transparent 50%);
 }
 
 .pr-pre-room__vignette {
@@ -3979,7 +3948,7 @@ button.lp-ticket-cta:disabled { color: #5a4636; background: none; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 80% 20%, rgba(237, 197, 148, 0.16), transparent 45%);
+  background: radial-gradient(circle at 80% 20%, rgba(232, 166, 83, 0.16), transparent 45%);
 }
 
 .pr-pre-room__avatar-pulse::before {

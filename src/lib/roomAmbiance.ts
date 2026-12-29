@@ -86,8 +86,8 @@ export function ambianceAccentStyle(mood: LobbyMood): Record<string, string> {
   const S = Math.min(92, Math.max(58, s));
   const L = Math.min(66, Math.max(52, l));
   const primary = `${Math.round(h)} ${Math.round(S)}% ${Math.round(L)}%`;
-  // Warm moods keep the evening's wine surfaces. A cool one (moonlight, sea,
-  // aurora) tints its panels, so wine never sits on a blue night.
+  // Warm moods keep the app's brown surfaces. A cool one (moonlight, sea,
+  // aurora) tints its panels, so brown never sits on a blue night.
   const hue = Math.round(h);
   const cool = hue > 70 && hue < 330;
   const surfaces: Record<string, string> = cool

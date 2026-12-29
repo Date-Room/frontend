@@ -1186,7 +1186,7 @@ export default function PreRoom() {
   );
 }
 
-/** Outer shell: the room's own mood when it has one, else the candlelit room. */
+/** Outer shell: the room's own mood when it has one, else the plain page. */
 function PreRoomShell({
   children,
   mood,
