@@ -94,10 +94,12 @@ export function roomView({
   // Counted from who has actually joined, never from seats.
   const faces = isSquad ? (joined.length > 0 ? joined : [self]) : partner ? [self, partner] : [self];
   const seats = isSquad ? (card?.max_participants ?? room.max_participants ?? 5) : 2;
-  // "With <name>" is a date's line; a squad has a size, and seats cap who can
-  // be on the call at once.
+  // "With <name>" is a date's line; a squad has a size. Never "x of y seats":
+  // seats cap one night's call, and a squad can have more people than that.
   const withLine = isSquad
-    ? t("app.rooms.seats", { taken: faces.length, seats })
+    ? faces.length > 1
+      ? tx("{{count}} people", { count: faces.length })
+      : null
     : partner?.name
       ? t("app.rooms.with", { name: partner.name })
       : null;
