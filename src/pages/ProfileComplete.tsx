@@ -184,7 +184,7 @@ export default function ProfileComplete() {
           type="checkbox"
           checked={confirmAdult}
           onChange={(e) => setConfirmAdult(e.target.checked)}
-          className="h-5 w-5 shrink-0 accent-[#edc594]"
+          className="h-5 w-5 shrink-0 accent-[#e8a653]"
         />
         <span>{t("app.setup.adult")}</span>
       </label>

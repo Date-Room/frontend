@@ -443,7 +443,7 @@ export default function Lobby() {
                   <p className="mb-4 font-serif font-medium text-[11px] text-cream/82 sm:text-xs">{tx("Room opens in")}</p>
                   <p
                     className="font-serif font-medium text-5xl tabular-nums leading-none text-cream sm:text-7xl"
-                    style={{ textShadow: "0 4px 30px rgba(0,0,0,0.72), 0 0 48px rgba(237,197,148,0.1)" }}
+                    style={{ textShadow: "0 4px 30px rgba(0,0,0,0.72), 0 0 48px rgba(232,166,83,0.1)" }}
                   >
                     <RoomOpensIn openMs={openMs} />
                   </p>

@@ -41,7 +41,7 @@ export function InvitationWriter({ links }: { links: string[] }) {
             <p className="mt-3 text-[17px]">{card.when}</p>
             <p className="mt-5 text-[15px] text-[#5a4636]">{t("landing2.invite.bring")}</p>
             <p className="text-[17px]">{card.bring}</p>
-            <p className="mt-5 text-[15px] text-[#7a2323]">{card.note}</p>
+            <p className="mt-5 text-[15px] text-[color:var(--amber-ink)]">{card.note}</p>
           </div>
           <span className="lp-seal" aria-hidden><Keyhole /></span>
           <dl className="lp-stub">
@@ -52,7 +52,7 @@ export function InvitationWriter({ links }: { links: string[] }) {
         </article>
         </div>
         <div className="mt-8 text-center">
-          <DoorButton to={links[who]} tone="wax">{card.cta}</DoorButton>
+          <DoorButton to={links[who]}>{card.cta}</DoorButton>
         </div>
         <ol className="mt-14 grid gap-6 sm:grid-cols-3 sm:gap-8">
           {steps.map((step) => (

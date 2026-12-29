@@ -240,8 +240,8 @@ function capturePhoto(
     ctx.restore();
     // Amber rim.
     const rim = ctx.createLinearGradient(x, y, x, y + h);
-    rim.addColorStop(0, "rgba(237,197,148,0.7)");
-    rim.addColorStop(1, "rgba(237,197,148,0.25)");
+    rim.addColorStop(0, "rgba(232,166,83,0.7)");
+    rim.addColorStop(1, "rgba(232,166,83,0.25)");
     ctx.strokeStyle = rim;
     ctx.lineWidth = 3;
     ctx.beginPath();

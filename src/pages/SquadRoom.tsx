@@ -67,7 +67,7 @@ import {
   plannedStartDue,
   startBlockedReason,
 } from "@/lib/squadRoom";
-import { ACTIVITY_TILES } from "@/lib/activityTiles";
+import { SQUAD_PHOTO } from "@/lib/activityTiles";
 import { SQUAD_GAMES } from "@/lib/squadGames";
 import { cn } from "@/lib/utils";
 import { SquadNightSize } from "@/components/squad/SquadNightSize";
@@ -448,7 +448,7 @@ function SquadRoomBody({ roomId, room, nights: n }: { roomId: string; room: Room
               {/* Out of nights is already said above the button. */}
               {startBlocked && !outOfNights && <p className="text-sm text-muted-foreground">{startBlocked}</p>}
             </div>
-            <img src={ACTIVITY_TILES.spill_tea} alt="" />
+            <img src={SQUAD_PHOTO} alt="" />
           </section>
         )}
 

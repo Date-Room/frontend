@@ -24,3 +24,8 @@ export const ACTIVITY_TILES: Record<string, string> = {
   spill_tea: "/dock-tiles/spill-the-tea.webp",
   heads_up: "/dock-tiles/clue-me-in.webp",
 };
+
+/** What stands for a squad's room: friends round a table, as `table.webp` is a
+ *  table for two. Photo by the OurWhisky Foundation on Unsplash (Unsplash
+ *  License): https://unsplash.com/photos/jlXtAvGx_hg */
+export const SQUAD_PHOTO = "/landing/friends.webp";
