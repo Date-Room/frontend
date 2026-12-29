@@ -52,7 +52,7 @@ export function LobbyGreetingPreview({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-[2rem] border border-[hsl(35_28%_72%/0.14)] bg-[#100508] shadow-[0_36px_100px_rgba(0,0,0,0.62)] ring-1 ring-[hsl(16_38%_38%/0.22)]",
+        "relative overflow-hidden rounded-[2rem] border border-[hsl(35_28%_72%/0.14)] bg-[#120c09] shadow-[0_36px_100px_rgba(0,0,0,0.62)] ring-1 ring-[hsl(16_38%_38%/0.22)]",
         className,
       )}
     >
@@ -147,7 +147,7 @@ export function LobbyGreetingPreview({
         </div>
       </div>
 
-      <p className="border-t border-[hsl(35_22%_32%/0.28)] bg-[#0a0305]/[0.92] px-4 py-3.5 text-center text-label text-[#9e8e82]/95">
+      <p className="border-t border-[hsl(35_22%_32%/0.28)] bg-[#0d0906]/[0.92] px-4 py-3.5 text-center text-label text-[#9e8e82]/95">
         {tx("Live preview · {{guestLabel}}'s lobby · {{moodLabel}}", { guestLabel, moodLabel })}
       </p>
     </div>

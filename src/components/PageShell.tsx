@@ -5,7 +5,8 @@ type PageShellProps = {
   children: ReactNode;
   className?: string;
   /** The page paints its own backdrop (the live room, the waiting room and the
-   *  lobby show the mood their host picked), so leave out the candlelit room. */
+   *  lobby show the mood their host picked), so
+   *  panels and buttons follow that mood's colours. */
   ownBackdrop?: boolean;
   /** Inline style — used by LiveRoom to paint the customized
    *  background gradient + drop the --room-accent CSS variable. */
@@ -33,8 +34,8 @@ function useEveningBody() {
 }
 
 /**
- * Shared full-page backdrop: the landing page's candlelit room, far behind the
- * page and out of focus, with its colours (`.evening` in index.css).
+ * Shared full-page backdrop: DateRoom's own warm brown, with the colours that go
+ * with it (`.evening` in index.css).
  */
 export function PageShell({ children, className, ownBackdrop = false, style, ...rest }: PageShellProps) {
   useEveningBody();
@@ -48,12 +49,6 @@ export function PageShell({ children, className, ownBackdrop = false, style, ...
       )}
       style={style}
     >
-      {ownBackdrop ? null : (
-        <picture className="evening-room" aria-hidden>
-          <source media="(max-aspect-ratio: 1/1)" srcSet="/landing/room-tall-soft.webp" />
-          <img src="/landing/room-soft.webp" alt="" />
-        </picture>
-      )}
       {children}
     </div>
   );

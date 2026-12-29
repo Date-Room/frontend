@@ -148,7 +148,7 @@ export function ProfilePlanSection({
                 <div className="lp-paper lp-ticket">
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="lp-serif text-2xl">{tx(option.title)}</h3>
-                    {isSuggested && <span className="text-sm text-[#7a2323]">{t("app.plan.suggested")}</span>}
+                    {isSuggested && <span className="text-sm text-[color:var(--amber-ink)]">{t("app.plan.suggested")}</span>}
                   </div>
                   <p className="mt-2 flex-1 text-[15px] text-[#5a4636]">{t(`app.plan.${option.id}`)}</p>
                   <p className="lp-price mt-6 text-[34px]">

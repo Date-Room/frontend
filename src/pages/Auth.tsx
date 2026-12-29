@@ -232,9 +232,9 @@ export default function Auth() {
           </div>
 
           <div className="my-4 flex items-center gap-3 text-sm text-[#e4d8ca]">
-            <span className="h-px flex-1 bg-[#edc594]/30" />
+            <span className="h-px flex-1 bg-[#e8a653]/30" />
             {t("auth.or")}
-            <span className="h-px flex-1 bg-[#edc594]/30" />
+            <span className="h-px flex-1 bg-[#e8a653]/30" />
           </div>
 
           <form

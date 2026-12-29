@@ -60,7 +60,7 @@ export function HomeNav({ tab, me }: { tab: Tab; me: UserMe | undefined }) {
 
       <nav
         aria-label={t("app.nav")}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-primary/30 bg-[#220b0c] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-popover pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="mx-auto flex max-w-md">
           {TABS.map((item) => (
