@@ -31,6 +31,7 @@ import {
   speakerSelectionSupported,
   type DeviceKind,
 } from "@/lib/devices";
+import { BlurSwitch } from "@/components/BackgroundBlurControl";
 import { LocalMicLevelMeter } from "@/components/MicLevelMeter";
 import { useCallLayout, type CallLayout } from "@/lib/callLayout";
 import { useSquadLayout, type SquadLayoutPref } from "@/lib/squadLayout";
@@ -178,11 +179,14 @@ export function DeviceDropup({
   ariaLabel,
   triggerClassName,
   iconClassName,
+  extra,
 }: {
   sections: { kind: DeviceKind; label: string; Icon: LucideIcon }[];
   ariaLabel: string;
   triggerClassName: string;
   iconClassName: string;
+  /** Shown under the lists. */
+  extra?: React.ReactNode;
 }) {
   useLang();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
@@ -207,6 +211,7 @@ export function DeviceDropup({
           {sections.map((sec) => (
             <DeviceSection key={sec.kind} kind={sec.kind} label={tx(sec.label)} Icon={sec.Icon} />
           ))}
+          {extra}
         </Dropup>
       )}
     </>
@@ -285,6 +290,7 @@ export function CameraDropup(props: { triggerClassName: string; iconClassName: s
     <DeviceDropup
       sections={[{ kind: "videoinput", label: tx("Camera"), Icon: Video }]}
       ariaLabel={tx("Choose camera")}
+      extra={<BlurSwitch />}
       {...props}
     />
   );

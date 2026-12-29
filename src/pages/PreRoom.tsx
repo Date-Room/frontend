@@ -25,6 +25,7 @@ import {
   SwitchCamera,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { BlurSwitch, useBlurredPreview } from "@/components/BackgroundBlurControl";
 import { MicLevelMeter } from "@/components/MicLevelMeter";
 import { PageShell } from "@/components/PageShell";
 import { RoomLifecycleBanner } from "@/components/RoomLifecycleBanner";
@@ -327,6 +328,12 @@ export default function PreRoom() {
       cancelled = true;
     };
   }, [cameraEnabled, shownCam, flipCamera, facing]);
+
+  // The mirror shows what they will see, blur included.
+  const { blurred, starting: blurStarting } = useBlurredPreview(stream);
+  useEffect(() => {
+    if (videoRef.current && stream) videoRef.current.srcObject = blurred ?? stream;
+  }, [blurred, stream]);
 
   useEffect(() => {
     if (!micEnabled || !navigator.mediaDevices?.getUserMedia) return;
@@ -861,7 +868,7 @@ export default function PreRoom() {
                 )}
                 <span className="pr-pre-room__vignette" aria-hidden />
                 <div className="absolute start-4 top-4 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-xs font-semibold text-ondark/80 backdrop-blur-md">
-                  {tx("Mirror check")}
+                  {blurStarting ? tx("Blurring your background…") : tx("Mirror check")}
                 </div>
                 <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
                   <div
@@ -956,6 +963,7 @@ export default function PreRoom() {
                       </label>
                     )}
                   </div>
+                  <BlurSwitch className="mt-2 text-sm" />
                   <p className="mt-2 text-[11px] text-muted-foreground">
                     {tx("These settings carry over when you enter the room.")}
                   </p>
