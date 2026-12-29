@@ -690,7 +690,6 @@
       "join": "Join with a code",
       "others": "Your other rooms",
       "with": "With {{name}}",
-      "seats": "{{taken}} of {{seats}} seats taken",
       "freeSeat": "Free seat",
       "justYou": "Just you so far",
       "lastHere": "You were here {{when}}",

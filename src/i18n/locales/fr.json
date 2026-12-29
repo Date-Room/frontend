@@ -675,7 +675,6 @@
       "join": "Rejoindre avec un code",
       "others": "Vos autres salles",
       "with": "Avec {{name}}",
-      "seats": "{{taken}} places prises sur {{seats}}",
       "freeSeat": "Place libre",
       "justYou": "Vous êtes seul·e pour l'instant",
       "lastHere": "Votre dernière visite : {{when}}",
